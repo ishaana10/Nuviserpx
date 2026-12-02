@@ -44,5 +44,11 @@ check('menu entry for settings managers', strpos(file_get_contents($root.'/admin
 check('help topic covers the page', strpos(file_get_contents($root.'/src/Support/HelpContent.php'), "'settings/email'") !== false);
 check('changelog records the feature', strpos(file_get_contents($root.'/CHANGELOG.md'), 'Per-tenant company email') !== false);
 
+// The container builds services from typed constructor parameters; an untyped one fatals on Master::save_tenant_smtp().
+require_once $root . '/src/Services/TenantMailService.php';
+$ctor = (new ReflectionClass(\App\Services\TenantMailService::class))->getConstructor();
+$types = array_map(fn($p) => (string)$p->getType(), $ctor->getParameters());
+check('the container can build TenantMailService (every constructor parameter is typed)', !in_array('', $types, true));
+
 echo $fail ? "$fail FAILED\n" : "All passed\n";
 exit($fail ? 1 : 0);
