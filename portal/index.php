@@ -87,6 +87,9 @@ $view_order_id   = $_GET['order_id'] ?? null;
 
       <div class="collapse navbar-collapse order-3" id="navbarCollapse">
         <ul class="navbar-nav ml-auto">
+          <?php if ((string)$_settings->info('portal_allpest_url') !== '' && (string)$_settings->info('portal_allpest_secret') !== ''): ?>
+          <li class="nav-item"><a href="fumigation.php" class="nav-link text-white"><i class="fas fa-bug mr-1"></i> Request a fumigation</a></li>
+          <?php endif; ?>
           <li class="nav-item dropdown">
             <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle text-white">
               <i class="fas fa-user-circle mr-1"></i> <?php echo htmlspecialchars($customer_name ?: 'Customer Account') ?>
