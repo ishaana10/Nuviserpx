@@ -50,5 +50,8 @@ $ctor = (new ReflectionClass(\App\Services\TenantMailService::class))->getConstr
 $types = array_map(fn($p) => (string)$p->getType(), $ctor->getParameters());
 check('the container can build TenantMailService (every constructor parameter is typed)', !in_array('', $types, true));
 
+// test() calls \Emailer, which nothing autoloads: the service must load it itself (a missing class was a fatal 500).
+check('Send Test Email loads the mailer class before using it', preg_match("#function test\\(.*?require_once\\(base_app \\. 'classes/Emailer.php'\\).*?\\\\Emailer::send_email#s", $svc) === 1);
+
 echo $fail ? "$fail FAILED\n" : "All passed\n";
 exit($fail ? 1 : 0);
