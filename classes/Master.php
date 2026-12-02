@@ -787,7 +787,7 @@ class Master extends DBConnection
 
     public function test_tenant_smtp()
     {
-        return $this->container->make(\App\Services\TenantMailService::class)->test();
+        return $this->container->make(\App\Services\TenantMailService::class)->test($_POST);
     }
 
     public function provision_chart()

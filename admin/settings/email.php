@@ -12,6 +12,7 @@ $nv_has_pass = trim((string)($nv_row['smtp_pass'] ?? '')) !== '';
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-envelope-open-text mr-2"></i>Company Email (SMTP)</h3>
         <div class="card-tools">
+            <input type="email" id="test-smtp-to" class="form-control form-control-sm d-inline-block rounded-0 mr-1" style="width:220px" placeholder="Send test to (blank = my own address)" maxlength="190">
             <button type="button" id="btn-test-smtp" class="btn btn-sm btn-outline-primary rounded-0"><i class="fas fa-paper-plane mr-1"></i>Send Test Email</button>
         </div>
     </div>
@@ -116,7 +117,7 @@ $nv_has_pass = trim((string)($nv_row['smtp_pass'] ?? '')) !== '';
             start_loader();
             $.ajax({
                 url: _base_url_ + 'classes/Master.php?f=test_tenant_smtp',
-                method: 'POST', data: {}, dataType: 'json',
+                method: 'POST', data: {to: $('#test-smtp-to').val()}, dataType: 'json',
                 error: function(){ alert_toast('An error occurred.', 'error'); end_loader(); },
                 success: function(resp){
                     alert_toast(resp.msg || 'Done', resp.status === 'success' ? 'success' : 'error');
