@@ -53,5 +53,14 @@ check('the container can build TenantMailService (every constructor parameter is
 // test() calls \Emailer, which nothing autoloads: the service must load it itself (a missing class was a fatal 500).
 check('Send Test Email loads the mailer class before using it', preg_match("#function test\\(.*?require_once\\(base_app \\. 'classes/Emailer.php'\\).*?\\\\Emailer::send_email#s", $svc) === 1);
 
+// Send Test Email can go to a chosen address; a bad one is refused before anything is sent.
+class SystemSettings { public function userdata($k = '') { return 1; } public function tenant_branding() { return ['name' => 'X']; } public function info($k = '') { return ''; } }
+$bare = (new ReflectionClass(mysqli::class))->newInstanceWithoutConstructor();
+$msvc = new \App\Services\TenantMailService($bare, new SystemSettings());
+$bad = json_decode($msvc->test(['to' => 'not-an-email']), true);
+check('a chosen test address that is not an email is refused', ($bad['status'] ?? '') === 'failed' && stripos($bad['msg'] ?? '', 'valid email') !== false);
+check('the page offers a field for the test address and sends it', strpos($pg, 'id="test-smtp-to"') !== false && strpos($pg, 'data: {to:') !== false);
+check('the test action passes the posted address to the service', strpos($ms, '->test($_POST)') !== false);
+
 echo $fail ? "$fail FAILED\n" : "All passed\n";
 exit($fail ? 1 : 0);

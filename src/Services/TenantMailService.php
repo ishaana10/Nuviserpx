@@ -93,14 +93,21 @@ class TenantMailService
     }
 
     /** Send a test message to the signed-in user's address with the tenant config. */
-    public function test(): string
+    /** Sends a test message to the address typed in, or to the signed-in user's own address when none is given. */
+    public function test(array $post = []): string
     {
-        $to = '';
-        $uid = (int)$this->settings->userdata('id');
-        $q = @$this->conn->query("SELECT email FROM `users` WHERE id = '{$uid}'");
-        if ($q && $q->num_rows) { $to = (string)($q->fetch_assoc()['email'] ?? ''); }
-        if ($to === '') {
-            return json_encode(['status' => 'failed', 'msg' => 'Add an email address to your own account first (My Account), so the test has somewhere to go.']);
+        $to = trim((string)($post['to'] ?? ''));
+        if ($to !== '') {
+            if (!filter_var($to, \FILTER_VALIDATE_EMAIL)) {
+                return json_encode(['status' => 'failed', 'msg' => 'Enter a valid email address to send the test to.']);
+            }
+        } else {
+            $uid = (int)$this->settings->userdata('id');
+            $q = @$this->conn->query("SELECT email FROM `users` WHERE id = '{$uid}'");
+            if ($q && $q->num_rows) { $to = (string)($q->fetch_assoc()['email'] ?? ''); }
+            if ($to === '') {
+                return json_encode(['status' => 'failed', 'msg' => 'Type an address to send the test to, or add an email address to your own account (My Account).']);
+            }
         }
         require_once(base_app . 'classes/Emailer.php');
         $ok = \Emailer::send_email($to, 'Test email - ' . (($this->settings->tenant_branding()['name'] ?: ($this->settings->info('name') ?: 'Nuvis ERPX'))), '<p>This is a test of your company email settings. If you are reading this, delivery works.</p>');
