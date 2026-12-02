@@ -87,7 +87,7 @@ $view_order_id   = $_GET['order_id'] ?? null;
 
       <div class="collapse navbar-collapse order-3" id="navbarCollapse">
         <ul class="navbar-nav ml-auto">
-          <?php if ((string)$_settings->info('portal_allpest_url') !== '' && (string)$_settings->info('portal_allpest_secret') !== ''): ?>
+          <?php $nv_ap = \App\Support\AllPestLink::forTenant($conn, (int)($portalCtx['tenant_id'] ?? 0)); if ($nv_ap['url'] !== '' && $nv_ap['secret'] !== ''): ?>
           <li class="nav-item"><a href="fumigation.php" class="nav-link text-white"><i class="fas fa-bug mr-1"></i> Request a fumigation</a></li>
           <?php endif; ?>
           <li class="nav-item dropdown">
