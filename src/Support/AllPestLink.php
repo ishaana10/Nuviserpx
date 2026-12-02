@@ -36,4 +36,12 @@ final class AllPestLink
         $token = $body . '.' . self::b64(hash_hmac('sha256', $body, $secret, true));
         return rtrim($allPestUrl, '/') . '/public_allpest_request.php?erpx=' . rawurlencode($token);
     }
+
+    /** @return array{url:string,secret:string} the company's own All Pest connection; empty values when not set up */
+    public static function forTenant(\mysqli $conn, int $tenantId): array
+    {
+        $r = @$conn->query('SELECT allpest_url, allpest_secret FROM `tenants` WHERE id = ' . (int)$tenantId);
+        $row = $r ? $r->fetch_assoc() : null;
+        return ['url' => (string)($row['allpest_url'] ?? ''), 'secret' => (string)($row['allpest_secret'] ?? '')];
+    }
 }

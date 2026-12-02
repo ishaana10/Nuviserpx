@@ -27,6 +27,21 @@ class TenantService
         if ($website !== '' && !filter_var($website, \FILTER_VALIDATE_URL)) {
             return json_encode(['status' => 'failed', 'msg' => 'The website address is not valid.']);
         }
+        $ap_sql = '';
+        if (array_key_exists('allpest_url', $post)) {
+            $apUrl = rtrim(trim((string)$post['allpest_url']), '/');
+            if ($apUrl !== '' && (!preg_match('#^https?://#i', $apUrl) || !filter_var($apUrl, \FILTER_VALIDATE_URL))) {
+                return json_encode(['status' => 'failed', 'msg' => 'The All Pest address must be a web address starting with http:// or https://.']);
+            }
+            $this->conn->query("ALTER TABLE `tenants` ADD COLUMN IF NOT EXISTS `allpest_url` varchar(190) DEFAULT NULL, ADD COLUMN IF NOT EXISTS `allpest_secret` varchar(190) DEFAULT NULL");
+            $ap_sql = ", `allpest_url` = " . ($apUrl === '' ? 'NULL' : "'" . $this->conn->real_escape_string(mb_substr($apUrl, 0, 190)) . "'");
+            $apSecret = trim((string)($post['allpest_secret'] ?? ''));
+            if ($apUrl === '') {
+                $ap_sql .= ", `allpest_secret` = NULL"; // turning the link off forgets the secret too
+            } elseif ($apSecret !== '') { // an empty box keeps the saved secret
+                $ap_sql .= ", `allpest_secret` = '" . $this->conn->real_escape_string(mb_substr($apSecret, 0, 190)) . "'";
+            }
+        }
         if ($name === '') {
             return json_encode(['status' => 'failed', 'msg' => 'The company name is required.']);
         }
@@ -67,7 +82,7 @@ class TenantService
             `vat_no` = '" . $this->conn->real_escape_string($vat_no) . "',
             `website` = '" . $this->conn->real_escape_string($website) . "',
             `bank_details` = '" . $this->conn->real_escape_string($bank) . "'
-            {$logo_sql}
+            {$logo_sql}{$ap_sql}
             WHERE id = '{$t}'");
         if (!$ok) {
             return \App\Support\Db::fail($this->conn, 'The company profile could not be saved.');

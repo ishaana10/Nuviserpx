@@ -315,14 +315,6 @@
                                 <label for="portal_primary_color" class="form-label-custom">Portal Header Theme Color</label>
                                 <input type="color" class="form-control form-control-modern" style="height: 38px;" name="portal_primary_color" id="portal_primary_color" value="<?php echo htmlspecialchars($_settings->info('portal_primary_color') ?: '#0284c7') ?>">
                             </div>
-                            <div class="col-md-6 form-group">
-                                <label for="portal_allpest_url" class="form-label-custom">All Pest address (shows "Request a fumigation" in the portal)</label>
-                                <input type="url" class="form-control form-control-modern" name="portal_allpest_url" id="portal_allpest_url" value="<?php echo htmlspecialchars((string)$_settings->info('portal_allpest_url')) ?>" placeholder="https://example.com/allpestltd">
-                            </div>
-                            <div class="col-md-6 form-group">
-                                <label for="portal_allpest_secret" class="form-label-custom">Shared secret with All Pest</label>
-                                <input type="password" class="form-control form-control-modern" name="portal_allpest_secret" id="portal_allpest_secret" autocomplete="new-password" value="<?php echo htmlspecialchars((string)$_settings->info('portal_allpest_secret')) ?>" placeholder="Same value as in All Pest settings">
-                            </div>
                             <div class="col-md-12 form-group mb-0">
                                 <label for="portal_announcement" class="form-label-custom">Portal Notice / Announcement Banner</label>
                                 <textarea name="portal_announcement" id="portal_announcement" rows="2" class="form-control form-control-modern" placeholder="Optional notice or message displayed at the top of the portal dashboard"><?php echo htmlspecialchars($_settings->info('portal_announcement')) ?></textarea>

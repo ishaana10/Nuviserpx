@@ -18,7 +18,8 @@ $q = $conn->prepare('SELECT id, name, email, phone, tin, address FROM party_list
 $q->bind_param('ii', $pid, $tid);
 $q->execute();
 $party = $q->get_result()->fetch_assoc();
-$url = $party ? \App\Support\AllPestLink::build((string)$_settings->info('portal_allpest_url'), (string)$_settings->info('portal_allpest_secret'), $tid, $party, time()) : null;
+$ap = \App\Support\AllPestLink::forTenant($conn, $tid);
+$url = $party ? \App\Support\AllPestLink::build($ap['url'], $ap['secret'], $tid, $party, time()) : null;
 if ($url === null) {
     http_response_code(404);
     exit('Fumigation requests are not set up for this portal.');

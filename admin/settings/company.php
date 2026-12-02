@@ -69,6 +69,17 @@ $nv_logo = !empty($nv_b['logo']) ? validate_image($nv_b['logo']) : '';
                     </div>
 
                     <div class="cp-section">
+                        <h6>Fumigation requests (All Pest)</h6><div class="sub">Optional. Adds a "Request a fumigation" button to your customer portal that opens your All Pest request form with the customer already identified. Use the address of your All Pest site and the same secret you saved in All Pest settings.</div>
+                        <?php $nv_ap = \App\Support\AllPestLink::forTenant($conn, (int)$_settings->active_tenant_id()); ?>
+                        <div class="form-row">
+                            <div class="form-group col-md-7"><label for="cp_ap_url" class="mb-1">All Pest address</label>
+                                <input type="url" name="allpest_url" id="cp_ap_url" maxlength="190" class="form-control form-control-sm rounded-0" value="<?= htmlspecialchars($nv_ap['url']) ?>" placeholder="https://example.com/allpestltd"></div>
+                            <div class="form-group col-md-5"><label for="cp_ap_secret" class="mb-1">Shared secret</label>
+                                <input type="password" name="allpest_secret" id="cp_ap_secret" maxlength="190" autocomplete="new-password" class="form-control form-control-sm rounded-0" value="" placeholder="<?= $nv_ap['secret'] !== '' ? 'Saved. Leave blank to keep it' : 'Same as in All Pest settings' ?>"></div>
+                        </div>
+                    </div>
+
+                    <div class="cp-section">
                         <h6>Logo</h6><div class="sub">Appears on invoices, receipts, statements, purchase orders and payslips. PNG, JPG or WebP, up to 2 MB. A square or wide logo on a transparent background works best.</div>
                         <input type="file" name="logo" id="logo" class="d-none" accept=".png,.jpg,.jpeg,.webp">
                         <label for="logo" class="cp-drop d-block mb-2" id="cp_drop">
