@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\Crypto;
+use SystemSettings;
 
 /**
  * Per-tenant outgoing mail: each company may store its own SMTP settings
@@ -14,7 +15,7 @@ class TenantMailService
     private \mysqli $conn;
     private $settings;
 
-    public function __construct(\mysqli $conn, $settings)
+    public function __construct(\mysqli $conn, SystemSettings $settings)
     {
         $this->conn = $conn;
         $this->settings = $settings;
