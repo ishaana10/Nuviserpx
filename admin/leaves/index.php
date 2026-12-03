@@ -3,6 +3,19 @@
 	alert_toast("<?php echo $_settings->flashdata('success') ?>",'success')
 </script>
 <?php endif;?>
+<?php
+// Requests from staff with no approver can only be decided by a super administrator: say so, so they are not left waiting.
+if($_settings->is_super_admin() || $_settings->can_access('leaves_edit')){
+	$orphan_tid = (int)$_settings->active_tenant_id();
+	$orphan_q = $conn->query("SELECT COUNT(*) AS n FROM `leave_list` l INNER JOIN `employee_list` e ON l.employee_id = e.id WHERE l.tenant_id = '{$orphan_tid}' AND l.status = 'pending' AND e.approver_id IS NULL");
+	$orphans = $orphan_q ? (int)($orphan_q->fetch_assoc()['n'] ?? 0) : 0;
+	if($orphans > 0 && !$_settings->is_super_admin()):
+?>
+<div class="alert alert-warning">
+	<i class="fas fa-exclamation-triangle mr-1"></i>
+	<?php echo $orphans; ?> pending leave request<?php echo $orphans === 1 ? '' : 's'; ?> from staff with no approver. Only a super administrator can decide these. Set an approver on the employee profile (Payroll &amp; HR &gt; Employees) so the right person can approve.
+</div>
+<?php endif; } ?>
 <div class="card card-outline card-primary">
 	<div class="card-header">
 		<h3 class="card-title">Leave Applications</h3>
