@@ -5,6 +5,7 @@
  * It sets $svc (EmployeePortalService), $leave (PortalLeaveService), $tenantId, $employeeId, $h() and $m().
  */
 require_once(__DIR__ . '/../config.php');
+require_once(__DIR__ . '/_bell.php');
 
 use App\Services\EmployeePortalService;
 use App\Services\PortalLeaveService;
@@ -72,6 +73,7 @@ function emp_header(string $title, string $active): void
 <header class="pp-top d-print-none">
   <button class="pp-burger" type="button" id="ppBurger" aria-label="Menu"><i class="fa fa-bars"></i></button>
   <span class="pp-brand"><img src="<?php echo $h(\App\Support\PortalBranding::logoUrl($conn, $tenantId)) ?>" alt="" style="height:28px;width:28px;object-fit:contain;background:#fff;border-radius:7px;padding:2px;margin-right:8px;vertical-align:middle"><?php echo $h($company) ?></span>
+  <span class="pp-bell"><?php portal_bell('employee') ?></span>
   <span class="pp-user"><span class="pp-avatar"><?php echo $h($initials) ?></span>
     <span class="pp-who"><b><?php echo $h($full) ?></b><small><?php echo $h($me['designation'] ?? '') ?></small></span></span>
 </header>

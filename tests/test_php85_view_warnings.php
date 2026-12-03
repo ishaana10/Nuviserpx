@@ -12,8 +12,10 @@ check('portal activation does not read a non-existent users.name column', strpos
 check('portal activation shows the company name read-only', strpos($reg, "\$user['party_name']") !== false && strpos($reg, 'readonly') !== false);
 foreach (['login', 'register'] as $pg) {
     $src = file_get_contents("$root/portal/$pg.php");
-    check("portal/$pg.php shows the company logo (or the NuvisERPX default)", strpos($src, 'PortalBranding::logoUrl') !== false);
-    check("portal/$pg.php title is not the white link style (invisible on the white card)", strpos($src, 'class="h1"') === false && strpos($src, 'Customer Portal</h1>') !== false);
+    $top = file_get_contents("$root/portal/_auth_top.php");
+    $css = file_get_contents("$root/dist/css/nuvis-auth.css");
+    check("portal/$pg.php shows the company logo (or the NuvisERPX default)", strpos($src, '_auth_top.php') !== false && strpos($top, 'PortalBranding::logoUrl') !== false);
+    check("portal/$pg.php title is not the white link style (it has its own dark colour)", strpos($src, 'class="h1"') === false && strpos($css, '.nv-form h1') !== false && strpos($css, 'color: #0a1f44') !== false);
 }
 $idx = file_get_contents("$root/portal/index.php");
 check('portal header grows with the opened mobile menu (AdminLTE fixes it at 56px)', preg_match('/\.portal-header\s*\{[^}]*height:\s*auto\s*!important/', $idx) === 1);

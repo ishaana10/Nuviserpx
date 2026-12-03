@@ -318,6 +318,13 @@ class InvoiceService
 
             $resp['status'] = 'success';
             $resp['id'] = (int)$invoice_id;
+            // Tell the customer on their portal once the invoice is out of draft (one notice per invoice, however often it is edited).
+            // Only on the real draft -> customer-visible step, so an edit after a purge cannot announce it again.
+            $wasDraft = empty($id) || (($cur['status'] ?? '') === 'draft');
+            if ($wasDraft && in_array($status, \App\Support\CustomerPortal::INVOICE_STATUSES, true)) {
+                $storedNo = (string)($this->conn->query("SELECT invoice_no FROM invoice_list WHERE id = '{$invoice_id}' AND tenant_id = '{$tenant_id}'")->fetch_row()[0] ?? $invoice_no);
+                \App\Services\NotificationService::safely($this->conn, fn ($n) => $n->invoiceIssued((int)$tenant_id, (int)$party_id, (int)$invoice_id, $storedNo, (float)$total));
+            }
             $resp['msg'] = empty($id) ? " Invoice created successfully." : " Invoice updated successfully.";
             $this->settings->set_flashdata('success', $resp['msg']);
             $this->settings->log_audit(empty($id) ? 'Created invoice' : 'Updated invoice', 'Invoices', "{$invoice_no}: total " . number_format((float)$total, 2) . ", status {$status}.");

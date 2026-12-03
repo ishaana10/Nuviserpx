@@ -142,6 +142,7 @@ if ($method === 'POST') {
         $new_status = $tot_paid + $inv_credit >= $inv_total && $inv_total > 0 ? 'paid' : ($tot_paid + $inv_credit > 0 ? 'partially_paid' : 'unpaid');
         $conn->query("UPDATE `invoice_list` SET `paid_amount` = '{$tot_paid}', `balance` = '{$new_bal}', `status` = '{$new_status}' WHERE id = '{$id}' AND tenant_id = '{$api_tenant_id}'");
 
+        \App\Services\NotificationService::safely($conn, fn ($n) => $n->paymentReceived((int)$api_tenant_id, $pid, $payment_id, (string)$pay_no, (float)$amount));
         api_emit(IntegrationEvents::PAYMENT_RECEIVED, [
             'payment_id' => $payment_id, 'payment_no' => $pay_no, 'party_id' => $pid,
             'party_name' => $inv['party_name'], 'party_email' => $inv['party_email'],
@@ -236,6 +237,9 @@ if ($method === 'POST') {
         }
     }
 
+    if (in_array($new_status, \App\Support\CustomerPortal::INVOICE_STATUSES, true)) {
+        \App\Services\NotificationService::safely($conn, fn ($n) => $n->invoiceIssued((int)$api_tenant_id, (int)$party_id, $inv_id, (string)($conn->query('SELECT invoice_no FROM invoice_list WHERE id = ' . $inv_id . ' AND tenant_id = ' . (int)$api_tenant_id)->fetch_row()[0] ?? ''), (float)$total));
+    }
     api_emit(IntegrationEvents::INVOICE_CREATED, [
         'invoice_id' => $inv_id, 'invoice_no' => $invoice_no, 'party_id' => $party_id,
         'party_name' => $party['name'], 'party_email' => $party['email'],
@@ -289,6 +293,10 @@ if ($method === 'PUT' || $method === 'PATCH') {
 
     $updated = inv_fetch($conn, $api_tenant_id, $id);
 
+    // Releasing a draft makes it visible to the customer: tell them once.
+    if (($inv['status'] ?? '') === 'draft' && in_array($updated['status'] ?? '', \App\Support\CustomerPortal::INVOICE_STATUSES, true)) {
+        \App\Services\NotificationService::safely($conn, fn ($n) => $n->invoiceIssued((int)$api_tenant_id, (int)$updated['party_id'], (int)$id, (string)$updated['invoice_no'], (float)$updated['total']));
+    }
     $event = (($input['status'] ?? '') === 'cancelled') ? IntegrationEvents::INVOICE_CANCELLED : IntegrationEvents::INVOICE_UPDATED;
     api_emit($event, [
         'invoice_id' => $id, 'invoice_no' => $updated['invoice_no'], 'party_id' => (int)$updated['party_id'],

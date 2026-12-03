@@ -5,7 +5,17 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 
 ## [Unreleased] - 2026-12-03
 
+### Demo walkthrough fixes
+- Receipts: typing the amount received now fills the customer's open invoices oldest first; a receipt saved with part or all of it unapplied says so instead of claiming it was allocated.
+- Number boxes no longer change when the page is scrolled over them.
+- New employees get the next staff number (EMP-0001, ...) suggested.
+- New invoices no longer start with a made-up bank account in the notes.
+- A double-submitted sign-in no longer fills the notification bell twice.
+
 ### Added
+- **Customer and employee portals, refreshed.** The customer portal and the employee portal now look like the rest of Nuvis (navy, blue and gold, with the company's own logo and name), and so do their sign-in, activation and password-reset pages. A company's own portal colour still tints the buttons and the customer header. Nothing about how sign-in works has changed.
+- **Portal notification bell.** Customers are told when a new invoice is issued to them and when a payment is received; employees are told when leave is approved or declined and when a payslip is posted (payslips held for approval are announced once approved). Each person sees only their own notices; they are never shown to staff or to anyone else. Run Database Updates (or `php bin/migrate.php`) for migration 060.
+- **Employee payslips: year filter and year-to-date totals.** My Payslips can be filtered by year and shows gross, net and deductions for that year; Home gets a Year to date net card.
 - **Notification bell.** A bell in the top bar shows an unread count and the latest notifications, refreshed every minute from the server (no outside services or libraries). Notifications belong to one company and are never shown to another. Each user is told when they sign in; company admins (and the developer) also see every user's sign-ins, failed sign-in attempts and lockouts (one alert per account per hour), invoices that are overdue or due within 3 days, and a plan that is past due or suspended. Click one to open the related page, "Mark all read", or open All notifications for the full list. Read notifications are removed after 90 days. Run Database Updates (or `php bin/migrate.php`) for migration 059.
 
 ## [Unreleased] - 2026-11-25 (7)

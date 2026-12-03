@@ -217,14 +217,27 @@ class PaymentService
             ], (int)$tenant_id);
         }
 
+        if (empty($id) && $status === PaymentStatus::POSTED->value) {
+            \App\Services\NotificationService::safely($this->conn, fn ($n) => $n->paymentReceived((int)$tenant_id, (int)$party_id, (int)$payId, (string)$payment_no, (float)$amount, $fx->baseCurrency()));
+        }
         $resp = ['status' => 'success', 'id' => (int)$payId];
-        $resp['msg'] = empty($id) ? " Payment Receipt created and allocated successfully." : " Payment details updated successfully.";
+        $unapplied = self::unallocatedNote($amount, $alloc);
+        $resp['msg'] = $unapplied !== ''
+            ? (empty($id) ? ' Payment Receipt created.' : ' Payment details updated.') . $unapplied
+            : (empty($id) ? ' Payment Receipt created and allocated successfully.' : ' Payment details updated successfully.');
         $this->settings->set_flashdata('success', $resp['msg']);
         $this->settings->log_audit(empty($id) ? 'Recorded receipt' : 'Updated receipt', 'Payments', "{$payment_no}: " . number_format((float)$amount, 2) . ".");
         return json_encode($resp);
     }
 
     /* ------------------------------------------------------------------ */
+
+    /** Words for the part of a receipt not applied to any invoice; empty when all of it is. Pure. @param array<int,float> $alloc */
+    public static function unallocatedNote(float $received, array $alloc): string
+    {
+        $left = round($received - array_sum($alloc), 2);
+        return $left > 0.004 ? ' ' . number_format($left, 2) . ' is not applied to any invoice yet (edit the receipt to allocate it).' : '';
+    }
 
     /**
      * Problems with how a receipt is allocated across invoices; empty when fine. Pure.
@@ -490,6 +503,9 @@ class PaymentService
         $this->settings->log_audit('Foreign-currency receipt', 'Payments', "{$payment_no}: {$currency} " . number_format($amountFc, 2) . " at {$rate} = " . number_format($cashBase, 2) . ($gain != 0.0 ? ', realised exchange ' . ($gain > 0 ? 'gain ' : 'loss ') . number_format(abs($gain), 2) : ''));
         $msg = empty($id) ? ' Payment Receipt created and allocated successfully.' : ' Payment details updated successfully.';
         $this->settings->set_flashdata('success', $msg);
+        if (empty($id)) {
+            \App\Services\NotificationService::safely($this->conn, fn ($n) => $n->paymentReceived($tenant_id, $party_id, (int)$payId, (string)$payment_no, (float)$amountFc, $currency));
+        }
         return json_encode(['status' => 'success', 'msg' => $msg, 'realised' => $gain]);
     }
 

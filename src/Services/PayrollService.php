@@ -496,6 +496,9 @@ class PayrollService
             }
             return json_encode(['status' => 'failed', 'msg' => 'Payroll was not saved. ' . $e->getMessage()]);
         }
+        if ($ownTx && $save && empty($held)) {
+            NotificationService::safely($this->conn, fn ($n) => $n->payslipsPosted((int)$tenant_id, [$payrollId]));   // held payslips are announced when approved
+        }
         if ($save) {
             $resp['status'] = 'success';
             $resp['msg'] = empty($id) ? " Payroll processed and Journal Entry created successfully." : " Payroll updated successfully.";
@@ -597,6 +600,9 @@ class PayrollService
             $this->conn->rollback();
             $this->inTransaction = false;
             return json_encode(['status' => 'failed', 'msg' => 'Batch payroll was not saved. ' . $e->getMessage()]);
+        }
+        if (!$heldRun && !empty($createdIds)) {
+            NotificationService::safely($this->conn, fn ($n) => $n->payslipsPosted((int)$tenant_id, $createdIds));
         }
 
         if ($processed === 0) {

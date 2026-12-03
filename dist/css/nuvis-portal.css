@@ -1,5 +1,5 @@
 /* Employee Portal shell: top bar, side menu, cards. Phone first; the menu slides over the page on small screens. */
-:root { --pp-nav: #0f172a; --pp-accent: #2563eb; --pp-bg: #f1f5f9; }
+:root { --pp-nav: #0a1f44; --pp-accent: #2563eb; --pp-bg: #f4f6fb; --pp-gold: #d9b25a; --pp-ink: #0a1f44; }
 body.pp { background: var(--pp-bg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .pp-top { position: fixed; top: 0; left: 0; right: 0; height: 56px; background: #fff; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 10px; padding: 0 12px; z-index: 1030; }
 .pp-burger { border: 0; background: none; font-size: 1.3rem; width: 44px; height: 44px; color: #0f172a; }
@@ -86,3 +86,69 @@ body.pp-open .pp-backdrop { display: block; position: fixed; inset: 56px 0 0 0; 
 .pp-main label { font-weight: 600; color: #334155; font-size: .9rem; margin-bottom: 4px; }
 .pp-main .btn-primary { background: var(--pp-accent); border-color: var(--pp-accent); font-weight: 600; padding: 0 20px; }
 .pp-main .btn-primary:disabled { opacity: .55; }
+
+
+/* ==== Nuvis corporate theme: navy #06142e/#0a1f44, blue #2563eb, gold #d9b25a. System fonts only. ==== */
+.pp-top { background: linear-gradient(135deg, #06142e 0%, #0a1f44 60%, #0c2850 100%); border-bottom: 0; color: #fff; }
+.pp-top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, rgba(217, 178, 90, 0), #d9b25a 50%, rgba(217, 178, 90, 0)); }
+.pp-burger, .pp-brand { color: #fff; }
+.pp-avatar { border-color: #d9b25a; color: #fff; }
+.pp-who b { color: #fff; } .pp-who small { color: rgba(255, 255, 255, .7); }
+.pp-bell { display: inline-flex; align-items: center; color: #fff; }
+.pp-side { border-right: 1px solid #dfe6f2; }
+.pp-side a { color: #1f2a44; border-radius: 0; }
+.pp-side a:hover { background: #f0f4fb; }
+.pp-side a.active { background: #e8f0fe; color: var(--pp-ink); border-left-color: var(--pp-gold); }
+.pp-side a.active i { color: var(--pp-accent); }
+.pp-side .pp-signout { border-top-color: #dfe6f2; }
+.pp-h1 { font-weight: 600; color: var(--pp-ink); letter-spacing: -.01em; }
+.pp-sub { color: #52607a; }
+.pp-card { border-color: #dfe6f2; border-radius: 12px; box-shadow: 0 1px 2px rgba(10, 31, 68, .05); }
+.pp-card > .pp-card-h { background: #f6f8fc; border-bottom-color: #dfe6f2; color: var(--pp-ink); }
+.pp-big { color: var(--pp-ink); }
+.pp-main .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; line-height: 1.2; }
+.pp-main .btn-primary { background: linear-gradient(135deg, #0f2a66 0%, #2563eb 100%); border-color: #1d4ed8; color: #fff; }
+.pp-main .btn-primary:hover { filter: brightness(1.06); }
+.pp-main .btn-outline-primary { color: #1d4ed8; border-color: #93b4f5; }
+.pp-tabs a.active { color: var(--pp-ink); border-bottom-color: var(--pp-gold); }
+.pp-cal td.today { box-shadow: inset 0 0 0 2px var(--pp-ink); }
+.pp-cal td.pick { background: var(--pp-accent); }
+.pp-top a:focus-visible, .pp-top button:focus-visible, .pp-side a:focus-visible, .pp-main a:focus-visible, .pp-main button:focus-visible, .pp-main .form-control:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.pp-top button:focus-visible { outline-color: #e6c36d; }
+.pp-ytd { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+.pp-ytd > div { background: #fff; border: 1px solid #dfe6f2; border-radius: 12px; padding: 14px 16px; border-top: 3px solid var(--pp-gold); }
+.pp-ytd b { display: block; font-size: 1.35rem; color: var(--pp-ink); line-height: 1.2; }
+.pp-ytd span { color: #52607a; font-size: .82rem; }
+@media (max-width: 575px) { .pp-ytd { grid-template-columns: 1fr; } }
+
+/* ---- Customer portal (portal/index.php) ---- */
+body.portal-customer { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.portal-customer .content-wrapper { background: #f4f6fb !important; }
+.portal-customer .portal-header { background-image: linear-gradient(135deg, #06142e 0%, #0a1f44 60%, #0c2850 100%); border-bottom: 3px solid #d9b25a; box-shadow: 0 4px 14px -8px rgba(6, 20, 46, .5) !important; }
+.portal-customer .portal-header.portal-tinted { background-image: none; }
+.portal-customer .portal-header .badge-light { background: rgba(255, 255, 255, .14); color: #e6c36d; font-weight: 600; }
+.portal-customer .content-header h1 { color: var(--pp-ink) !important; font-weight: 700; letter-spacing: -.01em; font-size: 1.75rem; }
+.portal-customer .small-box { background: #fff !important; color: var(--pp-ink) !important; border: 1px solid #dfe6f2; border-left: 4px solid #2563eb; border-radius: 12px; box-shadow: 0 1px 2px rgba(10, 31, 68, .05) !important; }
+.portal-customer .small-box.bg-warning { border-left-color: #d9b25a; }
+.portal-customer .small-box.bg-success { border-left-color: #0a1f44; }
+.portal-customer .small-box h3 { color: var(--pp-ink); font-weight: 700; }
+.portal-customer .small-box p { color: #52607a; }
+.portal-customer .small-box .icon > i { color: rgba(10, 31, 68, .1) !important; }
+.portal-customer .card { border-radius: 12px; border: 1px solid #dfe6f2; box-shadow: 0 1px 2px rgba(10, 31, 68, .05) !important; }
+.portal-customer .card.card-outline.card-primary { border-top: 3px solid #d9b25a; }
+.portal-customer .card-header { background: #fff; border-bottom: 1px solid #e7ecf5; }
+.portal-customer .card-title { color: var(--pp-ink); }
+.portal-customer .table thead th { background: #f6f8fc; color: #3b4a66; border-top: 0; border-bottom: 1px solid #dfe6f2; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+.portal-customer .table-striped tbody tr:nth-of-type(odd) { background: #fafbfe; }
+.portal-customer .table-hover tbody tr:hover { background: #eef3fd; }
+.portal-customer .badge-success { background: #dcfce7; color: #166534; }
+.portal-customer .badge-warning { background: #fef3c7; color: #92400e; }
+.portal-customer .badge-danger { background: #fee2e2; color: #991b1b; }
+.portal-customer .btn-outline-primary { color: #1d4ed8; border-color: #93b4f5; }
+.portal-customer .btn-outline-primary:hover { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.portal-customer .btn { border-radius: 8px; }
+.portal-customer a:focus-visible, .portal-customer button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+.portal-customer .portal-header a:focus-visible, .portal-customer .portal-header button:focus-visible { outline-color: #e6c36d; }
+.portal-customer .main-footer { background: #fff; border-top: 1px solid #dfe6f2; }
+
+@media (prefers-reduced-motion: reduce) { .pp-side { transition: none; } .pp-main .btn-primary { transition: none; } }

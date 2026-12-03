@@ -1,7 +1,7 @@
 <?php
 // Staff login page: corporate navy/blue/gold design, form wiring unchanged, accessible, no outside dependencies.
 $root = dirname(__DIR__);
-$p = file_get_contents($root . '/admin/login.php');
+$p = file_get_contents($root . '/admin/login.php') . "\n" . file_get_contents($root . '/dist/css/nuvis-auth.css');   // markup + the shared stylesheet it links
 
 $fail = 0;
 function check($n, $c) { global $fail; echo ($c ? 'PASS' : 'FAIL') . " - $n\n"; if (!$c) { $fail++; } }

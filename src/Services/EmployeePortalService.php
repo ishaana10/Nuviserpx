@@ -331,14 +331,58 @@ class EmployeePortalService
         return $pv === null || ($pv !== '' && hash_equals(self::passwordVersion($row['password']), $pv));
     }
 
-    /** The employee's payslips, newest first: posted payroll only. */
-    public function payslips(int $tenantId, int $employeeId): array
+    /** SQL for the year a payslip belongs to: its pay date, or the day it was created when it has none. */
+    private const YEAR_SQL = 'YEAR(COALESCE(pay_date, DATE(date_created)))';
+
+    /** The employee's payslips, newest first: posted payroll only; optionally one year's. */
+    public function payslips(int $tenantId, int $employeeId, ?int $year = null): array
     {
-        $q = $this->conn->prepare("SELECT id, salary_month, pay_date, period_start, period_end, gross_salary, net_salary, payment_status
-            FROM payroll_list WHERE tenant_id = ? AND employee_id = ? AND status = 'posted' ORDER BY COALESCE(pay_date, DATE(date_created)) DESC, id DESC LIMIT 120");
-        $q->bind_param('ii', $tenantId, $employeeId);
+        $sql = "SELECT id, salary_month, pay_date, period_start, period_end, gross_salary, net_salary, payment_status
+            FROM payroll_list WHERE tenant_id = ? AND employee_id = ? AND status = 'posted'" . ($year !== null ? ' AND ' . self::YEAR_SQL . ' = ?' : '')
+            . ' ORDER BY COALESCE(pay_date, DATE(date_created)) DESC, id DESC LIMIT 120';
+        $q = $this->conn->prepare($sql);
+        if ($year !== null) {
+            $q->bind_param('iii', $tenantId, $employeeId, $year);
+        } else {
+            $q->bind_param('ii', $tenantId, $employeeId);
+        }
         $q->execute();
         return $q->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    /** @return int[] years that have at least one posted payslip for this employee, newest first */
+    public function payslipYears(int $tenantId, int $employeeId): array
+    {
+        $q = $this->conn->prepare("SELECT DISTINCT " . self::YEAR_SQL . " AS y FROM payroll_list WHERE tenant_id = ? AND employee_id = ? AND status = 'posted' ORDER BY y DESC");
+        $q->bind_param('ii', $tenantId, $employeeId);
+        $q->execute();
+        return array_map('intval', array_column($q->get_result()->fetch_all(MYSQLI_ASSOC), 'y'));
+    }
+
+    /** @return array{gross:float,net:float,deductions:float,count:int} this employee's posted payslips in one year; zeros when none */
+    public function yearTotals(int $tenantId, int $employeeId, int $year): array
+    {
+        $q = $this->conn->prepare("SELECT COUNT(*) AS n, COALESCE(SUM(gross_salary),0) AS g, COALESCE(SUM(net_salary),0) AS nt FROM payroll_list
+            WHERE tenant_id = ? AND employee_id = ? AND status = 'posted' AND " . self::YEAR_SQL . ' = ?');
+        $q->bind_param('iii', $tenantId, $employeeId, $year);
+        $q->execute();
+        $r = $q->get_result()->fetch_assoc() ?: [];
+        $g = round((float)($r['g'] ?? 0), 2);
+        $n = round((float)($r['nt'] ?? 0), 2);
+        return ['gross' => $g, 'net' => $n, 'deductions' => round($g - $n, 2), 'count' => (int)($r['n'] ?? 0)];
+    }
+
+    /** The year to show: the requested one when the employee has payslips in it, otherwise the latest; null when there are none. */
+    public static function pickYear(array $years, $requested): ?int
+    {
+        $years = array_map('intval', $years);
+        if (!$years) {
+            return null;
+        }
+        if (is_string($requested) && preg_match('/^\d{4}$/', $requested) && in_array((int)$requested, $years, true)) {
+            return (int)$requested;
+        }
+        return $years[0];
     }
 
     /** One payslip with its component lines, only if it is this employee's and posted. */

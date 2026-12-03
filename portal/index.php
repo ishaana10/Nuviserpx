@@ -1,5 +1,6 @@
 <?php
 require_once('../config.php');
+require_once(__DIR__ . '/_bell.php');
 
 if (isset($_GET['action']) && $_GET['action'] == 'logout') {
     \App\Support\CustomerPortal::clearSession();
@@ -48,6 +49,8 @@ $portal_show_kpi      = $_settings->info('portal_show_kpi_cards') !== '0';
 $portal_welcome_msg   = $_settings->info('portal_welcome_msg') ?: 'Welcome to your customer portal. View your account statement and invoices below.';
 $portal_announcement  = $_settings->info('portal_announcement');
 $portal_theme_color   = $_settings->info('portal_primary_color') ?: '#0284c7';
+// A company that chose its own portal colour gets it on the header bar; everyone else gets the Nuvis navy.
+$portal_tinted = (bool)preg_match('/^#[0-9a-fA-F]{6}$/', (string)$_settings->info('portal_primary_color')) && strtolower((string)$_settings->info('portal_primary_color')) !== '#0284c7'; // #0284c7 is the old default, treated as not set
 
 // Handle viewing a specific invoice
 $view_invoice_id = isset($_GET['invoice_id']) ? (string)(int)$_GET['invoice_id'] : null;
@@ -56,11 +59,12 @@ $view_order_id   = $_GET['order_id'] ?? null;
 <!DOCTYPE html>
 <html lang="en">
 <?php require_once('../admin/inc/header.php') ?>
+<link rel="stylesheet" href="<?php echo base_url ?>dist/css/nuvis-portal.css?v=<?php echo (int)@filemtime(base_app . 'dist/css/nuvis-portal.css') ?>">
 <style>
   .portal-header {
     height: auto !important; /* AdminLTE fixes the bar at 56px; on narrow screens the opened menu spilled out as white-on-white */
     min-height: 57px;
-    background-color: <?php echo htmlspecialchars($portal_theme_color) ?> !important;
+    background-color: <?php echo $portal_tinted ? htmlspecialchars($portal_theme_color) : '#0a1f44' ?> !important;
   }
   @media print {
     .no-print { display: none !important; }
@@ -69,11 +73,11 @@ $view_order_id   = $_GET['order_id'] ?? null;
     .card { border: none !important; box-shadow: none !important; }
   }
 </style>
-<body class="hold-transition layout-top-nav">
+<body class="hold-transition layout-top-nav portal-customer">
 <div class="wrapper">
 
   <!-- Navbar -->
-  <nav class="main-header navbar navbar-expand-md navbar-dark portal-header shadow-sm no-print">
+  <nav class="main-header navbar navbar-expand-md navbar-dark portal-header<?php echo $portal_tinted ? ' portal-tinted' : '' ?> shadow-sm no-print">
     <div class="container">
       <a href="<?php echo base_url ?>portal/" class="navbar-brand">
         <img src="<?php echo htmlspecialchars($portal_logo) ?>" alt="" style="height:30px;width:30px;object-fit:contain;background:#fff;border-radius:8px;padding:2px" class="mr-2">
@@ -81,11 +85,12 @@ $view_order_id   = $_GET['order_id'] ?? null;
         <span class="badge badge-light ml-2">Customer Portal (Read-Only)</span>
       </a>
 
+      <div class="order-2 order-md-3 ml-auto mr-2 text-white"><?php portal_bell('customer') ?></div>
       <button class="navbar-toggler order-1" type="button" data-toggle="collapse" data-target="#navbarCollapse">
         <span class="navbar-toggler-icon"></span>
       </button>
 
-      <div class="collapse navbar-collapse order-3" id="navbarCollapse">
+      <div class="collapse navbar-collapse order-4 order-md-4 flex-grow-0" id="navbarCollapse">
         <ul class="navbar-nav ml-auto">
           <?php $nv_ap = \App\Support\AllPestLink::forTenant($conn, (int)($portalCtx['tenant_id'] ?? 0)); if ($nv_ap['url'] !== '' && $nv_ap['secret'] !== ''): ?>
           <li class="nav-item"><a href="fumigation.php" class="nav-link text-white"><i class="fas fa-bug mr-1"></i> Request a fumigation</a></li>

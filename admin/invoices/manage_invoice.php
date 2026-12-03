@@ -355,7 +355,7 @@ while($ac = $accounts_qry->fetch_assoc()){
             <div class="row pt-3 border-top">
                 <div class="col-md-6 form-group">
                     <label for="notes" class="form-label-custom">Payment Terms & Notes</label>
-                    <textarea name="notes" id="notes" rows="4" class="form-control form-control-modern" placeholder="Payment terms, bank details, or notes..."><?php echo isset($notes) ? htmlspecialchars($notes) : "Payment Due Within 30 Days.\nBank: Bank South Pacific (BSP)\nAccount: 1234567890"; ?></textarea>
+                    <textarea name="notes" id="notes" rows="4" class="form-control form-control-modern" placeholder="Payment terms, bank details, or notes..."><?php echo isset($notes) ? htmlspecialchars($notes) : "Payment due within 30 days."; ?></textarea>
                 </div>
 
                 <div class="col-md-6">
