@@ -7,6 +7,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 
 ### Demo walkthrough fixes
 - Receipts: typing the amount received now fills the customer's open invoices oldest first; a receipt saved with part or all of it unapplied says so instead of claiming it was allocated.
+- Employee Portal: the leave form's day-count check (and other leave actions) no longer end in an HTTP 500 that blocked Submit; the portal no longer closes the shared database connection early.
 - Number boxes no longer change when the page is scrolled over them.
 - New employees get the next staff number (EMP-0001, ...) suggested.
 - New invoices no longer start with a made-up bank account in the notes.

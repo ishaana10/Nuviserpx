@@ -124,7 +124,11 @@ class DBConnection{
 
     public function __destruct(){
         if (isset($this->conn) && $this->conn instanceof mysqli) {
-            @$this->conn->close();
+            try {
+                $this->conn->close();
+            } catch (\Throwable $e) {
+                // Already closed by someone else: nothing left to do, and a destructor must never turn a finished request into a 500.
+            }
         }
     }
 }
