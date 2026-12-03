@@ -11,7 +11,9 @@ $n = fn($v) => rtrim(rtrim(number_format((float)$v, 2), '0'), '.');
 emp_header('My Leave', 'leave');
 ?>
 <h1 class="pp-h1">My Leave</h1>
-<p class="pp-sub">Your requests go to your approver<?php echo !empty($me['approver_name']) ? ' (' . $h($me['approver_name']) . ')' : '' ?> and you are emailed when one is decided.</p>
+<p class="pp-sub"><?php echo !empty($me['approver_name'])
+    ? 'Your requests go to your approver (' . $h($me['approver_name']) . ') and you are emailed when one is decided.'
+    : 'Your requests go to your company\'s leave administrator and you are emailed when one is decided.' ?></p>
 
 <ul class="pp-tabs" id="ppTabs" role="tablist">
   <li><a href="#balances" data-tab="balances">Balances</a></li>
@@ -30,7 +32,7 @@ emp_header('My Leave', 'leave');
   <?php endforeach; ?>
   </div>
 <?php else: ?>
-  <div class="pp-card"><div class="pp-card-b pp-muted">No leave balances are tracked for you yet. You can still request leave; your approver will decide it.</div></div>
+  <div class="pp-card"><div class="pp-card-b pp-muted">No leave balances are tracked for you yet. You can still request leave; it will be decided by your approver or leave administrator.</div></div>
 <?php endif; ?>
 </section>
 

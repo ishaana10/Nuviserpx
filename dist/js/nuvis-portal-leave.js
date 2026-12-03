@@ -118,5 +118,5 @@
       if (r.status === 'success') { location.reload(); } else { alert(r.msg || 'Could not cancel.'); $b.prop('disabled', false); }
     });
   });
-  if (location.search.indexOf('sent=1') > -1) { $('<div class="alert alert-success">Your request was sent to your approver.</div>').insertBefore('.pp-h1').delay(5000).fadeOut(); }
+  if (location.search.indexOf('sent=1') > -1) { $('<div class="alert alert-success">Your request was sent for approval.</div>').insertBefore('.pp-h1').delay(5000).fadeOut(); }
 })();

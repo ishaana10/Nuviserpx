@@ -9,6 +9,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 - Receipts: typing the amount received now fills the customer's open invoices oldest first; a receipt saved with part or all of it unapplied says so instead of claiming it was allocated.
 - Employee Portal: the leave form's day-count check (and other leave actions) no longer end in an HTTP 500 that blocked Submit; the portal no longer closes the shared database connection early.
 - Email: message bodies are now sent quoted-printable with short lines, non-ASCII subjects are encoded and SMTP lines starting with a dot are escaped, fixing remote servers rejecting mail with "550 Maximum line length exceeded".
+- Leave: the Employee Portal no longer promises "your approver" when none is set, and the admin Leaves page warns managers about pending requests from staff with no approver (only a super administrator can decide those).
 - Number boxes no longer change when the page is scrolled over them.
 - New employees get the next staff number (EMP-0001, ...) suggested.
 - New invoices no longer start with a made-up bank account in the notes.
