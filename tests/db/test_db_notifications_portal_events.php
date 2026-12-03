@@ -89,6 +89,12 @@ check('reject leave', $ok($emp->updateLeaveStatus(91, 'rejected')));
 check('employee told of both decisions', $cnt('employee', 30) === 2);
 check('a refused decision (already decided) does not notify again', !$ok($emp->updateLeaveStatus(90, 'rejected')) && $cnt('employee', 30) === 2);
 
+// payroll run approved -> the employees of the run are told once
+$c->query("INSERT INTO payroll_list (id,tenant_id,employee_id,salary_month,status,gross_salary,net_salary,payroll_run_ref,created_by,pay_date) VALUES (601,1,20,'2026-04','pending_approval',1000,900,'RUN-X',2,'2026-04-30'),(602,1,21,'2026-04','pending_approval',1000,900,'RUN-X',2,'2026-04-30')");
+$pa = new \App\Services\PayrollApprovalService($c, $S);
+check('payroll run approves', $ok($pa->approveRun('RUN-X')));
+check('approving the run tells each employee of the run once', $cnt('employee', 21) === 1 && $cnt('employee', 20) === 2);
+
 // failure isolation: with the notifications table gone the business actions still succeed
 $c->query('RENAME TABLE notifications TO notifications_off');
 $c->query("INSERT INTO leave_list (id,tenant_id,employee_id,leave_type,start_date,end_date,status,reason) VALUES (92,1,30,'casual','2026-06-01','2026-06-01','pending','x')");
