@@ -26,7 +26,7 @@ class EmailerProbe extends Emailer {
     static function mime($h, $a) { return self::mime_body($h, $a); }
 }
 [$ct, $body] = EmailerProbe::mime('<p>hi</p>', []);
-check('no attachment: plain HTML as before', $ct === 'Content-Type: text/html; charset=UTF-8' && $body === '<p>hi</p>');
+check('no attachment: single HTML part, quoted-printable', $ct === "Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable" && quoted_printable_decode($body) === '<p>hi</p>');
 $att = EmailerProbe::clean([['name' => 'a b/../c.pdf', 'mime' => 'application/pdf', 'data' => "%PDF-test"]]);
 check('attachment name is sanitised', $att[0]['name'] === 'a b_.._c.pdf');
 [$ct, $body] = EmailerProbe::mime('<p>hi</p>', $att);
