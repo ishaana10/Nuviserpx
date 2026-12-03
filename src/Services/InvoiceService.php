@@ -318,6 +318,10 @@ class InvoiceService
 
             $resp['status'] = 'success';
             $resp['id'] = (int)$invoice_id;
+            // Tell the customer on their portal once the invoice is out of draft (one notice per invoice, however often it is edited).
+            if ($status !== 'draft') {
+                \App\Services\NotificationService::safely($this->conn, fn ($n) => $n->invoiceIssued((int)$tenant_id, (int)$party_id, (int)$invoice_id, (string)$invoice_no, (float)$total));
+            }
             $resp['msg'] = empty($id) ? " Invoice created successfully." : " Invoice updated successfully.";
             $this->settings->set_flashdata('success', $resp['msg']);
             $this->settings->log_audit(empty($id) ? 'Created invoice' : 'Updated invoice', 'Invoices', "{$invoice_no}: total " . number_format((float)$total, 2) . ", status {$status}.");

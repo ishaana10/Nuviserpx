@@ -217,6 +217,9 @@ class PaymentService
             ], (int)$tenant_id);
         }
 
+        if (empty($id) && $status === PaymentStatus::POSTED->value) {
+            \App\Services\NotificationService::safely($this->conn, fn ($n) => $n->paymentReceived((int)$tenant_id, (int)$party_id, (int)$payId, (string)$payment_no, (float)$amount));
+        }
         $resp = ['status' => 'success', 'id' => (int)$payId];
         $resp['msg'] = empty($id) ? " Payment Receipt created and allocated successfully." : " Payment details updated successfully.";
         $this->settings->set_flashdata('success', $resp['msg']);
@@ -490,6 +493,9 @@ class PaymentService
         $this->settings->log_audit('Foreign-currency receipt', 'Payments', "{$payment_no}: {$currency} " . number_format($amountFc, 2) . " at {$rate} = " . number_format($cashBase, 2) . ($gain != 0.0 ? ', realised exchange ' . ($gain > 0 ? 'gain ' : 'loss ') . number_format(abs($gain), 2) : ''));
         $msg = empty($id) ? ' Payment Receipt created and allocated successfully.' : ' Payment details updated successfully.';
         $this->settings->set_flashdata('success', $msg);
+        if (empty($id)) {
+            \App\Services\NotificationService::safely($this->conn, fn ($n) => $n->paymentReceived($tenant_id, $party_id, (int)$payId, (string)$payment_no, (float)$cashBase));
+        }
         return json_encode(['status' => 'success', 'msg' => $msg, 'realised' => $gain]);
     }
 

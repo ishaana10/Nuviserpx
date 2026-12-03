@@ -149,6 +149,7 @@ class PayrollApprovalService
             $this->conn->rollback();
             return $this->fail($e instanceof \RuntimeException ? $e->getMessage() : 'The payroll run could not be approved.');
         }
+        \App\Services\NotificationService::safely($this->conn, fn ($n) => $n->payslipsPosted((int)$t, $ids));
         $this->settings->log_audit('Approved payroll run', 'Approvals', "{$ref}: " . count($ids) . ' employees.');
         return json_encode(['status' => 'success', 'msg' => "Payroll run {$ref} approved and posted."]);
     }

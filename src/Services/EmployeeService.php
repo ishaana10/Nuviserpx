@@ -424,6 +424,7 @@ class EmployeeService
             $this->settings->log_audit($status === 'approved' ? 'Approved Leave' : 'Rejected Leave', 'HR & Attendance', "Leave #{$id} for employee #{$leave['employee_id']} ({$leave['leave_type']}, {$leave['start_date']} to {$leave['end_date']}) {$status}.");
             $this->settings->set_flashdata('success', " Leave request has been {$status}.");
             $this->emailLeaveDecision($leave, $status);
+            \App\Services\NotificationService::safely($this->conn, fn ($n) => $n->leaveDecided($tenant_id, (int)$leave['employee_id'], (int)$leave['id'], $status, (string)$leave['start_date'], (string)$leave['end_date']));
             return json_encode(['status' => 'success']);
         }
         return \App\Support\Db::fail($this->conn, 'An error occurred.');

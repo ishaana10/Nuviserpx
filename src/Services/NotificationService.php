@@ -194,6 +194,57 @@ final class NotificationService
         return max(0, $st->affected_rows);
     }
 
+
+    // ---- portal events --------------------------------------------------------------------------------------
+    // Links are relative to the portal folder and start with ./ (the bell only follows same-site ./ links).
+
+    /** An invoice became visible to its customer (first time it leaves draft). One notice per invoice. */
+    public function invoiceIssued(int $tenantId, int $partyId, int $invoiceId, string $invoiceNo, float $total): void
+    {
+        $this->notifyPortal('customer', $tenantId, $partyId, 'invoice_issued', 'info', "New invoice {$invoiceNo}", 'Total ' . number_format($total, 2) . '.', './index.php?invoice_id=' . $invoiceId, 'inv-issued:' . $invoiceId);
+    }
+
+    /** A receipt was recorded for the customer. One notice per receipt. */
+    public function paymentReceived(int $tenantId, int $partyId, int $paymentId, string $paymentNo, float $amount): void
+    {
+        $this->notifyPortal('customer', $tenantId, $partyId, 'payment_received', 'success', 'Payment received', "We received your payment of " . number_format($amount, 2) . " ({$paymentNo}). Thank you.", './index.php', 'pay-recv:' . $paymentId);
+    }
+
+    /** A leave request was approved or rejected (other statuses are ignored). */
+    public function leaveDecided(int $tenantId, int $employeeId, int $leaveId, string $status, string $from, string $to): void
+    {
+        if ($status !== 'approved' && $status !== 'rejected') {
+            return;
+        }
+        $range = $from === $to ? $from : "{$from} to {$to}";
+        $ok = $status === 'approved';
+        $this->notifyPortal('employee', $tenantId, $employeeId, 'leave_' . $status, $ok ? 'success' : 'warning', $ok ? 'Leave approved' : 'Leave declined', "Your leave for {$range} was " . ($ok ? 'approved.' : 'declined.'), './employee_leave.php', "leave:{$leaveId}:{$status}");
+    }
+
+    /** Payslips for these payroll rows are now visible to their employees (posted rows only; held runs are skipped). */
+    public function payslipsPosted(int $tenantId, array $payrollIds): void
+    {
+        $ids = array_values(array_filter(array_map('intval', $payrollIds), fn ($i) => $i > 0));
+        if ($tenantId <= 0 || !$ids) {
+            return;
+        }
+        $in = implode(',', $ids);
+        $q = $this->conn->query("SELECT id, employee_id, salary_month FROM payroll_list WHERE tenant_id = " . (int)$tenantId . " AND status = 'posted' AND id IN ({$in})");
+        while ($q && ($r = $q->fetch_assoc())) {
+            $this->notifyPortal('employee', $tenantId, (int)$r['employee_id'], 'payslip_posted', 'info', 'New payslip', 'Your payslip for ' . (string)$r['salary_month'] . ' is ready.', './employee_payslips.php?id=' . (int)$r['id'], 'payslip:' . (int)$r['id']);
+        }
+    }
+
+    /** Runs $fn with a service; a notification failure is logged and never reaches the caller. */
+    public static function safely(\mysqli $conn, callable $fn): void
+    {
+        try {
+            $fn(new self($conn));
+        } catch (\Throwable $e) {
+            error_log('[notifications] ' . $e->getMessage());
+        }
+    }
+
     // ---- events ---------------------------------------------------------------------------------------------
 
     /** A user signed in: one personal notice for them, one for the company admins. */
