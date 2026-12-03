@@ -28,6 +28,11 @@ final class PortalSettings extends \SystemSettings
         $this->employeeId = $employeeId;
     }
 
+    /** The connection belongs to the request (Master closes it); freeing this object must leave it open. */
+    public function __destruct()
+    {
+    }
+
     public function active_tenant_id()
     {
         return $this->tenantId;
