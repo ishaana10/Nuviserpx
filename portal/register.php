@@ -13,72 +13,39 @@ if (!empty($token)) {
         $user = $st->get_result()->fetch_assoc() ?: null;
     }
 }
+$nvAuth = ['portal' => 'customer', 'heading' => 'Activate your account', 'sub' => $user ? 'Choose a password to finish setting up your portal access.' : ''];
+require_once(__DIR__ . '/_auth_top.php');
 ?>
-<!DOCTYPE html>
-<html lang="en" style="height: auto;">
-<?php require_once('../admin/inc/header.php') ?>
-<body class="hold-transition login-page bg-dark">
-  <style>
-    /* The dark login-page theme paints text white; these cards are white, so keep their text readable. */
-    .login-page .card-body, .login-page .card-body p, .login-page .login-box-msg { color: #334155; }
-    .login-page .card-body a:not(.btn) { color: #2563eb; }
-    .login-page .card-body .alert-danger { color: #991b1b; }
-    .login-page .card-body .alert-success { color: #166534; }
-    .login-page .card-body .alert-info { color: #075985; }
-    .login-page .card-body .alert-warning { color: #854d0e; }
-  </style>
-  <div class="login-box" style="width: 450px; max-width: 92%;">
-    <div class="card card-outline card-primary shadow">
-      <div class="card-header text-center border-0 pt-4">
-        <img src="<?php echo htmlspecialchars(\App\Support\PortalBranding::logoUrl($conn)) ?>" alt="Logo" style="width:76px;height:76px;object-fit:contain;background:#fff;padding:6px;border-radius:50%;border:1px solid #e2e8f0;box-shadow:0 8px 18px -8px rgba(15,23,42,.25)" class="mb-2">
-        <h1 class="h3 font-weight-bold mb-1" style="color:#0f172a">Customer Portal</h1>
-        <p class="text-muted text-sm mb-0"><?php echo htmlspecialchars((string)$_settings->info('name')) ?></p>
-      </div>
-      <div class="card-body">
-        <?php if (!$user): ?>
-          <div class="alert alert-danger text-center">
-            Invalid or expired invitation token. Please contact support or request a new invitation.
+<?php if (!$user): ?>
+        <div class="nv-alert nv-alert-danger" role="alert">This invitation link is invalid or has expired. Contact the company for a new invitation.</div>
+        <div class="nv-center"><a href="login.php" class="nv-link"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i>Back to sign in</a></div>
+<?php else: ?>
+        <form id="portal-reg-frm" action="" method="post">
+          <input type="hidden" name="token" value="<?php echo htmlspecialchars($token) ?>">
+          <div class="nv-field">
+            <label for="reg_email">Email address</label>
+            <input type="email" class="nv-input" id="reg_email" value="<?php echo htmlspecialchars($user['email']) ?>" readonly>
           </div>
-          <p class="text-center mb-0"><a href="login.php">Back to Login</a></p>
-        <?php else: ?>
-          <p class="login-box-msg">Activate your account for <strong><?php echo htmlspecialchars($user['party_name']) ?></strong></p>
-          <form id="portal-reg-frm" action="" method="post">
-            <input type="hidden" name="token" value="<?php echo htmlspecialchars($token) ?>">
-
-            <div class="form-group mb-3">
-              <label class="text-muted text-xs">Email Address</label>
-              <input type="email" class="form-control" value="<?php echo htmlspecialchars($user['email']) ?>" readonly>
+          <div class="nv-field">
+            <label for="reg_account">Account</label>
+            <input type="text" class="nv-input" id="reg_account" value="<?php echo htmlspecialchars((string)$user['party_name']) ?>" readonly>
+          </div>
+          <div class="nv-field">
+            <label for="reg_password">Password</label>
+            <div class="nv-pass">
+              <input type="password" class="nv-input" id="reg_password" name="password" placeholder="8+ characters, letters and numbers" autocomplete="new-password" required minlength="8">
+              <button type="button" class="btn-eye" aria-label="Show password"><i class="far fa-eye" aria-hidden="true"></i></button>
             </div>
-
-            <div class="form-group mb-3">
-              <label class="text-muted text-xs">Account</label>
-              <input type="text" class="form-control" value="<?php echo htmlspecialchars((string)$user['party_name']) ?>" readonly>
-            </div>
-
-            <div class="form-group mb-3">
-              <label class="text-muted text-xs">Password</label>
-              <input type="password" class="form-control" name="password" placeholder="Set Password (8+ characters, letters and numbers)" required minlength="8">
-            </div>
-
-            <div class="form-group mb-3">
-              <label class="text-muted text-xs">Confirm Password</label>
-              <input type="password" class="form-control" name="confirm_password" placeholder="Confirm Password" required minlength="8">
-            </div>
-
-            <div class="row">
-              <div class="col-12">
-                <button type="submit" class="btn btn-primary btn-block">Activate Account</button>
-              </div>
-            </div>
-          </form>
-        <?php endif; ?>
-      </div>
-    </div>
-  </div>
-
-  <script src="<?php echo base_url ?>plugins/jquery/jquery.min.js"></script>
-  <script src="<?php echo base_url ?>plugins/bootstrap/js/bootstrap.bundle.min.js"></script>
-  <script src="<?php echo base_url ?>dist/js/adminlte.min.js"></script>
+            <div class="caps-hint" id="caps-hint" role="status"><i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i>Caps Lock is on.</div>
+          </div>
+          <div class="nv-field">
+            <label for="reg_confirm">Confirm password</label>
+            <input type="password" class="nv-input" id="reg_confirm" name="confirm_password" placeholder="Type it again" autocomplete="new-password" required minlength="8">
+          </div>
+          <button type="submit" class="nv-btn">Activate account</button>
+        </form>
+<?php endif; ?>
+<?php require_once(__DIR__ . '/_auth_bottom.php'); ?>
 
   <script>
     $(document).ready(function(){
