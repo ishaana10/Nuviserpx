@@ -3,6 +3,11 @@
 All notable changes to Nuvis ERPX. Versions are stamped automatically on each
 release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 
+## [Unreleased] - 2026-12-03
+
+### Added
+- **Notification bell.** A bell in the top bar shows an unread count and the latest notifications, refreshed every minute from the server (no outside services or libraries). Notifications belong to one company and are never shown to another. Each user is told when they sign in; company admins (and the developer) also see every user's sign-ins, failed sign-in attempts and lockouts (one alert per account per hour), invoices that are overdue or due within 3 days, and a plan that is past due or suspended. Click one to open the related page, "Mark all read", or open All notifications for the full list. Read notifications are removed after 90 days. Run Database Updates (or `php bin/migrate.php`) for migration 059.
+
 ## [Unreleased] - 2026-11-25 (7)
 
 ### Performance

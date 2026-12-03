@@ -135,6 +135,23 @@ if(preg_match_all('/class="dropdown-item[^"]*"/', $__create_html) > 0) echo $__c
             </a>
           </li>
           <?php endif; ?>
+          <!-- Notification bell: fed by admin/notifications/api.php (this tenant only) -->
+          <li class="nav-item dropdown">
+            <a class="nav-link" data-toggle="dropdown" href="#" role="button" title="Notifications" aria-label="Notifications">
+              <i class="far fa-bell"></i>
+              <span class="badge badge-danger navbar-badge" id="nv-bell-count" style="display:none">0</span>
+            </a>
+            <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right" style="min-width:320px;max-height:70vh;overflow:auto">
+              <div class="dropdown-header d-flex justify-content-between align-items-center">
+                <span>Notifications</span>
+                <a href="#" id="nv-bell-readall" class="small">Mark all read</a>
+              </div>
+              <div class="dropdown-divider"></div>
+              <div id="nv-bell-list"><div class="dropdown-item text-muted text-center">Loading&hellip;</div></div>
+              <div class="dropdown-divider"></div>
+              <a href="<?php echo base_url ?>admin/?page=notifications" class="dropdown-item dropdown-footer">All notifications</a>
+            </div>
+          </li>
           <?php if(isset($__ui)): ?>
           <li class="nav-item">
             <a class="nav-link" href="#" data-nv-open="personalise" role="button" title="Personalise theme and menu" aria-label="Personalise theme and menu"><i class="fas fa-palette"></i></a>

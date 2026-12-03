@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+/**
+ * Per-tenant notifications for the top-bar bell.
+ *
+ * A row belongs to one tenant. user_id set = personal to that user; NULL = visible to the tenant's admins.
+ * Text is stored raw: whoever renders it escapes it. Every query filters on tenant_id.
+ */
+final class NotificationService
+{
+    private const SEVERITIES = ['info', 'success', 'warning', 'danger'];
+
+    public function __construct(private \mysqli $conn)
+    {
+    }
+
+    /** Adds a notification. Returns false when the (tenant, dedupe key) pair already exists or the insert fails. */
+    public function notify(int $tenantId, ?int $userId, string $type, string $severity, string $title, string $message, ?string $link = null, ?string $dedupeKey = null): bool
+    {
+        if ($tenantId <= 0) {
+            return false;
+        }
+        if (!in_array($severity, self::SEVERITIES, true)) {
+            $severity = 'info';
+        }
+        $title = mb_substr($title, 0, 150);
+        $type = mb_substr($type, 0, 40);
+        $link = $link !== null ? mb_substr($link, 0, 255) : null;
+        $dedupeKey = $dedupeKey !== null ? mb_substr($dedupeKey, 0, 120) : null;
+        $st = $this->conn->prepare('INSERT IGNORE INTO notifications (tenant_id, user_id, type, severity, title, message, link, dedupe_key) VALUES (?,?,?,?,?,?,?,?)');
+        if (!$st) {
+            error_log('[notifications] ' . $this->conn->error);
+            return false;
+        }
+        $st->bind_param('iissssss', $tenantId, $userId, $type, $severity, $title, $message, $link, $dedupeKey);
+        $ok = $st->execute();
+        return $ok && $st->affected_rows === 1;
+    }
+
+    /** @return array<int,array<string,mixed>> newest first; read = bool */
+    public function latest(int $tenantId, int $userId, bool $isAdmin, int $limit = 10, int $offset = 0): array
+    {
+        $limit = max(1, min(100, $limit));
+        $offset = max(0, $offset);
+        $admin = (int)$isAdmin;
+        $st = $this->conn->prepare(
+            'SELECT id, type, severity, title, message, link, created_at, read_at FROM notifications
+             WHERE tenant_id = ? AND (user_id = ? OR (user_id IS NULL AND ? = 1))
+             ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?'
+        );
+        $st->bind_param('iiiii', $tenantId, $userId, $admin, $limit, $offset);
+        $st->execute();
+        $rows = $st->get_result()->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as &$r) {
+            $r['read'] = $r['read_at'] !== null;
+        }
+        return $rows;
+    }
+
+    public function total(int $tenantId, int $userId, bool $isAdmin): int
+    {
+        $admin = (int)$isAdmin;
+        $st = $this->conn->prepare('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
+        $st->bind_param('iii', $tenantId, $userId, $admin);
+        $st->execute();
+        return (int)$st->get_result()->fetch_row()[0];
+    }
+
+    public function unreadCount(int $tenantId, int $userId, bool $isAdmin): int
+    {
+        $admin = (int)$isAdmin;
+        $st = $this->conn->prepare('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
+        $st->bind_param('iii', $tenantId, $userId, $admin);
+        $st->execute();
+        return (int)$st->get_result()->fetch_row()[0];
+    }
+
+    /** Marks one visible notification read. False when it is not visible to this user in this tenant (or already read). */
+    public function markRead(int $tenantId, int $userId, bool $isAdmin, int $id): bool
+    {
+        $admin = (int)$isAdmin;
+        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE id = ? AND tenant_id = ? AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
+        $st->bind_param('iiii', $id, $tenantId, $userId, $admin);
+        $st->execute();
+        return $st->affected_rows === 1;
+    }
+
+    /** Marks every visible unread notification read; returns how many changed. */
+    public function markAllRead(int $tenantId, int $userId, bool $isAdmin): int
+    {
+        $admin = (int)$isAdmin;
+        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE tenant_id = ? AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
+        $st->bind_param('iii', $tenantId, $userId, $admin);
+        $st->execute();
+        return max(0, $st->affected_rows);
+    }
+
+    /** Deletes read notifications older than $days days; returns how many were removed. */
+    public function purge(int $tenantId, int $days = 90): int
+    {
+        $days = max(1, $days);
+        $st = $this->conn->prepare('DELETE FROM notifications WHERE tenant_id = ? AND read_at IS NOT NULL AND created_at < (NOW() - INTERVAL ? DAY)');
+        $st->bind_param('ii', $tenantId, $days);
+        $st->execute();
+        return max(0, $st->affected_rows);
+    }
+
+    // ---- events ---------------------------------------------------------------------------------------------
+
+    /** A user signed in: one personal notice for them, one for the company admins. */
+    public function loginSucceeded(int $tenantId, int $userId, string $username, string $ip): void
+    {
+        $when = date('d M Y H:i');
+        $this->notify($tenantId, $userId, 'login', 'success', 'You signed in', "Signed in on {$when} from {$ip}.", null);
+        $this->notify($tenantId, null, 'login_admin', 'info', 'User signed in', "{$username} signed in on {$when} from {$ip}.", './?page=settings/audit_logs&module=Authentication');
+    }
+
+    /**
+     * A sign-in failed for a known account of this tenant (admins only). Pass the account's own id and username
+     * (as stored), not what was typed: spelling variants that the database treats as the same account (case,
+     * accents) then share one alert. Skipped when the account or tenant is unknown.
+     */
+    public function loginFailed(int $tenantId, int $userId, string $username, string $ip): void
+    {
+        if ($tenantId <= 0 || $userId <= 0) {
+            return;
+        }
+        $when = date('d M Y H:i');
+        // At most one alert per account per hour, so a password-guessing run cannot flood the table.
+        $key = 'login-failed:' . $userId . ':' . date('Y-m-d H');
+        $this->notify($tenantId, null, 'login_failed', 'warning', 'Failed sign-in attempt', "Failed sign-in for {$username} on {$when} from {$ip}.", './?page=settings/audit_logs&module=Authentication', $key);
+    }
+
+    /**
+     * Raises the date-driven alerts for one tenant, at most once per day (the marker is a read row with user_id 0,
+     * which no user can see). Overdue and due-within-3-days invoices, plan trouble; then purges old read rows.
+     */
+    public function runDailyChecks(int $tenantId): void
+    {
+        if ($tenantId <= 0) {
+            return;
+        }
+        $today = date('Y-m-d');
+        $st = $this->conn->prepare("INSERT IGNORE INTO notifications (tenant_id, user_id, type, severity, title, message, dedupe_key, read_at) VALUES (?, 0, 'system', 'info', 'daily check', 'marker', ?, NOW())");
+        $key = 'daily-check:' . $today;
+        $st->bind_param('is', $tenantId, $key);
+        $st->execute();
+        if ($st->affected_rows !== 1) {
+            return;   // already done today (or another request is doing it right now)
+        }
+
+        $soon = date('Y-m-d', strtotime('+3 days'));
+        $q = $this->conn->prepare(
+            "SELECT i.id, i.invoice_no, i.due_date, i.balance, p.name AS party_name
+             FROM invoice_list i LEFT JOIN party_list p ON p.id = i.party_id
+             WHERE i.tenant_id = ? AND i.status IN ('unpaid','partially_paid') AND i.balance > 0 AND i.due_date IS NOT NULL AND i.due_date <= ?
+             ORDER BY i.due_date ASC LIMIT 200"
+        );
+        $q->bind_param('is', $tenantId, $soon);
+        $q->execute();
+        $rows = $q->get_result();
+        while ($rows && ($r = $rows->fetch_assoc())) {
+            $id = (int)$r['id'];
+            $who = (string)($r['party_name'] ?? 'a customer');
+            $bal = number_format((float)$r['balance'], 2);
+            $link = './?page=invoices/view&id=' . $id;
+            // One alert per invoice and state (never one per day): it stays until read, and is not raised again.
+            if ($r['due_date'] < $today) {
+                $this->notify($tenantId, null, 'invoice_overdue', 'danger', "Invoice {$r['invoice_no']} is overdue", "{$who} owes {$bal}; it was due {$r['due_date']}.", $link, "inv-overdue:{$id}");
+            } else {
+                $this->notify($tenantId, null, 'invoice_due', 'warning', "Invoice {$r['invoice_no']} is due soon", "{$who} owes {$bal}, due {$r['due_date']}.", $link, "inv-due:{$id}:{$r['due_date']}");
+            }
+        }
+
+        $t = $this->conn->prepare('SELECT plan_status FROM tenants WHERE id = ?');
+        $t->bind_param('i', $tenantId);
+        $t->execute();
+        $plan = $t->get_result()->fetch_assoc();
+        $status = (string)($plan['plan_status'] ?? '');
+        if ($status === 'past_due' || $status === 'suspended') {
+            $label = str_replace('_', ' ', $status);
+            $this->notify($tenantId, null, 'plan', 'danger', "Plan {$label}", "Your plan is {$label}. Please settle the outstanding invoices to avoid interruption.", './?page=billing/my_plan', "plan:{$status}:" . date('Y-m'));
+        }
+
+        $this->purge($tenantId);
+    }
+}

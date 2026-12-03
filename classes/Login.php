@@ -18,12 +18,36 @@ class Login extends DBConnection {
 	private function throttle(){
 		return new \App\Services\AuthThrottleService($this->conn);
 	}
+	/** Raises a bell notification; a failure here must never stop a sign-in. */
+	private function notifyBell(callable $fn){
+		try{
+			$fn(new \App\Services\NotificationService($this->conn));
+		}catch(\Throwable $e){
+			error_log('[notifications] ' . $e->getMessage());
+		}
+	}
+	/** The stored account (id, tenant, username as saved) behind a typed username, or null when there is none. */
+	private function accountOfUsername(string $username): ?array{
+		$st = $this->conn->prepare("SELECT id, tenant_id, username FROM users WHERE username = ? LIMIT 1");
+		if(!$st){ return null; }
+		$st->bind_param('s', $username);
+		$st->execute();
+		$row = $st->get_result()->fetch_assoc();
+		return $row ?: null;
+	}
 	public function login(){
 		$username = trim((string)($_POST['username'] ?? ''));
 		$password = (string)($_POST['password'] ?? '');
 		$throttle = $this->throttle();
 		$wait = $throttle->check('login', $username);
 		if($wait > 0){
+			$nv_ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+			$this->notifyBell(function($n) use ($username, $nv_ip){
+				$acct = $this->accountOfUsername($username);
+				if($acct){
+					$n->loginFailed((int)$acct['tenant_id'], (int)$acct['id'], $acct['username'] . ' (locked: too many attempts)', $nv_ip);
+				}
+			});
 			return json_encode(array('status'=>'locked', 'retry_after'=>$wait,
 				'msg'=>'Too many failed attempts. Try again in ' . \App\Services\AuthThrottleService::waitText($wait) . '.'));
 		}
@@ -71,6 +95,9 @@ class Login extends DBConnection {
 				$nv_ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
 				$nv_tier = ((int)($res['type'] ?? 0) === 1) ? ' [SUPER ADMIN]' : '';
 				$this->settings->log_audit("User Login", "Authentication", "User '{$res['username']}' logged in successfully{$nv_tier} from {$nv_ip}.");
+				$this->notifyBell(function($n) use ($res, $nv_ip){
+					$n->loginSucceeded((int)$res['tenant_id'], (int)$res['id'], (string)$res['username'], $nv_ip);
+				});
 
 				return json_encode(array('status'=>'success'));
 			}
@@ -78,6 +105,15 @@ class Login extends DBConnection {
 
 		if(!empty($username)){
 			$this->settings->log_audit("Failed Login Attempt", "Authentication", "Failed login attempt for username: " . htmlspecialchars($username));
+			if($qry->num_rows > 0){
+				$nv_ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+				$nv_tenant = (int)($res['tenant_id'] ?? 0);
+				$nv_uid = (int)($res['id'] ?? 0);
+				$nv_name = (string)($res['username'] ?? '');
+				$this->notifyBell(function($n) use ($nv_tenant, $nv_uid, $nv_name, $nv_ip){
+					$n->loginFailed($nv_tenant, $nv_uid, $nv_name, $nv_ip);
+				});
+			}
 		}
 		// Unknown usernames cost the same time as wrong passwords, and both count towards the limit.
 		if($qry->num_rows == 0){
