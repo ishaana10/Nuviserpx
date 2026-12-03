@@ -172,7 +172,7 @@ $status_class = [
             <a href="./?page=invoices/manage_invoice&clone=<?= (int)$invoice['id'] ?>" class="btn btn-sm btn-outline-secondary" title="Start a new invoice with the same customer and lines">
                 <i class="fa fa-clone"></i> Clone
             </a>
-            <button onclick="window.print()" class="btn btn-sm btn-secondary">
+            <button onclick="nvPrintInvoice()" class="btn btn-sm btn-secondary">
                 <i class="fa fa-print"></i> Print Invoice
             </button>
             <a href="./?page=invoices" class="btn btn-sm btn-default">
@@ -390,7 +390,7 @@ $status_class = [
     </div>
 
     <div class="card-footer text-center no-print">
-        <button onclick="window.print()" class="btn btn-primary">
+        <button onclick="nvPrintInvoice()" class="btn btn-primary">
             <i class="fa fa-print"></i> Print Invoice
         </button>
         <a href="./?page=invoices" class="btn btn-default">
@@ -398,3 +398,13 @@ $status_class = [
         </a>
     </div>
 </div>
+<script>
+// "Save as PDF" from the print dialog names the file after the page title: Customer-InvoiceNo.
+function nvPrintInvoice(){
+    var t = document.title, n = <?= json_encode(trim(preg_replace('/[^A-Za-z0-9.]+/', '-', $invoice['party_name'] . ' ' . $invoice['invoice_no']), '-.')) ?>;
+    var back = function(){ document.title = t; window.removeEventListener('afterprint', back); };
+    window.addEventListener('afterprint', back);
+    document.title = n.replace(/ /g,'-');
+    window.print();
+}
+</script>

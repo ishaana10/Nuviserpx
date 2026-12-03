@@ -17,11 +17,17 @@ final class InvoicePdf
         return number_format($v, 2);
     }
 
-    /** "Invoice-INV-0001.pdf": letters, digits, dot and dash only. */
-    public static function filename(string $invoiceNo): string
+    /** "Acme-Ltd-INV-0001.pdf" (customer, then invoice number): letters, digits, dot and dash only. */
+    public static function filename(string $invoiceNo, string $customer = ''): string
     {
-        $slug = trim((string)preg_replace('/[^A-Za-z0-9.]+/', '-', PdfDoc::t($invoiceNo)), '-.');
-        return 'Invoice-' . ($slug !== '' ? substr($slug, 0, 50) : 'document') . '.pdf';
+        $clean = static fn(string $v): string => trim((string)preg_replace('/[^A-Za-z0-9.]+/', '-', PdfDoc::t($v)), '-.');
+        $no = $clean($invoiceNo);
+        $cust = substr($clean($customer), 0, 40);
+        $cust = trim($cust, '-.');
+        $parts = array_filter([$cust, $no !== '' ? substr($no, 0, 50) : ''], static fn($x) => $x !== '');
+        if ($cust === '') { array_unshift($parts, 'Invoice'); }
+        if (!array_filter($parts, static fn($x) => $x !== 'Invoice')) { $parts = ['Invoice', 'document']; }
+        return implode('-', $parts) . '.pdf';
     }
 
     /**

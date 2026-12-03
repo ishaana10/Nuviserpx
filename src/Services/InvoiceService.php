@@ -699,7 +699,7 @@ class InvoiceService
             }
             $customer = ['name' => $inv['party_name'], 'party_code' => $inv['party_code'], 'address' => $inv['party_address'], 'tin' => $inv['party_tin'], 'email' => $inv['party_email']];
             $data = \App\Support\InvoicePdf::render($inv, $items, $customer, $brand, $tmpl, $currency);
-            return ['name' => \App\Support\InvoicePdf::filename((string)$inv['invoice_no']), 'data' => $data];
+            return ['name' => \App\Support\InvoicePdf::filename((string)$inv['invoice_no'], (string)($inv['party_name'] ?? '')), 'data' => $data];
         } catch (\Throwable $e) {
             error_log('[invoice-pdf] ' . $e->getMessage());
             return null;
