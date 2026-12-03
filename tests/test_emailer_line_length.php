@@ -25,6 +25,13 @@ $max = 0; foreach (preg_split('/\r\n/', $multi) as $l) { $max = max($max, strlen
 check('multipart body lines are short', $max <= 998);
 
 check('non-ASCII subject is encoded', preg_match('/^[\x20-\x7e]+$/', EmailerProbe::hdr("Your account \xE2\x80\x93 Demo")) === 1 && strpos(EmailerProbe::hdr("Your account \xE2\x80\x93 Demo"), '=?UTF-8?B?') !== false);
+$longsub = str_repeat("Caf\xC3\xA9 \xE2\x80\x93 ", 40);
+$enc = EmailerProbe::hdr($longsub);
+$lines = preg_split('/\r\n/', 'Subject: ' . $enc); $maxl = 0; foreach ($lines as $l) { $maxl = max($maxl, strlen($l)); }
+check('long non-ASCII subject is folded to short lines', $maxl <= 76);
+$dec = ''; foreach (preg_split('/\r\n\s/', $enc) as $part) { if (preg_match('/^=\?UTF-8\?B\?(.*)\?=$/', $part, $m)) { $dec .= base64_decode($m[1]); } else { $dec .= $part; } }
+check('encoded subject decodes back to the original (no multibyte character split)', $dec === trim($longsub) && mb_check_encoding($dec, 'UTF-8'));
+check('encoding does not depend on the mbstring extension', strpos(file_get_contents(base_app . 'classes/Emailer.php'), 'mb_encode_mimeheader') === false);
 check('ASCII subject untouched', EmailerProbe::hdr('Welcome') === 'Welcome');
 check('a line that starts with a dot is escaped for SMTP', strpos(EmailerProbe::stuff("a\r\n.b\r\n"), "\r\n..b") !== false);
 exit(empty($GLOBALS['bad']) ? 0 : 1);

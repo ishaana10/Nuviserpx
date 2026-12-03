@@ -194,7 +194,14 @@ class Emailer {
     protected static function encode_header($value) {
         $value = trim(str_replace(["\r", "\n"], ' ', (string)$value));
         if ($value !== '' && !preg_match('/^[\x20-\x7e]*$/', $value)) {
-            return mb_encode_mimeheader($value, 'UTF-8', 'B', "\r\n");
+            // RFC 2047 encoded words, built without mbstring: each word holds whole UTF-8 characters and stays short.
+            $words = []; $cur = '';
+            foreach (preg_split('//u', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [$value] as $ch) {
+                if ($cur !== '' && strlen($cur . $ch) > 36) { $words[] = $cur; $cur = ''; }
+                $cur .= $ch;
+            }
+            if ($cur !== '') { $words[] = $cur; }
+            return implode("\r\n ", array_map(fn($w) => '=?UTF-8?B?' . base64_encode($w) . '?=', $words));
         }
         return $value;
     }
