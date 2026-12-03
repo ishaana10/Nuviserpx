@@ -72,7 +72,7 @@ $c->query("INSERT INTO invoice_list (id,tenant_id,invoice_no,party_id,invoice_da
 $c->query("INSERT INTO invoice_items (invoice_id,item_name,qty,unit_price,amount) VALUES (1,'Widget',1,100,100)");
 $inv = new I($c, $settings);
 $pdf = $inv->pdfForPortal(1, 1, 1);
-check('customer gets a real PDF of their own issued invoice', is_array($pdf) && strncmp($pdf['data'], '%PDF-', 5) === 0 && $pdf['name'] === 'Invoice-INV-1.pdf');
+check('customer gets a real PDF of their own issued invoice', is_array($pdf) && strncmp($pdf['data'], '%PDF-', 5) === 0 && $pdf['name'] === 'Alpha-Ltd-INV-1.pdf');
 check('a draft invoice is not available to the customer', $inv->pdfForPortal(2, 1, 1) === null);
 check('a cancelled invoice is not available to the customer', $inv->pdfForPortal(3, 1, 1) === null);
 check("another customer's invoice is refused", $inv->pdfForPortal(4, 1, 1) === null);
