@@ -6,9 +6,10 @@ function check($label, $ok) { global $fail; echo ($ok ? "PASS" : "FAIL") . ": $l
 $r = fn($f) => file_get_contents($root . $f);
 
 $l = $r('portal/employee_login.php');
-check('login shows the company logo (or the NuvisERPX default)', strpos($l, 'PortalBranding::logoUrl') !== false);
-check('title has its own dark colour (not a theme link colour)', strpos($l, '.ep-title { color: #0f172a') !== false && strpos($l, 'class="h1"') === false);
-check('link back to the main portal', strpos($l, 'admin/login.php') !== false && strpos($l, 'Back to main portal') !== false);
+$top = $r('portal/_auth_top.php'); $authCss = $r('dist/css/nuvis-auth.css');
+check('login shows the company logo (or the NuvisERPX default)', strpos($l, '_auth_top.php') !== false && strpos($top, 'PortalBranding::logoUrl') !== false);
+check('title has its own dark colour (not a theme link colour)', strpos($authCss, '.nv-form h1') !== false && strpos($authCss, 'color: #0a1f44') !== false && strpos($l, 'class="h1"') === false);
+check('link to the staff sign-in', strpos($l, 'admin/login.php') !== false && strpos($l, 'Staff sign-in') !== false);
 check('both views still wired', strpos($l, "wire('#emp-login-frm'") !== false && strpos($l, "wire('#activate-frm'") !== false);
 check('page markup is balanced', substr_count($l, '<div') === substr_count($l, '</div>'));
 

@@ -17,10 +17,13 @@ check("falls to the invoice-template logo when the company logo is missing", B::
 check('path traversal is not accepted', B::pick(['../config.php'], fn() => true) === B::DEFAULT_LOGO);
 foreach (['login', 'register', 'employee_login', 'index', 'view_invoice', '_employee_layout'] as $f) {
     $src = file_get_contents(base_app . "portal/$f.php");
+    // The sign-in pages (login, register, employee_login) take their logo from the shared auth layout.
+    $src .= in_array($f, ['login', 'register', 'employee_login'], true) ? file_get_contents(base_app . 'portal/_auth_top.php') : '';
     check("portal/$f.php uses PortalBranding (not the generic placeholder)", strpos($src, 'PortalBranding::logoUrl') !== false || strpos($src, '$portal_logo') !== false);
 }
 foreach (['login', 'register'] as $f) {
     $src = file_get_contents(base_app . "portal/$f.php");
-    check("portal/$f.php keeps message and alert text readable on the white card", strpos($src, '.login-page .login-box-msg') !== false && strpos($src, '.alert-danger { color:') !== false);
+    $css = file_get_contents(base_app . 'dist/css/nuvis-auth.css');
+    check("portal/$f.php uses the shared sign-in layout, whose messages and alerts have their own readable colours", strpos($src, '_auth_top.php') !== false && strpos($css, '.nv-alert-danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }') !== false);
 }
 exit($fail ? 1 : 0);
