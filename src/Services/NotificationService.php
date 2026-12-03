@@ -108,4 +108,80 @@ final class NotificationService
         $st->execute();
         return max(0, $st->affected_rows);
     }
+
+    // ---- events ---------------------------------------------------------------------------------------------
+
+    /** A user signed in: one personal notice for them, one for the company admins. */
+    public function loginSucceeded(int $tenantId, int $userId, string $username, string $ip): void
+    {
+        $when = date('d M Y H:i');
+        $this->notify($tenantId, $userId, 'login', 'success', 'You signed in', "Signed in on {$when} from {$ip}.", null);
+        $this->notify($tenantId, null, 'login_admin', 'info', 'User signed in', "{$username} signed in on {$when} from {$ip}.", './?page=settings/audit_logs&module=Authentication');
+    }
+
+    /** A sign-in failed for a known account of this tenant (admins only). Skipped when there is no tenant. */
+    public function loginFailed(int $tenantId, string $username, string $ip): void
+    {
+        if ($tenantId <= 0) {
+            return;
+        }
+        $when = date('d M Y H:i');
+        // At most one alert per account per hour, so a password-guessing run cannot flood the table.
+        $key = 'login-failed:' . md5(strtolower($username)) . ':' . date('Y-m-d H');
+        $this->notify($tenantId, null, 'login_failed', 'warning', 'Failed sign-in attempt', "Failed sign-in for {$username} on {$when} from {$ip}.", './?page=settings/audit_logs&module=Authentication', $key);
+    }
+
+    /**
+     * Raises the date-driven alerts for one tenant, at most once per day (the marker is a read row with user_id 0,
+     * which no user can see). Overdue and due-within-3-days invoices, plan trouble; then purges old read rows.
+     */
+    public function runDailyChecks(int $tenantId): void
+    {
+        if ($tenantId <= 0) {
+            return;
+        }
+        $today = date('Y-m-d');
+        $st = $this->conn->prepare("INSERT IGNORE INTO notifications (tenant_id, user_id, type, severity, title, message, dedupe_key, read_at) VALUES (?, 0, 'system', 'info', 'daily check', 'marker', ?, NOW())");
+        $key = 'daily-check:' . $today;
+        $st->bind_param('is', $tenantId, $key);
+        $st->execute();
+        if ($st->affected_rows !== 1) {
+            return;   // already done today (or another request is doing it right now)
+        }
+
+        $soon = date('Y-m-d', strtotime('+3 days'));
+        $q = $this->conn->prepare(
+            "SELECT i.id, i.invoice_no, i.due_date, i.balance, p.name AS party_name
+             FROM invoice_list i LEFT JOIN party_list p ON p.id = i.party_id
+             WHERE i.tenant_id = ? AND i.status IN ('unpaid','partially_paid') AND i.balance > 0 AND i.due_date IS NOT NULL AND i.due_date <= ?
+             ORDER BY i.due_date ASC LIMIT 200"
+        );
+        $q->bind_param('is', $tenantId, $soon);
+        $q->execute();
+        $rows = $q->get_result();
+        while ($rows && ($r = $rows->fetch_assoc())) {
+            $id = (int)$r['id'];
+            $who = (string)($r['party_name'] ?? 'a customer');
+            $bal = number_format((float)$r['balance'], 2);
+            $link = './?page=invoices/view&id=' . $id;
+            if ($r['due_date'] < $today) {
+                $days = (int)floor((strtotime($today) - strtotime((string)$r['due_date'])) / 86400);
+                $this->notify($tenantId, null, 'invoice_overdue', 'danger', "Invoice {$r['invoice_no']} is overdue", "{$who} owes {$bal}, {$days} day(s) past due.", $link, "inv-overdue:{$id}:{$today}");
+            } else {
+                $this->notify($tenantId, null, 'invoice_due', 'warning', "Invoice {$r['invoice_no']} is due soon", "{$who} owes {$bal}, due {$r['due_date']}.", $link, "inv-due:{$id}:{$today}");
+            }
+        }
+
+        $t = $this->conn->prepare('SELECT plan_status FROM tenants WHERE id = ?');
+        $t->bind_param('i', $tenantId);
+        $t->execute();
+        $plan = $t->get_result()->fetch_assoc();
+        $status = (string)($plan['plan_status'] ?? '');
+        if ($status === 'past_due' || $status === 'suspended') {
+            $label = str_replace('_', ' ', $status);
+            $this->notify($tenantId, null, 'plan', 'danger', "Plan {$label}", "Your plan is {$label}. Please settle the outstanding invoices to avoid interruption.", './?page=billing/my_plan', "plan:{$status}:{$today}");
+        }
+
+        $this->purge($tenantId);
+    }
 }
