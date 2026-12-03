@@ -50,7 +50,7 @@ $portal_welcome_msg   = $_settings->info('portal_welcome_msg') ?: 'Welcome to yo
 $portal_announcement  = $_settings->info('portal_announcement');
 $portal_theme_color   = $_settings->info('portal_primary_color') ?: '#0284c7';
 // A company that chose its own portal colour gets it on the header bar; everyone else gets the Nuvis navy.
-$portal_tinted = (bool)preg_match('/^#[0-9a-fA-F]{6}$/', (string)$_settings->info('portal_primary_color'));
+$portal_tinted = (bool)preg_match('/^#[0-9a-fA-F]{6}$/', (string)$_settings->info('portal_primary_color')) && strtolower((string)$_settings->info('portal_primary_color')) !== '#0284c7'; // #0284c7 is the old default, treated as not set
 
 // Handle viewing a specific invoice
 $view_invoice_id = isset($_GET['invoice_id']) ? (string)(int)$_GET['invoice_id'] : null;
@@ -85,16 +85,16 @@ $view_order_id   = $_GET['order_id'] ?? null;
         <span class="badge badge-light ml-2">Customer Portal (Read-Only)</span>
       </a>
 
+      <div class="order-2 order-md-3 ml-auto mr-2 text-white"><?php portal_bell('customer') ?></div>
       <button class="navbar-toggler order-1" type="button" data-toggle="collapse" data-target="#navbarCollapse">
         <span class="navbar-toggler-icon"></span>
       </button>
 
-      <div class="collapse navbar-collapse order-3" id="navbarCollapse">
+      <div class="collapse navbar-collapse order-4 order-md-4 flex-grow-0" id="navbarCollapse">
         <ul class="navbar-nav ml-auto">
           <?php $nv_ap = \App\Support\AllPestLink::forTenant($conn, (int)($portalCtx['tenant_id'] ?? 0)); if ($nv_ap['url'] !== '' && $nv_ap['secret'] !== ''): ?>
           <li class="nav-item"><a href="fumigation.php" class="nav-link text-white"><i class="fas fa-bug mr-1"></i> Request a fumigation</a></li>
           <?php endif; ?>
-          <li class="nav-item d-flex align-items-center text-white"><?php portal_bell('customer') ?></li>
           <li class="nav-item dropdown">
             <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle text-white">
               <i class="fas fa-user-circle mr-1"></i> <?php echo htmlspecialchars($customer_name ?: 'Customer Account') ?>

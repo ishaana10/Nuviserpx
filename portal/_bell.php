@@ -40,7 +40,7 @@ function portal_bell(string $portal): void
     btn.addEventListener('click', function (e) { e.stopPropagation(); setOpen(panel.hidden); });
     panel.addEventListener('click', function (e) { e.stopPropagation(); });
     document.addEventListener('click', function () { setOpen(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { setOpen(false); btn.focus(); } });
   })();
 </script>
 <script src="<?php echo base_url ?>dist/js/nuvis-notifications.js?v=<?php echo (int)@filemtime(base_app . 'dist/js/nuvis-notifications.js') ?>"></script>

@@ -22,6 +22,8 @@
     if (!countEl) return;
     countEl.textContent = n > 99 ? '99+' : String(n);
     countEl.style.display = n > 0 ? '' : 'none';
+    var b = document.getElementById('nvb-btn') || countEl.parentNode;
+    if (b && b.setAttribute) b.setAttribute('aria-label', n > 0 ? 'Notifications, ' + n + ' unread' : 'Notifications');
   }
   function render(items) {
     if (!listEl) return;

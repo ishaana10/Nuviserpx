@@ -10,7 +10,7 @@ $nvCompany = (string)$_settings->info('name');
 $nvLogo = \App\Support\PortalBranding::logoUrl($conn);
 // The company's own colour tints the main button, but only when it is a plain #rrggbb value.
 $nvTint = (string)$_settings->info('portal_primary_color');
-$nvTint = preg_match('/^#[0-9a-fA-F]{6}$/', $nvTint) ? $nvTint : '';
+$nvTint = preg_match('/^#[0-9a-fA-F]{6}$/', $nvTint) && strtolower($nvTint) !== '#0284c7' ? $nvTint : ''; // #0284c7 = old default, not a brand choice
 if ($nvPortal === 'employee') {
     $nvTitle = 'Your pay and leave, in one place.';
     $nvLead = 'See your payslips, year-to-date totals and leave balances, and request time off.';

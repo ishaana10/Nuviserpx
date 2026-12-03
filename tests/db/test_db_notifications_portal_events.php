@@ -27,10 +27,28 @@ $c->query("INSERT INTO users (id, firstname, lastname, username, password) VALUE
 $c->query("DELETE FROM account_list WHERE tenant_id = 1");
 \App\Services\ChartProvisioner::provision($c, 1);
 $c->query("INSERT INTO party_list (id,tenant_id,party_code,name,email,type) VALUES (1,1,'C1','Alpha','a@x.fj','customer'),(2,1,'C2','Beta','b@x.fj','customer')");
+foreach ([1] as $pid) { $c->query("INSERT INTO customer_portal_users (tenant_id,party_id,email,password,status) VALUES (1,$pid,'p$pid@x.fj','x',1)"); }
+foreach ([9, 20, 21, 30] as $eid) { $c->query("INSERT INTO employee_portal_users (tenant_id,employee_id,email,password,status) VALUES (1,$eid,'e$eid@x.fj','x',1)"); }
 $S = new SystemSettings();
 $n = new NotificationService($c);
 $ok = fn($j) => (json_decode($j, true)['status'] ?? '') === 'success';
 $cnt = fn(string $aud, int $rid) => (int)$c->query("SELECT COUNT(*) FROM notifications WHERE tenant_id=1 AND audience='$aud' AND recipient_id=$rid")->fetch_row()[0];
+
+// --- no portal account, no notice (they could never read it)
+$n->invoiceIssued(1, 2, 88, 'INV-88', 10.0);
+$n->paymentReceived(1, 2, 8, 'PAY-8', 10.0);
+$n->leaveDecided(1, 55, 8, 'approved', '2026-01-01', '2026-01-01');
+check('no customer account: no invoice/payment notice stored', $cnt('customer', 2) === 0);
+check('no employee account: no leave notice stored', $cnt('employee', 55) === 0);
+$c->query("UPDATE customer_portal_users SET status = 0 WHERE party_id = 1");
+$n->invoiceIssued(1, 1, 89, 'INV-89', 10.0);
+check('switched-off customer account: no notice', $cnt('customer', 1) === 0);
+$c->query("UPDATE customer_portal_users SET status = 1 WHERE party_id = 1");
+
+// --- currency shown in the payment notice
+$n->paymentReceived(1, 1, 6, 'PAY-6', 500.0, 'USD');
+check('payment notice names the currency paid', strpos($n->portalLatest('customer', 1, 1)[0]['message'], 'USD 500.00') !== false);
+$c->query("DELETE FROM notifications WHERE audience='customer'");
 
 // --- direct methods
 $n->invoiceIssued(1, 1, 77, 'INV-77', 120.5);
@@ -88,6 +106,23 @@ check('approve leave', $ok($emp->updateLeaveStatus(90, 'approved')));
 check('reject leave', $ok($emp->updateLeaveStatus(91, 'rejected')));
 check('employee told of both decisions', $cnt('employee', 30) === 2);
 check('a refused decision (already decided) does not notify again', !$ok($emp->updateLeaveStatus(90, 'rejected')) && $cnt('employee', 30) === 2);
+
+// a new invoice saved as cancelled, and an apostrophe in the number
+$cc = $cnt('customer', 1);
+$inv->saveInvoice($base + $line + ['status' => 'cancelled']);
+check('a new invoice saved as cancelled does not notify', $cnt('customer', 1) === $cc);
+$r3 = json_decode($inv->saveInvoice($base + $line + ['status' => 'unpaid', 'invoice_no' => "O'NEIL-7"]), true);
+check('apostrophe invoice saves', ($r3['status'] ?? '') === 'success');
+check('notice title shows the number as typed (no backslash)', strpos($n->portalLatest('customer', 1, 1)[0]['title'], "O'NEIL-7") !== false && strpos($n->portalLatest('customer', 1, 1)[0]['title'], '\\') === false);
+// purge removes the dedupe key of a read row; editing the issued invoice must not announce it again
+$c->query("UPDATE notifications SET read_at = NOW() - INTERVAL 100 DAY, created_at = NOW() - INTERVAL 100 DAY WHERE audience='customer'");
+$n->purge(1, 90);
+$after = $cnt('customer', 1);
+check('purge cleared the old read customer rows', $after === 0);
+check('editing an already-issued invoice after the purge does not announce it again', $ok($inv->saveInvoice($base + $line + ['id' => $id, 'status' => 'unpaid', 'notes' => 'again'])) && $cnt('customer', 1) === 0);
+$c->query("INSERT INTO notifications (tenant_id,audience,recipient_id,type,severity,title,message,created_at) VALUES (1,'customer',1,'t','info','stale unread','m',NOW() - INTERVAL 200 DAY),(1,'customer',1,'t','info','fresh unread','m',NOW() - INTERVAL 10 DAY),(1,'staff',NULL,'t','info','old staff unread','m',NOW() - INTERVAL 200 DAY)");
+$n->purge(1, 90);
+check('purge drops portal notices unread for over 180 days, keeps recent ones and staff ones', $cnt('customer', 1) === 1 && (int)$c->query("SELECT COUNT(*) FROM notifications WHERE title='old staff unread'")->fetch_row()[0] === 1);
 
 // payroll run approved -> the employees of the run are told once
 $c->query("INSERT INTO payroll_list (id,tenant_id,employee_id,salary_month,status,gross_salary,net_salary,payroll_run_ref,created_by,pay_date) VALUES (601,1,20,'2026-04','pending_approval',1000,900,'RUN-X',2,'2026-04-30'),(602,1,21,'2026-04','pending_approval',1000,900,'RUN-X',2,'2026-04-30')");

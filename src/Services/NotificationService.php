@@ -106,7 +106,26 @@ final class NotificationService
         $st = $this->conn->prepare('DELETE FROM notifications WHERE tenant_id = ? AND read_at IS NOT NULL AND created_at < (NOW() - INTERVAL ? DAY)');
         $st->bind_param('ii', $tenantId, $days);
         $st->execute();
-        return max(0, $st->affected_rows);
+        $n = max(0, $st->affected_rows);
+        // Portal notices nobody opened for six months (inactive accounts) go too; staff unread rows stay.
+        $st = $this->conn->prepare("DELETE FROM notifications WHERE tenant_id = ? AND audience IN ('customer','employee') AND read_at IS NULL AND created_at < (NOW() - INTERVAL 180 DAY)");
+        $st->bind_param('i', $tenantId);
+        $st->execute();
+        return $n + max(0, $st->affected_rows);
+    }
+
+    /** True when this customer / employee has an active portal account (otherwise nobody could read the notice). */
+    private function hasPortalAccount(string $audience, int $tenantId, int $recipientId): bool
+    {
+        $table = $audience === 'customer' ? 'customer_portal_users' : 'employee_portal_users';
+        $col = $audience === 'customer' ? 'party_id' : 'employee_id';
+        $st = $this->conn->prepare("SELECT 1 FROM `{$table}` WHERE tenant_id = ? AND `{$col}` = ? AND status = 1 LIMIT 1");
+        if (!$st) {
+            return false;
+        }
+        $st->bind_param('ii', $tenantId, $recipientId);
+        $st->execute();
+        return (bool)$st->get_result()->fetch_row();
     }
 
 
@@ -201,19 +220,29 @@ final class NotificationService
     /** An invoice became visible to its customer (first time it leaves draft). One notice per invoice. */
     public function invoiceIssued(int $tenantId, int $partyId, int $invoiceId, string $invoiceNo, float $total): void
     {
+        if (!$this->hasPortalAccount('customer', $tenantId, $partyId)) {
+            return;
+        }
         $this->notifyPortal('customer', $tenantId, $partyId, 'invoice_issued', 'info', "New invoice {$invoiceNo}", 'Total ' . number_format($total, 2) . '.', './index.php?invoice_id=' . $invoiceId, 'inv-issued:' . $invoiceId);
     }
 
     /** A receipt was recorded for the customer. One notice per receipt. */
-    public function paymentReceived(int $tenantId, int $partyId, int $paymentId, string $paymentNo, float $amount): void
+    public function paymentReceived(int $tenantId, int $partyId, int $paymentId, string $paymentNo, float $amount, string $currency = ''): void
     {
-        $this->notifyPortal('customer', $tenantId, $partyId, 'payment_received', 'success', 'Payment received', "We received your payment of " . number_format($amount, 2) . " ({$paymentNo}). Thank you.", './index.php', 'pay-recv:' . $paymentId);
+        if (!$this->hasPortalAccount('customer', $tenantId, $partyId)) {
+            return;
+        }
+        $paid = ($currency !== '' ? $currency . ' ' : '') . number_format($amount, 2);
+        $this->notifyPortal('customer', $tenantId, $partyId, 'payment_received', 'success', 'Payment received', "We received your payment of {$paid} ({$paymentNo}). Thank you.", './index.php', 'pay-recv:' . $paymentId);
     }
 
     /** A leave request was approved or rejected (other statuses are ignored). */
     public function leaveDecided(int $tenantId, int $employeeId, int $leaveId, string $status, string $from, string $to): void
     {
         if ($status !== 'approved' && $status !== 'rejected') {
+            return;
+        }
+        if (!$this->hasPortalAccount('employee', $tenantId, $employeeId)) {
             return;
         }
         $range = $from === $to ? $from : "{$from} to {$to}";
@@ -231,6 +260,9 @@ final class NotificationService
         $in = implode(',', $ids);
         $q = $this->conn->query("SELECT id, employee_id, salary_month FROM payroll_list WHERE tenant_id = " . (int)$tenantId . " AND status = 'posted' AND id IN ({$in})");
         while ($q && ($r = $q->fetch_assoc())) {
+            if (!$this->hasPortalAccount('employee', $tenantId, (int)$r['employee_id'])) {
+                continue;
+            }
             $this->notifyPortal('employee', $tenantId, (int)$r['employee_id'], 'payslip_posted', 'info', 'New payslip', 'Your payslip for ' . (string)$r['salary_month'] . ' is ready.', './employee_payslips.php?id=' . (int)$r['id'], 'payslip:' . (int)$r['id']);
         }
     }
