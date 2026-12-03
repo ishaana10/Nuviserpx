@@ -18,7 +18,7 @@ check('real PDF string', substr($pdf, 0, 5) === '%PDF-' && strpos(substr($pdf, -
 check('70 items span several pages', preg_match_all('~/Type /Page\b~', $pdf) >= 2);
 $min = P::render(['invoice_no' => 'X', 'invoice_date' => '2026-01-01', 'due_date' => null, 'subtotal' => 0, 'tax_amount' => 0, 'total' => 0, 'balance' => 0, 'status' => 'paid'], [], ['name' => 'N'], [], [], '');
 check('empty items, no brand, paid renders', substr($min, 0, 5) === '%PDF-');
-check('filename safe', P::filename('../a b/INV#1') === 'Invoice-a-b-INV-1.pdf' && P::filename('') === 'Invoice-document.pdf');
+check('filename safe', P::filename('../a b/INV#1') === 'Invoice-a-b-INV-1.pdf' && P::filename('') === 'Invoice-document.pdf' && P::filename('INV-0001', 'Acme Ltd') === 'Acme-Ltd-INV-0001.pdf' && P::filename('INV-0001') === 'Invoice-INV-0001.pdf');
 
 $svc = file_get_contents("$root/src/Services/InvoiceService.php");
 check('service pdf() is tenant-scoped', (bool)preg_match('~function pdf\(.*?i\.tenant_id = \?~s', $svc));
