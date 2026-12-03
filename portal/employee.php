@@ -11,6 +11,7 @@ $pending = 0;
 $recent = $leaveOn ? $leave->history(5) : [];
 foreach ($recent as $r) { if ($r['status'] === 'pending') { $pending++; } }
 $latest = $svc->payslips($tenantId, $employeeId)[0] ?? null;
+$ytd = $svc->yearTotals($tenantId, $employeeId, (int)date('Y'));
 $hour = (int)date('G');
 $hello = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
 
@@ -37,6 +38,12 @@ emp_header('Home', 'home');
       <a class="btn btn-primary btn-sm mt-3" href="employee_payslips.php?id=<?php echo (int)$latest['id'] ?>">View payslip</a>
     <?php else: ?><span class="pp-muted">No payslips yet.</span><?php endif; ?>
     </div></div>
+  <?php if ($ytd['count'] > 0): ?>
+  <div class="pp-card"><div class="pp-card-h"><span>Year to date</span><i class="fa fa-chart-line text-muted"></i></div>
+    <div class="pp-card-b"><div class="pp-big"><?php echo $h($m($ytd['net'])) ?> <small>net</small></div>
+    <div class="pp-muted mt-1"><?php echo (int)$ytd['count'] ?> payslip<?php echo $ytd['count'] === 1 ? '' : 's' ?> in <?php echo (int)date('Y') ?></div>
+    <a class="btn btn-outline-primary btn-sm mt-3" href="employee_payslips.php?year=<?php echo (int)date('Y') ?>">See this year</a></div></div>
+  <?php endif; ?>
 </div>
 
 <?php if ($leaveOn): ?>
