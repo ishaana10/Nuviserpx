@@ -116,13 +116,13 @@ class Emailer {
             $headers .= $ctype . "\r\n";
             $headers .= "From: {$from_name} <{$from_email}>\r\n";
             $headers .= "To: <{$to}>\r\n";
-            $headers .= "Subject: {$subject}\r\n";
+            $headers .= "Subject: " . self::encode_header($subject) . "\r\n";
             $headers .= "Date: " . date("r") . "\r\n";
             $from_domain = substr(strrchr($from_email, '@'), 1) ?: 'localhost';
             $headers .= "Message-ID: <" . bin2hex(random_bytes(16)) . "@" . $from_domain . ">\r\n";
             $headers .= "Reply-To: {$from_email}\r\n";
 
-            $message  = $headers . "\r\n" . $mime_body . "\r\n.\r\n";
+            $message  = self::dot_stuff($headers . "\r\n" . $mime_body) . "\r\n.\r\n";
 
             fputs($socket, $message);
             self::expect($socket, '250', 'message delivery');
@@ -165,7 +165,7 @@ class Emailer {
         $headers .= "From: {$from_name} <{$from_email}>" . "\r\n";
         $headers .= "Reply-To: {$from_email}" . "\r\n";
 
-        return @mail($to, $subject, $mime_body, $headers);
+        return @mail($to, self::encode_header($subject), $mime_body, $headers);
     }
 
     /** Largest total attachment size we will send (bytes). */
@@ -190,11 +190,29 @@ class Emailer {
         return $out;
     }
 
+    /** A header value safe for any server: non-ASCII text becomes an encoded word, long values are folded. */
+    protected static function encode_header($value) {
+        $value = trim(str_replace(["\r", "\n"], ' ', (string)$value));
+        if ($value !== '' && !preg_match('/^[\x20-\x7e]*$/', $value)) {
+            return mb_encode_mimeheader($value, 'UTF-8', 'B', "\r\n");
+        }
+        return $value;
+    }
+
+    /** SMTP DATA: a line that starts with "." must be doubled so it is not read as the end of the message. */
+    protected static function dot_stuff($message) {
+        return preg_replace('/(^|\r\n)\./', '$1..', (string)$message);
+    }
+
     /** [Content-Type header, body]: plain HTML, or multipart/mixed with base64 attachments. */
     protected static function mime_body($body_html, array $attachments) {
-        if (!$attachments) return ['Content-Type: text/html; charset=UTF-8', $body_html];
+        // Quoted-printable keeps every line under 77 characters (RFC 5322 allows 998; some servers reject longer lines
+        // outright) and uses CRLF line ends, whatever the template's own line lengths are.
+        $html_qp = quoted_printable_encode(str_replace(["\r\n", "\r"], "\n", (string)$body_html));
+        $html_qp = str_replace("\n", "\r\n", str_replace("\r\n", "\n", $html_qp));
+        if (!$attachments) return ["Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable", $html_qp];
         $b = '=_nv_' . bin2hex(random_bytes(12));
-        $body = "--{$b}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n" . $body_html . "\r\n";
+        $body = "--{$b}\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n" . $html_qp . "\r\n";
         foreach ($attachments as $a) {
             $body .= "--{$b}\r\nContent-Type: {$a['mime']}; name=\"{$a['name']}\"\r\nContent-Transfer-Encoding: base64\r\n"
                 . "Content-Disposition: attachment; filename=\"{$a['name']}\"\r\n\r\n" . chunk_split(base64_encode($a['data']), 76, "\r\n");
