@@ -49,7 +49,7 @@ final class NotificationService
         $admin = (int)$isAdmin;
         $st = $this->conn->prepare(
             'SELECT id, type, severity, title, message, link, created_at, read_at FROM notifications
-             WHERE tenant_id = ? AND (user_id = ? OR (user_id IS NULL AND ? = 1))
+             WHERE tenant_id = ? AND audience = \'staff\' AND (user_id = ? OR (user_id IS NULL AND ? = 1))
              ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?'
         );
         $st->bind_param('iiiii', $tenantId, $userId, $admin, $limit, $offset);
@@ -64,7 +64,7 @@ final class NotificationService
     public function total(int $tenantId, int $userId, bool $isAdmin): int
     {
         $admin = (int)$isAdmin;
-        $st = $this->conn->prepare('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
+        $st = $this->conn->prepare('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND audience = \'staff\' AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
         $st->bind_param('iii', $tenantId, $userId, $admin);
         $st->execute();
         return (int)$st->get_result()->fetch_row()[0];
@@ -73,7 +73,7 @@ final class NotificationService
     public function unreadCount(int $tenantId, int $userId, bool $isAdmin): int
     {
         $admin = (int)$isAdmin;
-        $st = $this->conn->prepare('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
+        $st = $this->conn->prepare('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND audience = \'staff\' AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
         $st->bind_param('iii', $tenantId, $userId, $admin);
         $st->execute();
         return (int)$st->get_result()->fetch_row()[0];
@@ -83,7 +83,7 @@ final class NotificationService
     public function markRead(int $tenantId, int $userId, bool $isAdmin, int $id): bool
     {
         $admin = (int)$isAdmin;
-        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE id = ? AND tenant_id = ? AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
+        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE id = ? AND tenant_id = ? AND audience = \'staff\' AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
         $st->bind_param('iiii', $id, $tenantId, $userId, $admin);
         $st->execute();
         return $st->affected_rows === 1;
@@ -93,7 +93,7 @@ final class NotificationService
     public function markAllRead(int $tenantId, int $userId, bool $isAdmin): int
     {
         $admin = (int)$isAdmin;
-        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE tenant_id = ? AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
+        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE tenant_id = ? AND audience = \'staff\' AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
         $st->bind_param('iii', $tenantId, $userId, $admin);
         $st->execute();
         return max(0, $st->affected_rows);
@@ -105,6 +105,91 @@ final class NotificationService
         $days = max(1, $days);
         $st = $this->conn->prepare('DELETE FROM notifications WHERE tenant_id = ? AND read_at IS NOT NULL AND created_at < (NOW() - INTERVAL ? DAY)');
         $st->bind_param('ii', $tenantId, $days);
+        $st->execute();
+        return max(0, $st->affected_rows);
+    }
+
+
+    // ---- portal (customer / employee) -----------------------------------------------------------------------
+
+    private function portalAudience(string $audience): bool
+    {
+        return $audience === 'customer' || $audience === 'employee';
+    }
+
+    /** Adds a notification for one customer (recipient = party id) or employee (recipient = employee id). */
+    public function notifyPortal(string $audience, int $tenantId, int $recipientId, string $type, string $severity, string $title, string $message, ?string $link = null, ?string $dedupeKey = null): bool
+    {
+        if (!$this->portalAudience($audience) || $tenantId <= 0 || $recipientId <= 0) {
+            return false;
+        }
+        if (!in_array($severity, self::SEVERITIES, true)) {
+            $severity = 'info';
+        }
+        $title = mb_substr($title, 0, 150);
+        $type = mb_substr($type, 0, 40);
+        $link = $link !== null ? mb_substr($link, 0, 255) : null;
+        $dedupeKey = $dedupeKey !== null ? mb_substr($dedupeKey, 0, 120) : null;
+        $st = $this->conn->prepare('INSERT IGNORE INTO notifications (tenant_id, audience, recipient_id, type, severity, title, message, link, dedupe_key) VALUES (?,?,?,?,?,?,?,?,?)');
+        if (!$st) {
+            error_log('[notifications] ' . $this->conn->error);
+            return false;
+        }
+        $st->bind_param('isissssss', $tenantId, $audience, $recipientId, $type, $severity, $title, $message, $link, $dedupeKey);
+        return $st->execute() && $st->affected_rows === 1;
+    }
+
+    /** @return array<int,array<string,mixed>> newest first; read = bool */
+    public function portalLatest(string $audience, int $tenantId, int $recipientId, int $limit = 10, int $offset = 0): array
+    {
+        if (!$this->portalAudience($audience)) {
+            return [];
+        }
+        $limit = max(1, min(100, $limit));
+        $offset = max(0, $offset);
+        $st = $this->conn->prepare(
+            'SELECT id, type, severity, title, message, link, created_at, read_at FROM notifications
+             WHERE tenant_id = ? AND audience = ? AND recipient_id = ?
+             ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?'
+        );
+        $st->bind_param('isiii', $tenantId, $audience, $recipientId, $limit, $offset);
+        $st->execute();
+        $rows = $st->get_result()->fetch_all(MYSQLI_ASSOC);
+        foreach ($rows as &$r) {
+            $r['read'] = $r['read_at'] !== null;
+        }
+        return $rows;
+    }
+
+    public function portalUnreadCount(string $audience, int $tenantId, int $recipientId): int
+    {
+        if (!$this->portalAudience($audience)) {
+            return 0;
+        }
+        $st = $this->conn->prepare('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND audience = ? AND recipient_id = ? AND read_at IS NULL');
+        $st->bind_param('isi', $tenantId, $audience, $recipientId);
+        $st->execute();
+        return (int)$st->get_result()->fetch_row()[0];
+    }
+
+    public function portalMarkRead(string $audience, int $tenantId, int $recipientId, int $id): bool
+    {
+        if (!$this->portalAudience($audience)) {
+            return false;
+        }
+        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE id = ? AND tenant_id = ? AND audience = ? AND recipient_id = ? AND read_at IS NULL');
+        $st->bind_param('iisi', $id, $tenantId, $audience, $recipientId);
+        $st->execute();
+        return $st->affected_rows === 1;
+    }
+
+    public function portalMarkAllRead(string $audience, int $tenantId, int $recipientId): int
+    {
+        if (!$this->portalAudience($audience)) {
+            return 0;
+        }
+        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE tenant_id = ? AND audience = ? AND recipient_id = ? AND read_at IS NULL');
+        $st->bind_param('isi', $tenantId, $audience, $recipientId);
         $st->execute();
         return max(0, $st->affected_rows);
     }
