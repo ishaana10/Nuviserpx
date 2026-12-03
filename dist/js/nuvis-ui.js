@@ -675,4 +675,11 @@
     // $(document).ready initialisers, so this runs immediately.
     setupDataTables();
 
+    // Scrolling the page while a number box has focus must not change the amount in it
+    // (a salary or price drifting by one is easy to miss). Leave the box instead; the page then scrolls.
+    document.addEventListener('wheel', function (e) {
+        var t = e.target;
+        if (t && t.matches && t.matches('input[type=number]') && document.activeElement === t) { t.blur(); }
+    }, { passive: true });
+
 })(window.jQuery, window, document);

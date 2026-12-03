@@ -95,6 +95,21 @@ if($invoices->num_rows == 0){
             update_payment_amount_total();
         });
 
+        // Typing the amount received first fills the open invoices, oldest first (rows are ordered by invoice date).
+        // Anything the person types into an allocation box themselves is left alone.
+        var touched = false;
+        $('.alloc-amt, .btn-pay-full').on('input change click', function(){ touched = true; });
+        $('#amount').off('input.alloc').on('input.alloc', function(){
+            if (touched) return;
+            var left = parseFloat($(this).val()) || 0;
+            $('.alloc-amt').each(function(){
+                var bal = parseFloat($(this).attr('data-balance')) || 0;
+                var take = Math.max(0, Math.min(left, bal));
+                $(this).val(take.toFixed(2));
+                left = Math.round((left - take) * 100) / 100;
+            });
+        });
+
         function update_payment_amount_total(){
             var total_alloc = 0;
             $('.alloc-amt').each(function(){

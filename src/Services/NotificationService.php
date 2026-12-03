@@ -283,8 +283,10 @@ final class NotificationService
     public function loginSucceeded(int $tenantId, int $userId, string $username, string $ip): void
     {
         $when = date('d M Y H:i');
-        $this->notify($tenantId, $userId, 'login', 'success', 'You signed in', "Signed in on {$when} from {$ip}.", null);
-        $this->notify($tenantId, null, 'login_admin', 'info', 'User signed in', "{$username} signed in on {$when} from {$ip}.", './?page=settings/audit_logs&module=Authentication');
+        // One notice per user, address and minute, so a double-submitted sign-in does not fill the bell twice.
+        $key = 'login:' . $userId . ':' . mb_substr($ip, 0, 45) . ':' . date('YmdHi');
+        $this->notify($tenantId, $userId, 'login', 'success', 'You signed in', "Signed in on {$when} from {$ip}.", null, $key);
+        $this->notify($tenantId, null, 'login_admin', 'info', 'User signed in', "{$username} signed in on {$when} from {$ip}.", './?page=settings/audit_logs&module=Authentication', $key . ':a');
     }
 
     /**

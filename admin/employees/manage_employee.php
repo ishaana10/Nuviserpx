@@ -33,13 +33,22 @@ if(isset($_GET['id']) && $_GET['id'] > 0){
 
 // Read-only mode for standard users viewing their own record without edit permission
 $readonly = isset($id) && !$can_edit && $scope !== null;
+// A new employee gets the next free staff number suggested (EMP-0001, EMP-0002 ...); they can overtype it.
+$suggested_code = '';
+if (!isset($id)) {
+    $tq = (int)$_settings->active_tenant_id();
+    $max = 0;
+    $rq = $conn->query("SELECT employee_code FROM employee_list WHERE tenant_id = '{$tq}' AND employee_code REGEXP '^EMP-[0-9]+$'");
+    while ($rq && ($rw = $rq->fetch_row())) { $max = max($max, (int)substr($rw[0], 4)); }
+    $suggested_code = 'EMP-' . str_pad((string)($max + 1), 4, '0', STR_PAD_LEFT);
+}
 ?>
 <div class="container-fluid">
 	<form action="" id="employee-form">
 		<input type="hidden" name="id" value="<?php echo isset($id) ? $id : '' ?>">
 		<div class="form-group">
 			<label for="employee_code" class="control-label">Employee Code / Staff No</label>
-			<input type="text" name="employee_code" id="employee_code" class="form-control form-control-sm rounded-0" value="<?php echo isset($employee_code) ? htmlspecialchars((string)($employee_code), ENT_QUOTES) : ''; ?>" required/>
+			<input type="text" name="employee_code" id="employee_code" class="form-control form-control-sm rounded-0" value="<?php echo isset($employee_code) ? htmlspecialchars((string)($employee_code), ENT_QUOTES) : $suggested_code; ?>" required/>
 		</div>
 		<div class="row">
 			<div class="col-md-6 form-group">

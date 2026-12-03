@@ -5,6 +5,13 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 
 ## [Unreleased] - 2026-12-03
 
+### Demo walkthrough fixes
+- Receipts: typing the amount received now fills the customer's open invoices oldest first; a receipt saved with part or all of it unapplied says so instead of claiming it was allocated.
+- Number boxes no longer change when the page is scrolled over them.
+- New employees get the next staff number (EMP-0001, ...) suggested.
+- New invoices no longer start with a made-up bank account in the notes.
+- A double-submitted sign-in no longer fills the notification bell twice.
+
 ### Added
 - **Customer and employee portals, refreshed.** The customer portal and the employee portal now look like the rest of Nuvis (navy, blue and gold, with the company's own logo and name), and so do their sign-in, activation and password-reset pages. A company's own portal colour still tints the buttons and the customer header. Nothing about how sign-in works has changed.
 - **Portal notification bell.** Customers are told when a new invoice is issued to them and when a payment is received; employees are told when leave is approved or declined and when a payslip is posted (payslips held for approval are announced once approved). Each person sees only their own notices; they are never shown to staff or to anyone else. Run Database Updates (or `php bin/migrate.php`) for migration 060.
