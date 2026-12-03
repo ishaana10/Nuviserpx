@@ -38,6 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
+// Polling must not keep an abandoned tab signed in: PHP refreshes the session's idle clock whenever a request
+// ends normally, so this read-only request discards the session without writing it (like session_ping.php).
+session_abort();
+
 try {
     $svc->runDailyChecks($tenantId);
 } catch (\Throwable $e) {

@@ -12,6 +12,7 @@ check('api takes the tenant from the session, never from the request', strpos($a
 check('api decides admin visibility from settings_manage / super admin', strpos($api, "can_access('settings_manage')") !== false && strpos($api, 'is_super_admin()') !== false);
 check('state-changing actions require the CSRF token', strpos($api, 'require_csrf') !== false && (bool)preg_match("~REQUEST_METHOD.*POST~s", $api));
 check('api returns JSON, not cached', strpos($api, 'application/json') !== false && strpos($api, 'no-store') !== false);
+check('polling (GET list) releases the session without writing it, so it cannot keep an idle session alive', strpos($api, 'session_abort()') !== false);
 check('list action runs the daily checks', strpos($api, 'runDailyChecks(') !== false);
 
 $page = $read('admin/notifications/index.php');

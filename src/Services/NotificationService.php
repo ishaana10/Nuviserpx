@@ -119,15 +119,19 @@ final class NotificationService
         $this->notify($tenantId, null, 'login_admin', 'info', 'User signed in', "{$username} signed in on {$when} from {$ip}.", './?page=settings/audit_logs&module=Authentication');
     }
 
-    /** A sign-in failed for a known account of this tenant (admins only). Skipped when there is no tenant. */
-    public function loginFailed(int $tenantId, string $username, string $ip): void
+    /**
+     * A sign-in failed for a known account of this tenant (admins only). Pass the account's own id and username
+     * (as stored), not what was typed: spelling variants that the database treats as the same account (case,
+     * accents) then share one alert. Skipped when the account or tenant is unknown.
+     */
+    public function loginFailed(int $tenantId, int $userId, string $username, string $ip): void
     {
-        if ($tenantId <= 0) {
+        if ($tenantId <= 0 || $userId <= 0) {
             return;
         }
         $when = date('d M Y H:i');
         // At most one alert per account per hour, so a password-guessing run cannot flood the table.
-        $key = 'login-failed:' . md5(strtolower($username)) . ':' . date('Y-m-d H');
+        $key = 'login-failed:' . $userId . ':' . date('Y-m-d H');
         $this->notify($tenantId, null, 'login_failed', 'warning', 'Failed sign-in attempt', "Failed sign-in for {$username} on {$when} from {$ip}.", './?page=settings/audit_logs&module=Authentication', $key);
     }
 
@@ -164,11 +168,11 @@ final class NotificationService
             $who = (string)($r['party_name'] ?? 'a customer');
             $bal = number_format((float)$r['balance'], 2);
             $link = './?page=invoices/view&id=' . $id;
+            // One alert per invoice and state (never one per day): it stays until read, and is not raised again.
             if ($r['due_date'] < $today) {
-                $days = (int)floor((strtotime($today) - strtotime((string)$r['due_date'])) / 86400);
-                $this->notify($tenantId, null, 'invoice_overdue', 'danger', "Invoice {$r['invoice_no']} is overdue", "{$who} owes {$bal}, {$days} day(s) past due.", $link, "inv-overdue:{$id}:{$today}");
+                $this->notify($tenantId, null, 'invoice_overdue', 'danger', "Invoice {$r['invoice_no']} is overdue", "{$who} owes {$bal}; it was due {$r['due_date']}.", $link, "inv-overdue:{$id}");
             } else {
-                $this->notify($tenantId, null, 'invoice_due', 'warning', "Invoice {$r['invoice_no']} is due soon", "{$who} owes {$bal}, due {$r['due_date']}.", $link, "inv-due:{$id}:{$today}");
+                $this->notify($tenantId, null, 'invoice_due', 'warning', "Invoice {$r['invoice_no']} is due soon", "{$who} owes {$bal}, due {$r['due_date']}.", $link, "inv-due:{$id}:{$r['due_date']}");
             }
         }
 
@@ -179,7 +183,7 @@ final class NotificationService
         $status = (string)($plan['plan_status'] ?? '');
         if ($status === 'past_due' || $status === 'suspended') {
             $label = str_replace('_', ' ', $status);
-            $this->notify($tenantId, null, 'plan', 'danger', "Plan {$label}", "Your plan is {$label}. Please settle the outstanding invoices to avoid interruption.", './?page=billing/my_plan', "plan:{$status}:{$today}");
+            $this->notify($tenantId, null, 'plan', 'danger', "Plan {$label}", "Your plan is {$label}. Please settle the outstanding invoices to avoid interruption.", './?page=billing/my_plan', "plan:{$status}:" . date('Y-m'));
         }
 
         $this->purge($tenantId);
