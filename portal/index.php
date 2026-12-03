@@ -1,5 +1,6 @@
 <?php
 require_once('../config.php');
+require_once(__DIR__ . '/_bell.php');
 
 if (isset($_GET['action']) && $_GET['action'] == 'logout') {
     \App\Support\CustomerPortal::clearSession();
@@ -90,6 +91,7 @@ $view_order_id   = $_GET['order_id'] ?? null;
           <?php $nv_ap = \App\Support\AllPestLink::forTenant($conn, (int)($portalCtx['tenant_id'] ?? 0)); if ($nv_ap['url'] !== '' && $nv_ap['secret'] !== ''): ?>
           <li class="nav-item"><a href="fumigation.php" class="nav-link text-white"><i class="fas fa-bug mr-1"></i> Request a fumigation</a></li>
           <?php endif; ?>
+          <li class="nav-item d-flex align-items-center text-white"><?php portal_bell('customer') ?></li>
           <li class="nav-item dropdown">
             <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle text-white">
               <i class="fas fa-user-circle mr-1"></i> <?php echo htmlspecialchars($customer_name ?: 'Customer Account') ?>
