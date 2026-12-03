@@ -3,8 +3,10 @@ function start_loader() {
 }
 
 function end_loader() {
-    $('#preloader').fadeOut('fast', function() {
-        $('#preloader').remove();
+    // More than one loader can be open at once (a page script and the generic form handler both start one on submit,
+    // and every copy shares the id), so clear all of them; an id selector would only reach the first.
+    $('[id="preloader"]').fadeOut('fast', function() {
+        $(this).remove();
     });
 }
 
