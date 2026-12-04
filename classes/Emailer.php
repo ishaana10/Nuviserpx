@@ -417,7 +417,7 @@ class Emailer {
             is_array($pdf) ? [['name' => $pdf['name'], 'mime' => 'application/pdf', 'data' => $pdf['data']]] : []);
     }
 
-    public static function send_payment_receipt_email($to, $payment, $allocations, $sys_info = []) {
+    public static function send_payment_receipt_email($to, $payment, $allocations, $sys_info = [], $pdf = null) {
         $company_name = $sys_info['name'] ?? 'Nuvis ERPX';
         $subject = "Payment Receipt #" . $payment['payment_no'] . " from " . $company_name;
 
@@ -453,10 +453,11 @@ class Emailer {
             <tbody>
                 {$alloc_rows}
             </tbody>
-        </table>";
+        </table>"
+            . (is_array($pdf) ? "<p style='color:#64748b;font-size:13px'>A PDF copy of this receipt is attached.</p>" : '');
 
         $html = self::wrap_template("Payment Receipt #" . $payment['payment_no'], $body, $company_name);
-        return self::send_email($to, $subject, $html);
+        return self::send_email($to, $subject, $html, null, null, is_array($pdf) ? [['name' => $pdf['name'], 'mime' => 'application/pdf', 'data' => $pdf['data']]] : []);
     }
 
     /**
