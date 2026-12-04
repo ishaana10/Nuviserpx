@@ -629,6 +629,14 @@ class CreditNoteService
         if ($msg = PeriodLockService::guard($this->conn, $t, $date)) {
             return $this->fail($msg);
         }
+        if ($bankAcc > 0) {
+            $isBank = $this->conn->prepare("SELECT 1 FROM account_list WHERE id = ? AND tenant_id = ? AND delete_flag = 0 AND type = 'Bank' LIMIT 1");
+            $isBank->bind_param('ii', $bankAcc, $t);
+            $isBank->execute();
+            if (!$isBank->get_result()->fetch_row()) {
+                return $this->fail('Choose a bank or cash account to refund from.');
+            }
+        }
         if (($bankCur = (new FxService($this->conn, $this->settings))->bankCurrency($bankAcc)) !== null) {
             return $this->fail("That account holds {$bankCur}. Refunds are in the company currency, so choose a company-currency account.");
         }

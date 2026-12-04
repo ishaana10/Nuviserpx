@@ -169,6 +169,15 @@ class BillPaymentService
         return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
+    private function isBankAccount(int $id): bool
+    {
+        $t = $this->tenantId();
+        $stmt = $this->conn->prepare("SELECT 1 FROM account_list WHERE id = ? AND tenant_id = ? AND delete_flag = 0 AND type = 'Bank' LIMIT 1");
+        $stmt->bind_param('ii', $id, $t);
+        $stmt->execute();
+        return (bool)$stmt->get_result()->fetch_row();
+    }
+
     private function find(array $keywords, int $type): int
     {
         $t = $this->tenantId();
@@ -277,6 +286,9 @@ class BillPaymentService
         }
         if ($msg = PeriodLockService::guard($this->conn, $t, $date)) {
             return $this->fail($msg);
+        }
+        if ($bankAcc > 0 && !$this->isBankAccount($bankAcc)) {
+            return $this->fail('Choose a bank or cash account to pay from.');
         }
         $apAcc = $this->find(['payable', 'liabilit'], 3);
         if ($bankAcc <= 0) {

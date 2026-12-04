@@ -6,7 +6,7 @@ $can_pay = $_settings->can_access('purchases_edit');
 $can_void = $_settings->can_access('purchases_delete');
 $vendors = $conn->query("SELECT id, party_code, name FROM `party_list` WHERE tenant_id = '{$tenant_id}' AND delete_flag = 0 ORDER BY name ASC");
 $fx_codes = array_map(fn($c) => strtoupper($c['code']), (new \App\Services\FxService($conn, $_settings))->foreignCurrencies());
-$accounts = $conn->query("SELECT id, name, currency FROM `account_list` WHERE tenant_id = '{$tenant_id}' AND delete_flag = 0 AND status = 1 ORDER BY name ASC");
+$accounts = $conn->query("SELECT id, name, currency FROM `account_list` WHERE tenant_id = '{$tenant_id}' AND delete_flag = 0 AND status = 1 AND type = 'Bank' ORDER BY name ASC");
 $preset_vendor = (int)($_GET['vendor_id'] ?? 0);
 ?>
 <div class="container-fluid py-2">

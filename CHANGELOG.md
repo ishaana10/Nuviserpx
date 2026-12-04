@@ -6,6 +6,8 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 ## [Unreleased] - 2026-12-03
 
 ### Demo walkthrough fixes
+- Quotes and proforma invoices: the on-screen and printed header shows the company's own letterhead (name, logo, address, contact, TIN/VAT) instead of the platform's name and contact details.
+- Supplier payments and credit-note refunds: the "Paid from" list shows only bank and cash accounts (not every ledger account), and the server refuses any other account.
 - Receipts: typing the amount received now fills the customer's open invoices oldest first; a receipt saved with part or all of it unapplied says so instead of claiming it was allocated.
 - Employee Portal: the leave form's day-count check (and other leave actions) no longer end in an HTTP 500 that blocked Submit; the portal no longer closes the shared database connection early.
 - Email: message bodies are now sent quoted-printable with short lines, non-ASCII subjects are encoded and SMTP lines starting with a dot are escaped, fixing remote servers rejecting mail with "550 Maximum line length exceeded".
