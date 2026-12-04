@@ -974,6 +974,15 @@ class Master extends DBConnection
         return $this->container->make(InvoiceService::class)->saveInvoice($_POST);
     }
 
+    public function repost_invoices_to_ledger()
+    {
+        if (!$this->settings->can_access('invoices_edit')) {
+            return json_encode(['status' => 'failed', 'msg' => 'You do not have permission to post invoices.']);
+        }
+        $n = $this->container->make(InvoiceService::class)->repostMissingToLedger();
+        return json_encode(['status' => 'success', 'count' => $n, 'msg' => $n === 1 ? '1 invoice was posted to the ledger.' : "{$n} invoices were posted to the ledger."]);
+    }
+
     public function delete_invoice()
     {
         return $this->container->make(InvoiceService::class)->deleteInvoice(intval($_POST['id'] ?? 0));
@@ -1601,7 +1610,7 @@ $allowed_actions = [
     'delete_attendance', 'save_leave', 'update_leave_status', 'cancel_leave',
     'delete_leave', 'calculate_payroll_ajax', 'save_payroll_rules', 'delete_payroll_rules_version',
     'reset_payroll_rules', 'save_payroll', 'delete_payroll', 'save_party',
-    'delete_party', 'log_js_error', 'clear_error_log', 'save_invoice',
+    'delete_party', 'log_js_error', 'clear_error_log', 'save_invoice', 'repost_invoices_to_ledger',
     'delete_invoice', 'save_payment', 'delete_payment', 'save_product',
     'delete_product', 'save_sales_order', 'confirm_sales_order', 'delete_sales_order',
     'save_purchase_order', 'delete_purchase_order', 'receive_goods', 'save_vendor_bill',

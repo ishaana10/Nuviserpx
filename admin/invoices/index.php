@@ -17,6 +17,28 @@
 				$qry = $conn->query("SELECT i.*, p.name as party_name, p.party_code from `invoice_list` i inner join `party_list` p on i.party_id = p.id where i.tenant_id = '{$tenant_id}' order by i.id desc " . \App\Support\ListWindow::limitSql());
 				$nv_has_rows = $qry && $qry->num_rows > 0;
 			?>
+			<?php $nv_missing = $_settings->can_access('invoices_edit') ? \App\Services\InvoiceService::missingFromLedger($conn, (int)$tenant_id) : []; ?>
+			<?php if($nv_missing): $nv_missing_sum = array_sum(array_column($nv_missing, 'total')); ?>
+				<div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between">
+					<div class="mr-3">
+						<b><?= count($nv_missing) ?> invoice<?= count($nv_missing) === 1 ? ' is' : 's are' ?> not in the ledger</b>
+						(<?= htmlspecialchars(implode(', ', array_slice(array_column($nv_missing, 'invoice_no'), 0, 4))) ?><?= count($nv_missing) > 4 ? ' and more' : '' ?>, <?= number_format($nv_missing_sum, 2) ?> in total).
+						Accounts Receivable and the reports are short by this amount until they are posted.
+					</div>
+					<button type="button" class="btn btn-sm btn-warning mt-2 mt-md-0" id="repost_ledger"><i class="fas fa-book"></i> Post to ledger</button>
+				</div>
+				<script>
+					$(function(){
+						window.repost_invoices_to_ledger = function(){
+							start_loader();
+							$.ajax({ url: _base_url_ + "classes/Master.php?f=repost_invoices_to_ledger", method: "POST", dataType: "json",
+								error: function(){ alert_toast("An error occurred.", 'error'); end_loader(); },
+								success: function(r){ if (r && r.status === 'success') { alert_toast(r.msg, 'success'); setTimeout(function(){ location.reload(); }, 900); } else { alert_toast((r && r.msg) || "Could not post.", 'error'); end_loader(); } } });
+						};
+						$('#repost_ledger').on('click', function(){ _conf("Post these invoices to the ledger? Each gets a journal dated on its invoice date.", "repost_invoices_to_ledger", []); });
+					});
+				</script>
+			<?php endif; ?>
 			<?= \App\Support\ListWindow::banner($conn, 'invoice_list', (int)$tenant_id, 'invoices') ?>
 			<?php if(!$nv_has_rows): ?>
 				<div class="nv-empty">

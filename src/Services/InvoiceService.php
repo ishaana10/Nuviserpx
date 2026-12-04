@@ -728,6 +728,63 @@ class InvoiceService
     }
 
     /** Receivable Dr gross; Revenue Cr net; VAT Output Cr tax (see TaxService::postingLines). */
+    /**
+     * Live invoices (unpaid, part-paid, paid) in the company's own currency that have no posted journal, so the ledger
+     * is short of what the invoice list says is owed. Foreign-currency invoices are left to be re-saved by hand.
+     * @return list<array{id:int,invoice_no:string,invoice_date:string,total:float,tax_amount:float,party:string}>
+     */
+    public static function missingFromLedger(mysqli $conn, int $tenantId): array
+    {
+        $stmt = $conn->prepare("SELECT i.id, i.invoice_no, i.invoice_date, i.total, i.tax_amount, COALESCE(p.name, '') party
+            FROM invoice_list i LEFT JOIN party_list p ON p.id = i.party_id
+            WHERE i.tenant_id = ? AND i.status IN ('unpaid','partially_paid','paid')
+              AND (i.currency IS NULL OR i.currency = '' OR i.fx_rate IS NULL OR i.fx_rate = 1)
+              AND NOT EXISTS (SELECT 1 FROM journal_entries j WHERE j.id = i.journal_id AND j.tenant_id = i.tenant_id AND j.status = 'posted')
+            ORDER BY i.invoice_date, i.id");
+        $stmt->bind_param('i', $tenantId);
+        $stmt->execute();
+        $out = [];
+        foreach ($stmt->get_result() as $r) {
+            $out[] = ['id' => (int)$r['id'], 'invoice_no' => (string)$r['invoice_no'], 'invoice_date' => (string)$r['invoice_date'],
+                'total' => (float)$r['total'], 'tax_amount' => (float)$r['tax_amount'], 'party' => (string)$r['party']];
+        }
+        return $out;
+    }
+
+    /** Post the missing journals found by missingFromLedger (Dr Receivable, Cr Revenue and output VAT). Returns how many were posted. */
+    public function repostMissingToLedger(): int
+    {
+        $tenantId = (int)$this->settings->active_tenant_id();
+        $defaults = new AccountDefaultsService($this->conn, $this->settings);
+        $ar = $defaults->resolve('receivable');
+        $rev = $defaults->resolve('revenue');
+        if ($ar <= 0 || $rev <= 0) {
+            return 0;
+        }
+        $userId = (int)$this->settings->userdata('id');
+        $done = 0;
+        foreach (self::missingFromLedger($this->conn, $tenantId) as $m) {
+            if (\App\Services\PeriodLockService::guardDocument($this->conn, $tenantId, $m['invoice_date'], 'invoice_list', $m['id'])) {
+                continue;   // a locked period stays as it is
+            }
+            $code = SequenceService::journalCode($this->conn, $tenantId);
+            $desc = $this->conn->real_escape_string("Sales Invoice {$m['invoice_no']} to {$m['party']} - Total: \${$m['total']} (re-posted to the ledger)");
+            $this->conn->query("INSERT INTO `journal_entries` (`tenant_id`, `code`, `journal_date`, `description`, `status`, `user_id`)
+                VALUES ('{$tenantId}', '{$code}', '{$m['invoice_date']}', '{$desc}', 'posted', '{$userId}')");
+            $jid = (int)$this->conn->insert_id;
+            if ($jid <= 0) {
+                continue;
+            }
+            $this->postLines($jid, $ar, $rev, $m['total'], $m['tax_amount']);
+            $this->conn->query("UPDATE `invoice_list` SET `journal_id` = '{$jid}' WHERE id = '{$m['id']}' AND tenant_id = '{$tenantId}'");
+            $done++;
+        }
+        if ($done > 0) {
+            $this->settings->log_audit('Re-posted invoices to the ledger', 'Invoices', "{$done} invoice(s) that had no ledger entry were posted.");
+        }
+        return $done;
+    }
+
     private function postLines(int $journalId, int $arAcc, int $revAcc, float $total, float $tax, ?array $arFx = null): void
     {
         $taxSvc = new TaxService($this->conn, $this->settings);
