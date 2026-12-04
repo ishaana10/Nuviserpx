@@ -131,6 +131,9 @@ Class Users extends DBConnection {
 				$eid = (int)$_POST['employee_id'];
 				$e_ok = $this->conn->query("SELECT id FROM `employee_list` WHERE id = {$eid} AND tenant_id = {$target_tenant} AND delete_flag = 0");
 				if(!$e_ok || $e_ok->num_rows === 0){ $_POST['employee_id'] = 0; }
+				elseif(($taken_by = \App\Support\EmployeeLink::linkedTo($this->conn, (int)$target_tenant, $eid, $is_new ? 0 : (int)$target['id'])) !== null){
+					return json_encode(array('status' => 'failed', 'msg' => 'That employee is already linked to the login "' . $taken_by . '". Each employee can have one staff login; unlink the other login first.'));
+				}
 			}
 			// A super admin (type 1) has no scoped role.
 			if((int)$_POST['type'] === 1){ $_POST['role_id'] = 0; }

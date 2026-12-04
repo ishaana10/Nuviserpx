@@ -7,6 +7,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 
 ### Demo walkthrough fixes
 
+- HR access made clearer: the Employees list shows each person's staff login (username and role) and no longer offers a portal invite to people who already have one; the user form explains Employee vs Staff login vs Portal and suggests the employee with the same email; one employee can no longer be linked to two logins (checked on the server, and already-linked employees are greyed out in the picker).
 - Every admin confirmation now uses the app's own dialog instead of the browser's confirm box (about 40 places: deletes, voids, reversals, payroll payments, stock counts, imports and more), through one shared `nvConfirm()` helper.
 - Chart of accounts: automatic account codes can no longer collide. When the next code ran past the top of a band (for example after 5990), new accounts all got 5998; they now take the next free code. This is why Employer Levies Expense and Employer Pension Expense shared a code.
 - Stock movements: entering a stock-in cost different from the product's cost price now says that the product cost price is unchanged while inventory accounting is off, and the form explains what the unit cost does.
