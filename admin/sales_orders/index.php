@@ -124,8 +124,8 @@
 			}, 'json').fail(function(){ alert_toast('An error occurred.', 'error'); end_loader(); });
 		};
 		$('.revise_quote').click(function(){
-			var id = $(this).data('id');
-			if(window.confirm('Make a new version of this quote? The current version is marked superseded and can no longer be accepted.')){ quoteAction('revise_quote', {id: id}); }
+			window.revise_quote_now = function(id){ quoteAction('revise_quote', {id: id}); };
+			_conf('Make a new version of this quote? The current version is marked superseded and can no longer be accepted.', 'revise_quote_now', [$(this).data('id')]);
 		});
 		$('.copy_sign_link').click(function(){
 			$.post(_base_url_ + 'classes/Master.php?f=get_proposal_link', {id: $(this).data('id'), csrf_token: $('meta[name="csrf-token"]').attr('content')}, function(r){
@@ -141,15 +141,15 @@
 			var id = $(this).data('id'), d = window.prompt('New valid-until date (YYYY-MM-DD):');
 			if(d){ quoteAction('extend_quote', {id: id, valid_until: d}); }
 		});
+		window.confirm_for_delivery = function(id){
+			start_loader();
+			$.post(_base_url_ + 'classes/Master.php?f=confirm_for_delivery', {id: id}, function(r){
+				if(r && r.status === 'success'){ location.reload(); }
+				else { alert_toast((r && r.msg) || 'An error occurred.', 'error'); end_loader(); }
+			}, 'json').fail(function(){ alert_toast('An error occurred.', 'error'); end_loader(); });
+		};
 		$('.confirm_delivery').click(function(){
-			var id = $(this).data('id');
-			if(window.confirm('Fulfil this order by delivery notes? No stock moves and no invoice is raised until you record deliveries.')){
-				start_loader();
-				$.post(_base_url_ + 'classes/Master.php?f=confirm_for_delivery', {id: id}, function(r){
-					if(r && r.status === 'success'){ location.reload(); }
-					else { alert_toast((r && r.msg) || 'An error occurred.', 'error'); end_loader(); }
-				}, 'json').fail(function(){ alert_toast('An error occurred.', 'error'); end_loader(); });
-			}
+			_conf('Fulfil this order by delivery notes? No stock moves and no invoice is raised until you record deliveries.', 'confirm_for_delivery', [$(this).data('id')]);
 		});
 		$('.confirm_order').click(function(){
 			_conf("Confirm this sale? Stock quantity will be automatically deducted and a Sales Invoice will be raised.","confirm_sales_order",[$(this).attr('data-id')])
