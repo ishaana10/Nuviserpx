@@ -68,4 +68,9 @@ foreach ($files as $f => $needles) {
 }
 check('customer portal lists a PDF link for each payment', strpos((string)file_get_contents(__DIR__ . '/../../portal/index.php'), 'receipt_pdf.php?id=') !== false);
 check('admin receipts list has a PDF action', strpos((string)file_get_contents(__DIR__ . '/../../admin/payments/index.php'), 'receipt_pdf.php?id=') !== false);
+$em = (string)file_get_contents(__DIR__ . '/../../classes/Emailer.php');
+$ps = (string)file_get_contents(__DIR__ . '/../../src/Services/PaymentService.php');
+check('emailed receipts take the PDF and attach it', preg_match('/function send_payment_receipt_email\(\$to, \$payment, \$allocations, \$sys_info = \[\], \$pdf = null\)/', $em) === 1 && strpos($em, 'A PDF copy of this receipt is attached.') !== false);
+check('the emailed receipt PDF is built in memory from the same code as the download', strpos($ps, 'send_payment_receipt_email($email_to, $payment, $allocations, $sys_info, $this->receiptPdf((int)$id))') !== false);
+check('no receipt PDF code writes to the server', !preg_match('/file_put_contents|fopen\(|fwrite|tempnam|touch\(/', (string)file_get_contents(__DIR__ . '/../../src/Support/ReceiptPdf.php') . substr($ps, strpos($ps, 'function receiptPdf('))));
 nv_done();

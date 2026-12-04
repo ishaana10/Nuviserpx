@@ -620,7 +620,7 @@ class PaymentService
             'email' => $this->settings->info('email')
         ];
 
-        $send = Emailer::send_payment_receipt_email($email_to, $payment, $allocations, $sys_info);
+        $send = Emailer::send_payment_receipt_email($email_to, $payment, $allocations, $sys_info, $this->receiptPdf((int)$id));
         if ($send) {
             return json_encode(['status' => 'success', 'msg' => "Payment Receipt #{$payment['payment_no']} sent successfully to {$email_to}."]);
         } else {
