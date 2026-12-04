@@ -63,7 +63,7 @@
 							<td><?php echo date("d M Y", strtotime($row['order_date'])) ?></td>
 							<td>
 								<span class="badge badge-light border text-dark px-2 py-1">
-									<?php echo strtoupper($row['type']) ?>
+									<?php echo strtoupper(str_replace('_', ' ', (string)$row['type'])) ?>
 								</span>
 							</td>
 							<td class="text-right font-weight-bold">$<?php echo number_format($row['total'], 2) ?></td>
