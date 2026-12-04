@@ -7,6 +7,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 
 ### Demo walkthrough fixes
 
+- Customer statements (on screen and PDF) now show the company website, TIN, VAT number and a "How to pay" block from the company profile's bank details.
 - The on-screen and printed delivery note now carries the company letterhead (name, address, contact, website, TIN, VAT). Confirm for delivery, revise quote, invoice delivered goods and cancel delivery note use the app's own confirm dialog.
 - CRM: converting a won deal to an invoice now uses the company default sales tax rate, treating the deal value as VAT-inclusive (it used to add no tax at all).
 - Invoices: the invoice list warns when invoices are missing from the ledger (Accounts Receivable would be short) and offers a "Post to ledger" repair; the false "Online Payments Active: Visa, Mastercard…" badge is gone from the invoice form; invoice lines stack as cards on phones instead of scrolling sideways; a second customer or vendor with the same name is refused with a pointer to the existing one.
