@@ -643,4 +643,58 @@ class PaymentService
             }
         }
     }
+
+    /** A customer receipt as a PDF for staff of the active company. Null when it is not a posted receipt of this company. */
+    public function receiptPdf(int $id): ?array
+    {
+        return $this->buildReceiptPdf($id, (int)$this->settings->active_tenant_id(), null);
+    }
+
+    /** The same receipt for a customer-portal visitor: only that customer's own posted receipts. */
+    public function receiptPdfForPortal(int $id, int $partyId, int $tenantId): ?array
+    {
+        return $this->buildReceiptPdf($id, $tenantId, $partyId);
+    }
+
+    private function buildReceiptPdf(int $id, int $tenantId, ?int $onlyPartyId): ?array
+    {
+        try {
+            $sql = "SELECT p.*, pl.name AS party_name, pl.address AS party_address, pl.tin AS party_tin
+                      FROM payment_list p INNER JOIN party_list pl ON pl.id = p.party_id AND pl.tenant_id = p.tenant_id
+                     WHERE p.id = ? AND p.tenant_id = ? AND p.type = 'receipt' AND p.status = 'posted'";
+            if ($onlyPartyId !== null) {
+                $sql .= ' AND p.party_id = ?';
+            }
+            $q = $this->conn->prepare($sql);
+            if (!$q) {
+                return null;
+            }
+            if ($onlyPartyId !== null) {
+                $q->bind_param('iii', $id, $tenantId, $onlyPartyId);
+            } else {
+                $q->bind_param('ii', $id, $tenantId);
+            }
+            $q->execute();
+            $r = $q->get_result();
+            $pay = $r ? $r->fetch_assoc() : null;
+            if (!$pay) {
+                return null;
+            }
+            $aq = $this->conn->prepare("SELECT i.invoice_no, a.amount AS applied, GREATEST(i.total - i.paid_amount - COALESCE(i.credited_amount, 0), 0) AS balance, i.status
+                  FROM payment_allocations a INNER JOIN invoice_list i ON i.id = a.invoice_id AND i.tenant_id = ?
+                 WHERE a.payment_id = ? ORDER BY i.invoice_date, i.id");
+            $aq->bind_param('ii', $tenantId, $id);
+            $aq->execute();
+            $ar = $aq->get_result();
+            $applied = $ar ? $ar->fetch_all(MYSQLI_ASSOC) : [];
+            $customer = ['name' => $pay['party_name'], 'address' => $pay['party_address'], 'tin' => $pay['party_tin']];
+            $currency = trim((string)($pay['currency'] ?? '')) !== '' ? (string)$pay['currency'] : (string)$this->settings->base_currency($tenantId);
+            $data = \App\Support\ReceiptPdf::render($pay, [], $customer, \App\Support\TenantDocFormat::letterhead($this->conn, $tenantId), $currency,
+                \App\Support\TenantDocFormat::template($this->conn, $tenantId), $applied);
+            return ['name' => \App\Support\ReceiptPdf::filename((string)$pay['payment_no']), 'data' => $data];
+        } catch (\Throwable $e) {
+            error_log('[receipt-pdf] ' . $e->getMessage());
+            return null;
+        }
+    }
 }

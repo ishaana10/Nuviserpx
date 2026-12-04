@@ -639,28 +639,7 @@ class InvoiceService
      */
     public function pdfForPortal(int $id, int $partyId, int $tenantId): ?array
     {
-        $brand = ['name' => '', 'email' => '', 'phone' => '', 'address' => '', 'logo' => ''];
-        $q = $this->conn->prepare("SELECT name, email, phone, address, logo FROM tenants WHERE id = ?");
-        if ($q) {
-            $q->bind_param('i', $tenantId);
-            $q->execute();
-            $r = $q->get_result();
-            if ($r && ($row = $r->fetch_assoc())) {
-                foreach (array_keys($brand) as $k) {
-                    $brand[$k] = (string)($row[$k] ?? '');
-                }
-            }
-        }
-        if ($brand['logo'] === '') {
-            $q2 = $this->conn->prepare("SELECT logo_path FROM invoice_templates WHERE tenant_id = ? LIMIT 1");
-            if ($q2) {
-                $q2->bind_param('i', $tenantId);
-                $q2->execute();
-                $r2 = $q2->get_result();
-                $brand['logo'] = (string)(($r2 ? $r2->fetch_assoc() : null)['logo_path'] ?? '');
-            }
-        }
-        return $this->buildPdf($id, $tenantId, $partyId, $brand, (string)$this->settings->currency_tag($tenantId));
+        return $this->buildPdf($id, $tenantId, $partyId, \App\Support\TenantDocFormat::letterhead($this->conn, $tenantId), (string)$this->settings->currency_tag($tenantId));
     }
 
     private function buildPdf(int $id, int $tid, ?int $onlyPartyId, array $brand, string $currency): ?array
@@ -693,17 +672,7 @@ class InvoiceService
             $ir = $iq->get_result();
             $items = $ir ? $ir->fetch_all(MYSQLI_ASSOC) : [];
 
-            $tmpl = ['label_color' => '', 'footer_notes' => ''];
-            $tq = $this->conn->prepare("SELECT label_color, footer_notes FROM invoice_templates WHERE tenant_id = ? LIMIT 1");
-            if ($tq) {
-                $tq->bind_param('i', $tid);
-                $tq->execute();
-                $tr = $tq->get_result();
-                $row = $tr ? $tr->fetch_assoc() : null;
-                if ($row) {
-                    $tmpl = ['label_color' => (string)$row['label_color'], 'footer_notes' => (string)($row['footer_notes'] ?? '')];
-                }
-            }
+            $tmpl = \App\Support\TenantDocFormat::template($this->conn, $tid);
             $customer = ['name' => $inv['party_name'], 'party_code' => $inv['party_code'], 'address' => $inv['party_address'], 'tin' => $inv['party_tin'], 'email' => $inv['party_email']];
             $data = \App\Support\InvoicePdf::render($inv, $items, $customer, $brand, $tmpl, $currency);
             return ['name' => \App\Support\InvoicePdf::filename((string)$inv['invoice_no'], (string)($inv['party_name'] ?? '')), 'data' => $data];
