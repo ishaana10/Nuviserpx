@@ -72,10 +72,12 @@ $(function () {
         }, 'json').fail(function () { alert_toast('An error occurred.', 'error'); end_loader(); });
     };
     $('.invoice-delivered').on('click', function () {
-        if (window.confirm('Raise an invoice for everything delivered on this order and not yet invoiced?')) { go('invoice_delivered', { id: $(this).data('id') }); }
+        window.dn_invoice_delivered = function (id) { go('invoice_delivered', { id: id }); };
+        _conf('Raise an invoice for everything delivered on this order and not yet invoiced?', 'dn_invoice_delivered', [$(this).data('id')]);
     });
     $('.cancel-dn').on('click', function () {
-        if (window.confirm('Cancel delivery note ' + $(this).data('no') + '? The goods go back into stock and can be delivered again.')) { go('cancel_delivery_note', { id: $(this).data('id') }); }
+        window.dn_cancel = function (id) { go('cancel_delivery_note', { id: id }); };
+        _conf('Cancel delivery note ' + $(this).data('no') + '? The goods go back into stock and can be delivered again.', 'dn_cancel', [$(this).data('id')]);
     });
 });
 </script>

@@ -10,7 +10,7 @@ $contacts = $svc->contacts();
 $parties = [];
 $q = $conn->query("SELECT id, name FROM `party_list` WHERE tenant_id = '{$tenant_id}' AND delete_flag = 0 ORDER BY name ASC");
 while ($q && ($p = $q->fetch_assoc())) { $parties[] = $p; }
-$can_save = $_settings->can_access('crm_save');
+$can_save = $_settings->can_access('crm_create') || $_settings->can_access('crm_edit');
 $can_delete = $_settings->can_access('crm_delete');
 ?>
 <div class="card card-outline card-primary">

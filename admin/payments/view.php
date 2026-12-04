@@ -42,12 +42,6 @@ $allocations = $conn->query("
     ORDER BY i.invoice_date ASC
 ");
 
-$sys = [];
-$sys_qry = $conn->query("SELECT meta_field, meta_value FROM `system_info`");
-while ($row = $sys_qry->fetch_assoc()) {
-    $sys[$row['meta_field']] = $row['meta_value'];
-}
-
 $type_label = $payment['type'] === 'receipt' ? 'Payment Receipt' : 'Payment Voucher';
 ?>
 

@@ -282,12 +282,15 @@ class CrmService
 
         // Build the invoice payload for InvoiceService (single line = the deal).
         $amount = (float)$opp['amount'];
-        $payload = [
+        // The deal value is what the customer pays: the company's default sales tax rate (if any) is included in it.
+        $rate = (new TaxService($this->conn, $this->settings))->defaultRate('sale');
+        $taxAmount = $rate > 0 ? round($amount * $rate / (100 + $rate), 2) : 0.0;
+        $payload = ($rate > 0 ? ['tax_type' => 'inclusive'] : []) + [
             'party_id'        => (int)$opp['party_id'],
             'invoice_date'    => date('Y-m-d'),
             'due_date'        => date('Y-m-d', strtotime('+30 days')),
             'subtotal'        => $amount,
-            'tax_amount'      => 0.0,
+            'tax_amount'      => $taxAmount,
             'discount'        => 0.0,
             'total'           => $amount,
             'notes'           => 'Converted from CRM opportunity: ' . $opp['title'],
@@ -295,7 +298,7 @@ class CrmService
             'item_desc'       => [$opp['notes'] ?? ''],
             'item_qty'        => [1],
             'item_price'      => [$amount],
-            'item_tax_rate'   => [0],
+            'item_tax_rate'   => [$rate],
         ];
 
         $invoiceJson = Container::getInstance()->make(InvoiceService::class)->saveInvoice($payload);

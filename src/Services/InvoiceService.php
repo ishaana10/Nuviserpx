@@ -713,10 +713,7 @@ class InvoiceService
             }
         }
 
-        $sys_info = [
-            'name' => $this->settings->info('name'),
-            'email' => $this->settings->info('email')
-        ];
+        $sys_info = \App\Support\TenantDocFormat::emailInfo($this->settings->tenant_branding(), (string)$this->settings->base_currency(), (string)$this->settings->currency_tag());
 
         // PDF copy built in memory and attached; if it cannot be built the email still goes out without it.
         $send = Emailer::send_invoice_email($email_to, $invoice, $items, $sys_info, $this->pdf($id));

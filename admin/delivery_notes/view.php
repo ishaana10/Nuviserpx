@@ -11,6 +11,7 @@ if (!$d) {
 }
 $items = $svc->noteItems((int)$d['id']);
 $fmt = fn ($n) => rtrim(rtrim(number_format((float)$n, 4, '.', ''), '0'), '.') ?: '0';
+$brand = $_settings->tenant_branding();
 ?>
 <style>@media print { .no-print { display: none !important; } }</style>
 <div class="card card-outline card-primary">
@@ -19,6 +20,15 @@ $fmt = fn ($n) => rtrim(rtrim(number_format((float)$n, 4, '.', ''), '0'), '.') ?
     <div class="card-tools"><?php if (!empty($d['received_at']) && $d['status'] !== 'cancelled'): ?><a href="delivery_notes/note_pdf.php?id=<?= (int)$d['id'] ?>&amp;download=1" class="btn btn-sm btn-outline-primary"><i class="fa fa-file-pdf"></i> PDF</a> <button class="btn btn-sm btn-primary" id="email-dn"><i class="fa fa-envelope"></i> Email to customer</button> <?php endif; ?><button class="btn btn-sm btn-secondary" onclick="window.print()"><i class="fa fa-print"></i> Print</button> <a href="./?page=delivery_notes" class="btn btn-sm btn-default">Back</a></div>
   </div>
   <div class="card-body">
+    <div class="d-flex align-items-center border-bottom pb-3 mb-3">
+      <?php if (!empty($brand['logo'])): ?><img src="<?= validate_image($brand['logo']) ?>" alt="Logo" class="mr-3" style="max-height:60px;width:auto;object-fit:contain;"><?php endif; ?>
+      <div>
+        <h4 class="font-weight-bold mb-1"><?= $e($brand['name'] ?: (string)$_settings->info('name')) ?></h4>
+        <?php if ($brand['address'] !== ''): ?><div class="text-muted small"><?= nl2br($e($brand['address'])) ?></div><?php endif; ?>
+        <?php $contact = []; if ($brand['email'] !== '') { $contact[] = '<b>Email:</b> ' . $e($brand['email']); } if ($brand['phone'] !== '') { $contact[] = '<b>Phone:</b> ' . $e($brand['phone']); } if (!empty($brand['website'])) { $contact[] = $e($brand['website']); } if ($contact): ?><div class="text-muted small"><?= implode(' | ', $contact) ?></div><?php endif; ?>
+        <?php $ids = []; if ($brand['tin'] !== '') { $ids[] = '<b>TIN:</b> ' . $e($brand['tin']); } if ($brand['vat_no'] !== '') { $ids[] = '<b>VAT:</b> ' . $e($brand['vat_no']); } if ($ids): ?><div class="text-muted small"><?= implode(' | ', $ids) ?></div><?php endif; ?>
+      </div>
+    </div>
     <h3 class="font-weight-bold">DELIVERY NOTE</h3>
     <div class="row mb-3">
       <div class="col-6"><b>Deliver to</b><br><?= $e($d['party_name']) ?><br><small class="text-muted"><?= nl2br($e($d['party_address'])) ?></small></div>

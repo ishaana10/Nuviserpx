@@ -169,12 +169,7 @@ class CustomerStatementService
     {
         require_once(base_app . 'classes/Emailer.php');
         $b = $this->settings->tenant_branding();
-        $sys = [
-            'name' => $b['name'] !== '' ? $b['name'] : (string)$this->settings->info('name'),
-            'email' => $b['email'] !== '' ? $b['email'] : (string)$this->settings->info('email'),
-            'phone' => $b['phone'],
-            'currency' => (string)$this->settings->currency_tag(),
-        ];
+        $sys = \App\Support\TenantDocFormat::emailInfo($b, (string)$this->settings->base_currency(), (string)$this->settings->currency_tag());
         $note = mb_substr(trim($note), 0, self::MAX_NOTE);
         // The PDF is built in memory, attached, and dropped. If it cannot be built the email still goes out with the table in the body.
         $ok = (bool)\Emailer::send_customer_statement_email($to, $customer, $asOf, $sys, $note, $this->pdfFor($customer, $asOf, $note));

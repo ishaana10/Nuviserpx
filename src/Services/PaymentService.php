@@ -615,10 +615,7 @@ class PaymentService
             }
         }
 
-        $sys_info = [
-            'name' => $this->settings->info('name'),
-            'email' => $this->settings->info('email')
-        ];
+        $sys_info = \App\Support\TenantDocFormat::emailInfo($this->settings->tenant_branding(), (string)$this->settings->base_currency(), (string)$this->settings->currency_tag());
 
         $send = Emailer::send_payment_receipt_email($email_to, $payment, $allocations, $sys_info, $this->receiptPdf((int)$id));
         if ($send) {

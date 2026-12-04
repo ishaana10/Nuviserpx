@@ -115,6 +115,17 @@ final class StatementPdf
             }
         }
 
+        $how = trim((string)($brand['bank_details'] ?? ''));
+        if ($how !== '') {
+            $pdf->Ln(5);
+            $pdf->SetFont('Helvetica', 'B', 9.5);
+            $pdf->SetTextColor(51, 65, 85);
+            $pdf->Cell(0, 5, 'How to pay', 0, 1);
+            $pdf->SetFont('Helvetica', '', 9.5);
+            $pdf->SetTextColor(71, 85, 105);
+            $pdf->MultiCell(0, 4.8, self::t(mb_substr($how, 0, 1500)));
+        }
+
         if (trim($note) !== '') {
             $pdf->Ln(5);
             $pdf->SetFont('Helvetica', '', 10);

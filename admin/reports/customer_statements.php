@@ -68,6 +68,8 @@ nvr_header([
             <b><?= htmlspecialchars($company) ?></b>
             <?php if ($brand['address'] !== ''): ?><div class="muted" style="font-size:.85rem"><?= nl2br(htmlspecialchars($brand['address'])) ?></div><?php endif; ?>
             <?php if ($brand['email'] !== '' || $brand['phone'] !== ''): ?><div class="muted" style="font-size:.85rem"><?= htmlspecialchars(trim($brand['email'] . ' ' . $brand['phone'])) ?></div><?php endif; ?>
+            <?php if (!empty($brand['website'])): ?><div class="muted" style="font-size:.85rem"><?= htmlspecialchars(preg_replace('#^https?://#i', '', (string)$brand['website'])) ?></div><?php endif; ?>
+            <?php $ids = []; if (($brand['tin'] ?? '') !== '') { $ids[] = 'TIN ' . $brand['tin']; } if (($brand['vat_no'] ?? '') !== '') { $ids[] = 'VAT reg. ' . $brand['vat_no']; } if ($ids): ?><div class="muted" style="font-size:.85rem"><?= htmlspecialchars(implode('   ', $ids)) ?></div><?php endif; ?>
         </div>
         <div style="text-align:right">
             <div class="muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">Statement for</div>
@@ -93,6 +95,9 @@ nvr_header([
         </tbody>
         <tfoot><tr class="grand"><td colspan="4">Total outstanding <?= htmlspecialchars($cur) ?></td><td class="num"><?= nvr_money($c['total'], false) ?></td><td></td></tr></tfoot>
     </table>
+    <?php if (trim((string)($brand['bank_details'] ?? '')) !== ''): ?>
+    <div class="mt-3"><b>How to pay</b><div class="muted" style="font-size:.9rem"><?= nl2br(htmlspecialchars(trim((string)$brand['bank_details']))) ?></div></div>
+    <?php endif; ?>
     </div>
 <?php elseif ($party_id > 0): ?>
     <div class="d-print-none mb-3"><a class="btn btn-default" href="./?page=reports/customer_statements&as_of=<?= urlencode($as_of) ?>"><i class="fas fa-arrow-left"></i> All customers</a></div>

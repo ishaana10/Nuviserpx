@@ -740,10 +740,7 @@ class PayrollService
             return json_encode(['status' => 'failed', 'msg' => 'Please enter the employee email address.']);
         }
 
-        $sys_info = [
-            'name' => $this->settings->info('name'),
-            'email' => $this->settings->info('email')
-        ];
+        $sys_info = \App\Support\TenantDocFormat::emailInfo($this->settings->tenant_branding(), (string)$this->settings->base_currency(), (string)$this->settings->currency_tag());
 
         $send = Emailer::send_payslip_email($email_to, $payroll, $sys_info);
         if ($send) {
