@@ -12,6 +12,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 - Leave: the Employee Portal says plainly when no approver is set (the request waits until one is assigned), and the admin Leaves page warns managers about pending requests from staff with no approver (only a super administrator can decide those).
 - Customer portal: each payment has a PDF receipt to view or download (own, posted receipts only), and staff get the same PDF from Payment Receipts > Download PDF. Receipts and the customer's invoice PDF now follow the company's own format: letterhead with TIN, VAT number and website, "How to pay" bank details, label colour and footer notes (the portal invoice PDF used to leave several of these out). The portal payment list no longer shows supplier payments.
 - Emailed payment receipts now carry the PDF receipt as an attachment, built in memory and never saved on the server.
+- Invoices: removed the per-line Account dropdown (it defaulted to Accounts Payable and was ignored; sales always post to the company's default revenue account). Receipts: the Bank / Cash Account list now offers only bank and cash accounts, and the server refuses any other account.
 - Number boxes no longer change when the page is scrolled over them.
 - New employees get the next staff number (EMP-0001, ...) suggested.
 - New invoices no longer start with a made-up bank account in the notes.

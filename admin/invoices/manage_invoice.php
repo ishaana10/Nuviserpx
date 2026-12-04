@@ -255,12 +255,11 @@ while($ac = $accounts_qry->fetch_assoc()){
                 <table class="table table-bordered items-table" id="items-table">
                     <thead>
                         <tr>
-                            <th width="20%">Item / Product</th>
-                            <th width="22%">Description</th>
+                            <th width="26%">Item / Product</th>
+                            <th width="30%">Description</th>
                             <th width="8%" class="text-center">Qty</th>
                             <th width="11%" class="text-right">Price</th>
                             <th width="8%" class="text-center">Disc (%)</th>
-                            <th width="14%">Account</th>
                             <th width="8%" class="text-center">Tax Rate</th>
                             <th width="10%" class="text-right">Amount<?php echo $_settings->currency_tag() ?></th>
                             <th width="4%" class="text-center"><i class="fas fa-cog"></i></th>
@@ -289,13 +288,6 @@ while($ac = $accounts_qry->fetch_assoc()){
                             <td><input type="number" step="any" name="item_qty[]" class="form-control form-control-modern text-center calc-item qty" value="<?php echo $item['qty'] ?>" required></td>
                             <td><input type="number" step="any" name="item_price[]" class="form-control form-control-modern text-right calc-item price" value="<?php echo $item['unit_price'] ?>" required></td>
                             <td><input type="number" step="any" name="item_discount_pct[]" class="form-control form-control-modern text-center calc-item disc_pct" value="<?php echo number_format((float)($item['discount_pct'] ?? 0), 2, '.', '') ?>"></td>
-                            <td>
-                                <select name="item_account_id[]" class="form-control form-control-modern">
-                                    <?php foreach($accounts as $ac): ?>
-                                        <option value="<?php echo $ac['id'] ?>"><?php echo htmlspecialchars($ac['name']) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </td>
                             <td><input type="number" step="any" name="item_tax_rate[]" class="form-control form-control-modern text-center calc-item tax_rate" value="<?php echo $item['tax_rate'] ?>"></td>
                             <td><input type="number" step="any" name="item_amount[]" class="form-control form-control-modern text-right amount bg-light font-weight-bold" value="<?php echo $item['amount'] ?>" readonly></td>
                             <td class="text-center align-middle"><button type="button" class="btn btn-xs btn-outline-danger remove_row"><i class="fas fa-trash"></i></button></td>
@@ -321,13 +313,6 @@ while($ac = $accounts_qry->fetch_assoc()){
                             <td><input type="number" step="any" name="item_qty[]" class="form-control form-control-modern text-center calc-item qty" value="1" required></td>
                             <td><input type="number" step="any" name="item_price[]" class="form-control form-control-modern text-right calc-item price" value="0.00" required></td>
                             <td><input type="number" step="any" name="item_discount_pct[]" class="form-control form-control-modern text-center calc-item disc_pct" value="0.00"></td>
-                            <td>
-                                <select name="item_account_id[]" class="form-control form-control-modern">
-                                    <?php foreach($accounts as $ac): ?>
-                                        <option value="<?php echo $ac['id'] ?>"><?php echo htmlspecialchars($ac['name']) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </td>
                             <td><input type="number" step="any" name="item_tax_rate[]" class="form-control form-control-modern text-center calc-item tax_rate" value="<?= $default_tax_rate ?>"></td>
                             <td><input type="number" step="any" name="item_amount[]" class="form-control form-control-modern text-right amount bg-light font-weight-bold" value="0.00" readonly></td>
                             <td class="text-center align-middle"><button type="button" class="btn btn-xs btn-outline-danger remove_row"><i class="fas fa-trash"></i></button></td>
@@ -785,13 +770,6 @@ while($ac = $accounts_qry->fetch_assoc()){
                 <td><input type="number" step="any" name="item_qty[]" class="form-control form-control-modern text-center calc-item qty" value="1" required></td>
                 <td><input type="number" step="any" name="item_price[]" class="form-control form-control-modern text-right calc-item price" value="0.00" required></td>
                 <td><input type="number" step="any" name="item_discount_pct[]" class="form-control form-control-modern text-center calc-item disc_pct" value="0.00"></td>
-                <td>
-                    <select name="item_account_id[]" class="form-control form-control-modern">
-                        <?php foreach($accounts as $ac): ?>
-                            <option value="<?php echo $ac['id'] ?>"><?php echo htmlspecialchars($ac['name']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </td>
                 <td><input type="number" step="any" name="item_tax_rate[]" class="form-control form-control-modern text-center calc-item tax_rate" value="<?= $default_tax_rate ?>"></td>
                 <td><input type="number" step="any" name="item_amount[]" class="form-control form-control-modern text-right amount bg-light font-weight-bold" value="0.00" readonly></td>
                 <td class="text-center align-middle"><button type="button" class="btn btn-xs btn-outline-danger remove_row"><i class="fas fa-trash"></i></button></td>
