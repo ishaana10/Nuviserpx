@@ -94,7 +94,7 @@ class PaymentService
             return json_encode(['status' => 'failed', 'msg' => AccountDefaultsService::missing('receivable')]);
         }
         if ($bank_account_id) {
-            $bk = $this->conn->query("SELECT 1 FROM `account_list` WHERE id = '" . (int)$bank_account_id . "' AND tenant_id = '{$tenant_id}' AND delete_flag = 0 LIMIT 1");
+            $bk = $this->conn->query("SELECT 1 FROM `account_list` WHERE id = '" . (int)$bank_account_id . "' AND tenant_id = '{$tenant_id}' AND delete_flag = 0 AND type = 'Bank' LIMIT 1");
             if (!$bk || $bk->num_rows === 0) {
                 return json_encode(['status' => 'failed', 'msg' => 'Choose a bank or cash account from this company.']);
             }
@@ -418,7 +418,7 @@ class PaymentService
                 throw new \RuntimeException(AccountDefaultsService::missing('receivable'));
             }
             if ($bank_account_id) {
-                $bk = $this->conn->query("SELECT 1 FROM `account_list` WHERE id = '" . (int)$bank_account_id . "' AND tenant_id = '{$tenant_id}' AND delete_flag = 0 LIMIT 1");
+                $bk = $this->conn->query("SELECT 1 FROM `account_list` WHERE id = '" . (int)$bank_account_id . "' AND tenant_id = '{$tenant_id}' AND delete_flag = 0 AND type = 'Bank' LIMIT 1");
                 if (!$bk || $bk->num_rows === 0) {
                     throw new \RuntimeException('Choose a bank or cash account from this company.');
                 }

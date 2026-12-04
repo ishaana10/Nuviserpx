@@ -98,7 +98,7 @@ $preset_invoice_id = isset($_GET['invoice_id']) ? (int)$_GET['invoice_id'] : 0;
 					<select name="bank_account_id" id="bank_account_id" class="form-control form-control-sm rounded-0">
 						<option value="">Default Cash Account</option>
 						<?php
-						$accounts = $conn->query("SELECT * FROM `account_list` WHERE tenant_id = '{$tenant_id}' AND delete_flag = 0 ORDER BY name ASC");
+						$accounts = $conn->query("SELECT * FROM `account_list` WHERE tenant_id = '{$tenant_id}' AND delete_flag = 0 AND (type = 'Bank' OR id = '" . (int)($bank_account_id ?? 0) . "') ORDER BY name ASC");
 						while($acc = $accounts->fetch_assoc()):
 						?>
 						<option value="<?php echo $acc['id'] ?>" <?php echo isset($bank_account_id) && $bank_account_id == $acc['id'] ? 'selected' : '' ?>>
