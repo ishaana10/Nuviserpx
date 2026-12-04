@@ -157,7 +157,7 @@ try {
 			setTimeout(function(){ $m.find('#inviteLinkInput').trigger('focus').select(); }, 400);
 		}
 		function portal_call(f, id, ask){
-			if(ask && !confirm(ask)) return;
+			var run = function(){
 			start_loader();
 			$.ajax({
 				url:_base_url_+"classes/Master.php?f="+f, method:"POST", data:{employee_id:id}, dataType:"json",
@@ -169,6 +169,8 @@ try {
 					else { alert(resp.msg || "An error occurred."); }
 				}
 			})
+			};
+			if(ask){ nvConfirm(ask, run); } else { run(); }
 		}
 		$('.invite_portal').click(function(){ portal_call('invite_employee_portal', $(this).attr('data-id'), null) })
 		$('.revoke_portal').click(function(){ portal_call('revoke_employee_portal', $(this).attr('data-id'), 'Remove this employee\'s self-service access?') })

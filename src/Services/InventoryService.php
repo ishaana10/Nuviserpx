@@ -279,6 +279,11 @@ class InventoryService
         $this->settings->log_audit('Stock Adjustment', 'Inventory', "Product #{$product_id}: " . ($absolute ? "counted {$qty}" : "{$type} {$qty}") . " (change {$delta}) at warehouse #{$warehouse_id}, was {$atLocation}, ref '" . trim((string)($post['reference'] ?? '')) . "'" . ($journalId > 0 ? ", journal #{$journalId}" : '') . '.');
         $resp['status'] = 'success';
         $resp['msg'] = " Stock adjustment saved successfully.";
+        // With inventory accounting off, stock is valued at the product's own cost price; say so when the cost typed here differs.
+        $productCost = (float)($prod_qry->fetch_assoc()['cost_price'] ?? 0);
+        if ($delta > 0 && $unit_cost > 0 && !$accounting->isEnabled() && abs($unit_cost - $productCost) > 0.004) {
+            $resp['msg'] .= ' The cost you entered is kept on the movement; the product cost price stays ' . number_format($productCost, 2) . ' (edit the product to change it).';
+        }
         $this->settings->set_flashdata('success', $resp['msg']);
         return json_encode($resp);
     }

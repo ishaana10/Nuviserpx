@@ -99,10 +99,10 @@ $tag = $_settings->currency_tag();
     $('#paysal-form').on('submit', function(e){
         e.preventDefault();
         if (!$('.chk:checked').length) { alert_toast('Choose at least one run.', 'warning'); return; }
-        if (confirm('Pay the selected salaries from the chosen bank account?')) call('pay_payroll_salaries', $(this).serialize());
+        nvConfirm('Pay the selected salaries from the chosen bank account?', function () { call('pay_payroll_salaries', $(this).serialize()); }.bind(this));
     });
     $('.rev-btn').on('click', function(){
-        if (confirm('Reverse this salary payment? The salaries will be owed again.')) call('reverse_payroll_payment', {id: $(this).data('id')});
+        nvConfirm('Reverse this salary payment? The salaries will be owed again.', function () { call('reverse_payroll_payment', {id: $(this).data('id')}); }.bind(this));
     });
 })();
 </script>

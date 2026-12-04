@@ -178,14 +178,15 @@ function retro_pay_modal(){
 $(document).ready(function(){
     $('#payruns-table').dataTable();
     $('.cancel-adj').on('click', function(){
-        if (!confirm('Cancel this adjustment? It will not be paid.')) return;
+        nvConfirm('Cancel this adjustment? It will not be paid.', function () {
         var id = $(this).data('id');
         start_loader();
         $.post(_base_url_ + 'classes/Master.php?f=cancel_retro_pay', {id: id}, function(r){
             end_loader();
             if (r && r.status === 'success') { location.reload(); } else { alert_toast((r && r.msg) || 'Failed', 'error'); }
         }, 'json').fail(function(){ end_loader(); alert_toast('An error occurred.', 'error'); });
-    });
+    }.bind(this));
+});
 
     $('#retro-pay-form').submit(function(e){
         e.preventDefault();

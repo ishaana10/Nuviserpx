@@ -100,7 +100,7 @@ $(document).ready(function(){
 
     $('.force_logout').click(function(){
         var uid = $(this).data('id');
-        if(confirm("Force logout and invalidate session for this user?")){
+        nvConfirm("Force logout and invalidate session for this user?", function () {
             start_loader();
             $.ajax({
                 url: _base_url_ + "classes/Master.php?f=terminate_session",
@@ -122,7 +122,7 @@ $(document).ready(function(){
                     }
                 }
             });
-        }
+        }.bind(this));
     });
 });
 </script>

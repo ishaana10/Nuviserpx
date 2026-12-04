@@ -180,7 +180,7 @@ $(function(){
 	}
 	$('#hol-form').submit(function(e){ e.preventDefault(); post('save_public_holiday', $(this).serialize()); });
 	$('#ent-form').submit(function(e){ e.preventDefault(); post('save_leave_entitlement', $(this).serialize()); });
-	$('.del-hol').click(function(){ if(confirm('Remove this holiday?')){ post('delete_public_holiday', {id: $(this).data('id')}); } });
+	$('.del-hol').click(function(){ nvConfirm('Remove this holiday?', function () { post('delete_public_holiday', {id: $(this).data('id')}); }.bind(this)); });
 	$('#adj-form').submit(function(e){
 		e.preventDefault();
 		start_loader();

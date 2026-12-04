@@ -127,7 +127,7 @@ $(document).ready(function(){
 
     $('.delete_extrafield').click(function(){
         var id = $(this).data('id');
-        if(confirm("Delete this custom extrafield attribute?")){
+        nvConfirm("Delete this custom extrafield attribute?", function () {
             start_loader();
             $.ajax({
                 url: _base_url_ + "classes/Master.php?f=delete_extrafield",
@@ -148,7 +148,7 @@ $(document).ready(function(){
                     }
                 }
             });
-        }
+        }.bind(this));
     });
 
     $('#extrafield-form').submit(function(e){

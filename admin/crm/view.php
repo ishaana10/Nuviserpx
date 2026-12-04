@@ -143,12 +143,13 @@ $(document).ready(function(){
     });
 
     $('#btn_convert').click(function(){
-        if(!confirm('Create an invoice from this deal?')) return;
+        nvConfirm('Create an invoice from this deal?', function () {
         start_loader();
         $.ajax({ url:_base_url_+"classes/Master.php?f=convert_opportunity", method:"POST", data:{ id:OPP_ID }, dataType:"json",
             error:err=>{ console.log(err); alert_toast("Conversion failed.",'error'); end_loader(); },
             success:function(resp){ if(resp.status=='success'){ location.reload(); } else { alert_toast(resp.msg||"Conversion failed.",'error'); end_loader(); } } });
-    });
+    }.bind(this));
+});
 
     $('#btn_add_activity').click(function(){ $('#activity_form').slideToggle(120); });
     $('#cancel_activity').click(function(){ $('#activity_form').slideUp(120); });
@@ -168,11 +169,12 @@ $(document).ready(function(){
     });
 
     $('.del_act').click(function(){
-        if(!confirm('Delete this activity?')) return;
+        nvConfirm('Delete this activity?', function () {
         var aid = $(this).data('id'); start_loader();
         $.ajax({ url:_base_url_+"classes/Master.php?f=delete_crm_activity", method:"POST", data:{ id:aid }, dataType:"json",
             error:err=>{ console.log(err); end_loader(); },
             success:function(resp){ location.reload(); } });
-    });
+    }.bind(this));
+});
 });
 </script>

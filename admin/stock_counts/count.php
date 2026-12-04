@@ -76,7 +76,7 @@ $(function(){
             success:function(r){ alert_toast(r.msg, r.status==='success'?'success':'error'); end_loader(); if (f !== 'save_stock_counts' || r.status==='success') setTimeout(function(){ location.reload(); }, f==='save_stock_counts'?600:1500); }});
     }
     $('#btn-save').click(function(){ send('save_stock_counts'); });
-    $('#btn-post').click(function(){ if (confirm('Post the differences? Stock will be adjusted and the ledger updated.')) send('post_stock_count'); });
-    $('#btn-cancel').click(function(){ if (confirm('Cancel this count?')) send('cancel_stock_count'); });
+    $('#btn-post').click(function(){ nvConfirm('Post the differences? Stock will be adjusted and the ledger updated.', function () { send('post_stock_count'); }.bind(this)); });
+    $('#btn-cancel').click(function(){ nvConfirm('Cancel this count?', function () { send('cancel_stock_count'); }.bind(this)); });
 });
 </script>

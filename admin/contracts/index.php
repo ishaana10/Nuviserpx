@@ -122,14 +122,15 @@ $(document).ready(function(){
     }
     $('#contracts-table').dataTable();
     $(document).on('click', '.bill_contract', function(){
-        if (!confirm('Raise the invoice(s) that are due on this contract now?')) return;
+        nvConfirm('Raise the invoice(s) that are due on this contract now?', function () {
         start_loader();
         $.post(_base_url_ + "classes/Master.php?f=generate_contract_invoices", {id: $(this).data('id')}, function(resp){
             alert_toast(resp.msg, resp.status == 'success' ? 'success' : 'error');
             end_loader();
             if (resp.status == 'success') setTimeout(function(){ location.reload(); }, 900);
         }, 'json').fail(function(){ alert_toast('An error occurred.', 'error'); end_loader(); });
-    });
+    }.bind(this));
+});
 
 });
 </script>

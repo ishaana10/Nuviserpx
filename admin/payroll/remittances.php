@@ -123,7 +123,7 @@ $tag = $_settings->currency_tag();
     $('#pay-cancel').on('click', function(){ $('#pay-box').hide(); });
     $('#pay-form').on('submit', function(e){ e.preventDefault(); call('remit_payroll_liability', $(this).serialize()); });
     $('.rev-btn').on('click', function(){
-        if (confirm('Reverse this payment? The amount will be owed again.')) call('reverse_payroll_remittance', {id: $(this).data('id')});
+        nvConfirm('Reverse this payment? The amount will be owed again.', function () { call('reverse_payroll_remittance', {id: $(this).data('id')}); }.bind(this));
     });
 })();
 </script>

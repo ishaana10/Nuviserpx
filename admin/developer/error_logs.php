@@ -105,14 +105,15 @@ function nv_log_table($entries, $kind){
 $(document).ready(function(){
     $('.nv-clear-log').click(function(){
         var type = $(this).data('type');
-        if(!confirm('Clear the ' + type.toUpperCase() + ' error log? The entries cannot be brought back.')) return;
+        nvConfirm('Clear the ' + type.toUpperCase() + ' error log? The entries cannot be brought back.', function () {
         start_loader();
         $.post(_base_url_ + 'classes/Master.php?f=clear_error_log', { type: type }, function(resp){
             end_loader();
             if(resp && resp.status === 'success'){ location.reload(); }
             else { alert_toast('Could not clear the log.', 'error'); }
         }, 'json').fail(function(){ end_loader(); alert_toast('Could not clear the log.', 'error'); });
-    });
+    }.bind(this));
+});
     $(document).on('click', '.nv-copy-err', function(){
         var txt = $(this).attr('data-err'), btn = $(this);
         function done(){ btn.find('i').attr('class', 'fas fa-check text-success'); setTimeout(function(){ btn.find('i').attr('class', 'far fa-copy'); }, 1200); }

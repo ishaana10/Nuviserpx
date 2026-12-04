@@ -83,6 +83,6 @@ foreach (['manage_po.php', 'manage_bill.php'] as $f) {
 }
 check('supplier payments uses the vendor combo', strpos(file_get_contents("$root/bill_payments.php"), 'NvQuick.vendor') !== false);
 $q = file_get_contents("$root/_quick_add.php");
-check('the add options only appear for users who may add', strpos($q, "can_access('parties_save')") !== false && strpos($q, "can_access('products_save')") !== false);
+check('the add options only appear for users who may add', strpos($q, "can_access('parties_create')") !== false && strpos($q, "can_access('products_create')") !== false);
 check('the item list in the combo is this company only', strpos($q, 'tenant_id = {$qa_tenant}') !== false);
 nv_done();

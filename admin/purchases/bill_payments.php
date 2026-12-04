@@ -98,11 +98,12 @@ $(function () {
     });
     $('.void-bp').on('click', function () {
         var id = $(this).data('id');
-        if (!window.confirm('Void this payment? Its bills will owe the amount again.')) { return; }
+        nvConfirm('Void this payment? Its bills will owe the amount again.', function () {
         start_loader();
         $.post(_base_url_ + 'classes/Master.php?f=void_bill_payment', { id: id }, null, 'json').done(function (r) {
             if (r && r.status === 'success') { location.reload(); } else { alert_toast((r && r.msg) || 'An error occurred.', 'error'); end_loader(); }
         }).fail(function () { alert_toast('An error occurred.', 'error'); end_loader(); });
-    });
+    }.bind(this));
+});
 });
 </script>

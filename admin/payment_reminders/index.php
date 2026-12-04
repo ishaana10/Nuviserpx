@@ -100,8 +100,9 @@ $(function(){
     }
     $('#reminder-frm').on('submit', function(e){ e.preventDefault(); call('save_reminder_settings', $(this).serialize(), false); });
     $('#run-now').on('click', function(){
-        if (!confirm('Send any reminders and raise any late fees that are due now? Save your settings first.')) return;
+        nvConfirm('Send any reminders and raise any late fees that are due now? Save your settings first.', function () {
         call('run_payment_reminders', {}, true);
-    });
+    }.bind(this));
+});
 });
 </script>

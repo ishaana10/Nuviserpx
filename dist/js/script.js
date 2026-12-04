@@ -95,6 +95,16 @@ window._conf = function($msg='',$func='',$params = []){
    $('#confirm_modal').modal('show');
 };
 
+// App-styled replacement for window.confirm(): nvConfirm('Delete this?', function () { ... }).
+// The message is plain text (escaped); the callback runs only when the person presses Continue.
+window.nvConfirm = function (msg, onYes) {
+    window.__nvConfirmYes = function () {
+        $('#confirm_modal').modal('hide');
+        if (typeof onYes === 'function') { onYes(); }
+    };
+    _conf($('<div>').text(String(msg)).html().replace(/\n/g, '<br>'), '__nvConfirmYes', []);
+};
+
 $(document).ready(function() {
     // Login
     $('#login-frm').submit(function(e) {

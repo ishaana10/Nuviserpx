@@ -359,9 +359,9 @@ $(document).ready(function(){
     }
 
     $('#btn_bulk_delete').click(function(){
-        if (confirm("Are you sure you want to delete the selected accounts permanently?")) {
+        nvConfirm("Are you sure you want to delete the selected accounts permanently?", function () {
             submitBulk('delete_accounts_bulk');
-        }
+        }.bind(this));
     });
 
     $('#btn_bulk_archive').click(function(){
