@@ -82,6 +82,13 @@ if(isset($_GET['id']) && is_numeric($_GET['id']) && $_GET['id'] > 0){
 </div>
 <script>
 	$(document).ready(function(){
+		// A new party's automatic code follows its type: CUST-… for customers, VEN-… for vendors.
+		$('#type').on('change', function(){
+			if ($('#party-form [name=id]').val() !== '') { return; }   // never rename an existing party's code
+			var c = $('#party_code'), v = c.val();
+			if ($(this).val() === 'vendor' && /^CUST-/.test(v)) { c.val(v.replace(/^CUST-/, 'VEN-')); }
+			else if ($(this).val() === 'customer' && /^VEN-/.test(v)) { c.val(v.replace(/^VEN-/, 'CUST-')); }
+		});
 		$('#party-form').submit(function(e){
 			e.preventDefault();
             var _this = $(this)

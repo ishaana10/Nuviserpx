@@ -122,31 +122,32 @@
 		$('.edit_data').click(function(){
 			uni_modal("<i class='fa fa-edit'></i> Edit Party Details","parties/manage_party.php?id="+$(this).attr('data-id'), 'large')
 		})
+		window.send_portal_invite = function(party_id){
+			start_loader();
+			$.ajax({
+				url: _base_url_ + "classes/Master.php?f=send_customer_invitation",
+				method: "POST",
+				data: { party_id: party_id },
+				dataType: "json",
+				error: err => {
+					console.log(err);
+					alert_toast("An error occurred.", 'error');
+					end_loader();
+				},
+				success: function(resp){
+					end_loader();
+					if(resp.status == 'success'){
+						alert_toast(resp.msg, 'success');
+					} else {
+						alert_toast(resp.msg || "Failed to send invitation.", 'error');
+					}
+				}
+			});
+		};
 		$('.invite_portal').click(function(){
 			var party_id = $(this).attr('data-id');
-			var party_name = $(this).attr('data-name');
-			if(confirm("Send Customer Portal access invitation email to " + party_name + "?")){
-				start_loader();
-				$.ajax({
-					url: _base_url_ + "classes/Master.php?f=send_customer_invitation",
-					method: "POST",
-					data: { party_id: party_id },
-					dataType: "json",
-					error: err => {
-						console.log(err);
-						alert_toast("An error occurred.", 'error');
-						end_loader();
-					},
-					success: function(resp){
-						end_loader();
-						if(resp.status == 'success'){
-							alert_toast(resp.msg, 'success');
-						} else {
-							alert_toast(resp.msg || "Failed to send invitation.", 'error');
-						}
-					}
-				});
-			}
+			var party_name = $('<div>').text($(this).attr('data-name')).html();
+			_conf("Send Customer Portal access invitation email to " + party_name + "?", "send_portal_invite", [party_id]);
 		});
 		$('.view_portal_logs').click(function(){
 			var party_id = $(this).attr('data-id');

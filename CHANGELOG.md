@@ -6,6 +6,8 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 ## [Unreleased] - 2026-12-03
 
 ### Demo walkthrough fixes
+- Customers/Suppliers: the portal invitation button asks with the app's own dialog instead of a browser confirm box.
+- Quotes and Customers/Suppliers: Confirm Sale uses the app's own dialog, an open proforma shows OPEN instead of PROFORMA twice, and a new party's automatic code switches to VEN- when its type is Vendor.
 - Quotes and proforma invoices: the on-screen and printed header shows the company's own letterhead (name, logo, address, contact, TIN/VAT) instead of the platform's name and contact details.
 - Supplier payments and credit-note refunds: the "Paid from" list shows only bank and cash accounts (not every ledger account), and the server refuses any other account.
 - Receipts: typing the amount received now fills the customer's open invoices oldest first; a receipt saved with part or all of it unapplied says so instead of claiming it was allocated.

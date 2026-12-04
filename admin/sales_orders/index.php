@@ -69,7 +69,7 @@
 							<td class="text-right font-weight-bold">$<?php echo number_format($row['total'], 2) ?></td>
 							<td class="text-center">
                                 <span class="badge badge-<?php echo $badge_class ?> px-2 py-1">
-                                    <?php echo strtoupper(str_replace('_', ' ', $row['status'])) ?>
+                                    <?php echo strtoupper($row['status'] === 'proforma' ? 'OPEN' : str_replace('_', ' ', $row['status'])) ?>
                                 </span>
                                 <?php if($isQuote && $isOpen && !empty($row['valid_until'])): ?>
                                     <br><small class="<?php echo $expired ? 'text-danger font-weight-bold' : 'text-muted' ?>"><?php echo $expired ? 'Expired ' : 'Valid until ' ?><?php echo date('d M Y', strtotime($row['valid_until'])) ?></small>

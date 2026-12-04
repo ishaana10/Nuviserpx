@@ -68,7 +68,7 @@ $title_label = $order['type'] === 'proforma' ? 'PROFORMA INVOICE' : 'SALES ORDER
         </h3>
         <div class="card-tools">
             <?php if(($order['status'] == 'proforma' || $order['status'] == 'draft') && !$expired): ?>
-            <button onclick="confirm_order(<?= $order['id'] ?>)" class="btn btn-sm btn-success">
+            <button onclick="_conf('Confirm this sale? Stock quantity will be automatically deducted and a Sales Invoice raised.','confirm_order',[<?= (int)$order['id'] ?>])" class="btn btn-sm btn-success">
                 <i class="fa fa-check-circle"></i> Confirm Sale & Auto Stock Adjust
             </button>
             <?php endif; ?>
@@ -252,7 +252,7 @@ $title_label = $order['type'] === 'proforma' ? 'PROFORMA INVOICE' : 'SALES ORDER
 
 <script>
 	function confirm_order($id){
-		if(confirm("Confirm this sale? Stock quantity will be automatically deducted and a Sales Invoice raised.")){
+		{
 			start_loader();
 			$.ajax({
 				url:_base_url_+"classes/Master.php?f=confirm_sales_order",
