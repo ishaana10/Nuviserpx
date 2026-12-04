@@ -111,6 +111,29 @@ while($ac = $accounts_qry->fetch_assoc()){
     vertical-align: middle;
 }
 
+/* Phones: each invoice line is a stacked card, so nothing scrolls sideways. */
+@media (max-width: 767px) {
+    #items-table thead { display: none; }
+    #items-table, #items-table tbody { display: block; width: 100%; }
+    #items-table tbody tr.item-row {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px;
+        border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; margin-bottom: 12px; background: #fff;
+    }
+    #items-table tbody tr.item-row td { display: block; border: 0; padding: 0; width: auto !important; }
+    #items-table tbody tr.item-row td:nth-child(1), #items-table tbody tr.item-row td:nth-child(2) { grid-column: 1 / -1; }
+    #items-table tbody tr.item-row td:nth-child(8) { grid-column: 1 / -1; text-align: right; }
+    #items-table tbody tr.item-row td:not(:last-child)::before {
+        display: block; font-size: 0.7rem; font-weight: 700; color: #64748b; margin-bottom: 2px;
+    }
+    #items-table tbody tr.item-row td:nth-child(1)::before { content: 'Item'; }
+    #items-table tbody tr.item-row td:nth-child(2)::before { content: 'Description'; }
+    #items-table tbody tr.item-row td:nth-child(3)::before { content: 'Qty'; }
+    #items-table tbody tr.item-row td:nth-child(4)::before { content: 'Price'; }
+    #items-table tbody tr.item-row td:nth-child(5)::before { content: 'Disc (%)'; }
+    #items-table tbody tr.item-row td:nth-child(6)::before { content: 'Tax rate'; }
+    #items-table tbody tr.item-row td:nth-child(7)::before { content: 'Amount'; }
+}
+
 .payment-badge-box {
     background: #eff6ff;
     border: 1px solid #bfdbfe;
@@ -228,13 +251,6 @@ while($ac = $accounts_qry->fetch_assoc()){
                         <option value="inclusive">Tax inclusive (VAT included)</option>
                         <option value="none">No tax (0% Exempt)</option>
                     </select>
-                </div>
-
-                <div class="col-md-6 text-md-right mt-3 mt-md-0">
-                    <div class="payment-badge-box">
-                        <i class="fas fa-credit-card"></i>
-                        <span>Online Payments Active: Visa, Mastercard, Direct Bank Transfer & M-PAiSA</span>
-                    </div>
                 </div>
             </div>
 

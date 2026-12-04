@@ -14,6 +14,28 @@ class PartyService
         private readonly SystemSettings $settings
     ) {}
 
+    /** Another live party of the same type and (case/space-insensitive) name in this company, or null. */
+    public static function duplicateOf(\mysqli $conn, int $tenantId, string $name, string $type, int $exceptId = 0): ?array
+    {
+        $norm = strtolower(trim((string)preg_replace('/\s+/', ' ', $name)));
+        if ($norm === '') {
+            return null;
+        }
+        $first = explode(' ', $norm)[0];
+        $like = addcslashes($first, '%_\\') . '%';
+        $stmt = $conn->prepare("SELECT id, party_code, name FROM party_list WHERE tenant_id = ? AND type = ? AND delete_flag = 0 AND id <> ?
+            AND LOWER(TRIM(name)) LIKE ?");
+        $stmt->bind_param('isis', $tenantId, $type, $exceptId, $like);
+        $stmt->execute();
+        $rows = $stmt->get_result();
+        while ($r = $rows->fetch_assoc()) {
+            if (strtolower(trim((string)preg_replace('/\s+/', ' ', (string)$r['name']))) === $norm) {
+                return ['id' => (int)$r['id'], 'party_code' => (string)$r['party_code']];
+            }
+        }
+        return null;
+    }
+
     public function saveParty(array $post): string
     {
         $id = $post['id'] ?? null;
@@ -59,6 +81,11 @@ class PartyService
         $check = $this->conn->query("SELECT * FROM `party_list` WHERE `party_code` = '{$party_code}' AND tenant_id = '{$tenant_id}' AND delete_flag = 0 " . (!empty($id) ? " AND id != '{$id}'" : ""))->num_rows;
         if ($check > 0) {
             return json_encode(['status' => 'failed', 'msg' => 'Party Code already exists.']);
+        }
+
+        if ($dup = self::duplicateOf($this->conn, (int)$tenant_id, stripslashes($name), stripslashes($type), (int)$id)) {
+            $label = $type === 'vendor' ? 'vendor' : 'customer';
+            return json_encode(['status' => 'failed', 'msg' => "A {$label} named \"" . stripslashes($name) . "\" already exists ({$dup['party_code']}). Open that one, or add a detail such as the town to tell them apart."]);
         }
 
         $before = !empty($id) ? ($this->conn->query("SELECT * FROM `party_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'")->fetch_assoc() ?: []) : [];
