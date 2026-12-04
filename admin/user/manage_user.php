@@ -161,14 +161,25 @@ if(isset($meta['employee_id']) && (int)$meta['employee_id'] > 0){
 						<select name="employee_id" id="employee_id" class="form-control form-control-sm rounded-0 select2">
 							<option value="">None (Standalone User Account)</option>
 							<?php
+							$__links = \App\Support\EmployeeLink::staffLogins($conn, (int)$user_tenant_id);
+							$__me = (int)($meta['id'] ?? 0);
 							$employees_qry = $conn->query("SELECT * FROM `employee_list` WHERE tenant_id = '{$user_tenant_id}' AND delete_flag = 0 ORDER BY firstname ASC");
 							while($emp = $employees_qry->fetch_assoc()):
+								$__taken = ($__links[(int)$emp['id']]['username'] ?? '');
+								$__selected = isset($meta['employee_id']) && $meta['employee_id'] == $emp['id'];
+								$__other = $__taken !== '' && !$__selected;
 							?>
-							<option value="<?php echo $emp['id'] ?>" <?php echo isset($meta['employee_id']) && $meta['employee_id'] == $emp['id'] ? 'selected' : '' ?>>
-								<?php echo htmlspecialchars($emp['employee_code'] . ' - ' . $emp['firstname'] . ' ' . $emp['lastname']) ?>
+							<option value="<?php echo $emp['id'] ?>" <?php echo $__selected ? 'selected' : '' ?> <?php echo $__other ? 'disabled' : '' ?>>
+								<?php echo htmlspecialchars($emp['employee_code'] . ' - ' . $emp['firstname'] . ' ' . $emp['lastname'] . ($__other ? ' (already linked to ' . $__taken . ')' : '')) ?>
 							</option>
 							<?php endwhile; ?>
 						</select>
+						<?php $__suggest = empty($meta['employee_id']) ? \App\Support\EmployeeLink::suggestFor($conn, (int)$user_tenant_id, (string)($meta['email'] ?? '')) : null; ?>
+						<?php if($__suggest): ?>
+						<div class="alert alert-info py-1 px-2 mt-2 mb-1 small" id="emp-suggest">This email matches an employee record. <a href="javascript:void(0)" id="emp-suggest-use" data-id="<?php echo (int)$__suggest ?>">Link to it</a></div>
+						<script>$(function(){ $('#emp-suggest-use').on('click', function(){ $('#employee_id').val($(this).data('id')).trigger('change'); $('#emp-suggest').remove(); }); });</script>
+						<?php endif; ?>
+						<small class="form-text text-muted">Employee = the person in payroll. Staff login = access to the company's books. Linking the two lets this login see its own payslips, leave and expense claims; people without a staff login can use the employee portal instead.</small>
 					</div>
 				</div>
 

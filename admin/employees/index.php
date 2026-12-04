@@ -14,6 +14,12 @@ if ($scope !== null) {
 }
 
 $portal_status = [];
+$staff_logins = [];
+try {
+    $staff_logins = \App\Support\EmployeeLink::staffLogins($conn, (int)$tenant_id);
+} catch (\Throwable $e) {
+    $staff_logins = [];
+}
 try {
     // Staff whose leaving date has passed are switched to inactive (once a day) before the list is read.
     \App\Services\LeaverService::sweepIfDue($conn);
@@ -86,6 +92,10 @@ try {
                                 <?php else: ?>
                                     <span class="badge badge-danger px-3 rounded-pill">Inactive</span>
                                 <?php endif; ?>
+                                <?php $sl = $staff_logins[(int)$row['id']] ?? null; ?>
+                                <?php if($sl): ?>
+                                    <small class="d-block text-primary"><i class="fa fa-key"></i> Staff login: <?php echo htmlspecialchars($sl['username'] . ($sl['role'] !== '' ? ' (' . $sl['role'] . ')' : '')) ?></small>
+                                <?php endif; ?>
                                 <?php $ps = $portal_status[(int)$row['id']] ?? ''; ?>
                                 <?php if($ps === 'active'): ?>
                                     <small class="d-block text-success"><i class="fa fa-user-check"></i> Self-service on</small>
@@ -102,7 +112,11 @@ try {
 				                  <div class="dropdown-menu" role="menu">
 				                    <?php if($can_edit): ?>
 				                    <a class="dropdown-item edit_data" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-edit text-primary"></span> Edit</a>
+				                    <?php if(isset($staff_logins[(int)$row['id']]) && !isset($portal_status[(int)$row['id']])): ?>
+				                    <span class="dropdown-item-text small text-muted" style="white-space:normal;max-width:230px">Has a staff login, so they already see their own pay, leave and claims in the main app. No portal invite needed.</span>
+				                    <?php else: ?>
 				                    <a class="dropdown-item invite_portal" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-envelope text-info"></span> <?php echo ($portal_status[(int)$row['id']] ?? '') === '' ? 'Invite to self-service' : 'Resend invitation' ?></a>
+				                    <?php endif; ?>
 				                    <?php if(isset($portal_status[(int)$row['id']])): ?>
 				                    <a class="dropdown-item revoke_portal" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-user-slash text-warning"></span> Remove self-service access</a>
 				                    <?php endif; ?>
