@@ -469,11 +469,12 @@ $view_order_id   = $_GET['order_id'] ?? null;
                     <th>Receipt / Ref #</th>
                     <th>Payment Method</th>
                     <th>Amount Paid</th>
+                    <th>Receipt</th>
                   </tr>
                 </thead>
                 <tbody>
                   <?php
-                    $payments = $conn->query("SELECT * FROM `payment_list` WHERE party_id = {$party_id} AND `status` = 'posted' ORDER BY payment_date DESC");
+                    $payments = $conn->query("SELECT * FROM `payment_list` WHERE party_id = {$party_id} AND tenant_id = " . (int)$portalCtx['tenant_id'] . " AND `type` = 'receipt' AND `status` = 'posted' ORDER BY payment_date DESC, id DESC");
                     if ($payments && $payments->num_rows > 0):
                       while($p_row = $payments->fetch_assoc()):
                   ?>
@@ -482,13 +483,14 @@ $view_order_id   = $_GET['order_id'] ?? null;
                     <td class="font-weight-bold"><?php echo htmlspecialchars($p_row['payment_no'] ?? $p_row['reference'] ?? 'N/A') ?></td>
                     <td><span class="badge badge-light border"><?php echo ucfirst(htmlspecialchars($p_row['method'] ?? 'cash')) ?></span></td>
                     <td class="text-success font-weight-bold"><?php echo $fmt($p_row['amount']) ?></td>
+                    <td><a class="btn btn-sm btn-outline-secondary" href="receipt_pdf.php?id=<?php echo (int)$p_row['id'] ?>&amp;download=1"><i class="fas fa-file-pdf"></i> PDF</a></td>
                   </tr>
                   <?php
                       endwhile;
                     else:
                   ?>
                   <tr>
-                    <td colspan="4" class="text-center text-muted py-4">No payment receipts recorded yet.</td>
+                    <td colspan="5" class="text-center text-muted py-4">No payment receipts recorded yet.</td>
                   </tr>
                   <?php endif; ?>
                 </tbody>
