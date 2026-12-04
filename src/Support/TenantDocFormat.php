@@ -12,6 +12,21 @@ use mysqli;
  */
 final class TenantDocFormat
 {
+    /**
+     * What a customer-facing email says about the sender: the company profile only (never the platform's own name or
+     * address), plus the company currency so amounts are labelled.
+     * @param array<string,string> $brand a letterhead / tenant_branding array
+     * @return array{name:string,email:string,phone:string,address:string,website:string,currency_code:string,currency:string}
+     */
+    public static function emailInfo(array $brand, string $currencyCode, string $currencyTag = ''): array
+    {
+        return [
+            'name' => (string)($brand['name'] ?? ''), 'email' => (string)($brand['email'] ?? ''), 'phone' => (string)($brand['phone'] ?? ''),
+            'address' => (string)($brand['address'] ?? ''), 'website' => (string)($brand['website'] ?? ''),
+            'currency_code' => $currencyCode, 'currency' => $currencyTag,
+        ];
+    }
+
     /** @return array{name:string,email:string,phone:string,address:string,logo:string,tin:string,vat_no:string,website:string,bank_details:string} */
     public static function letterhead(mysqli $conn, int $tenantId): array
     {

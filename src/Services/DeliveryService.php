@@ -457,7 +457,7 @@ class DeliveryService
                 : 'No valid email address is saved for ' . $d['party_name'] . '. Enter one to send the delivery note.');
         }
         require_once base_app . 'classes/Emailer.php';
-        $sys = ['name' => $this->settings->info('name'), 'email' => $this->settings->info('email')];
+        $sys = \App\Support\TenantDocFormat::emailInfo($this->settings->tenant_branding(), (string)$this->settings->base_currency(), (string)$this->settings->currency_tag());
         if (!\Emailer::send_delivery_note_email($to, $d, $sys, $this->pdf($id))) {
             return $this->fail('The email to ' . $to . ' could not be sent. Check Settings > Company Email, and the email log for the reason.');
         }

@@ -184,7 +184,7 @@ class PaymentReminderService
             return;
         }
         require_once(base_app . 'classes/Emailer.php');
-        $sys = ['name' => $this->settings->info('name'), 'email' => $this->settings->info('email'), 'currency' => $this->settings->currency_tag()];
+        $sys = \App\Support\TenantDocFormat::emailInfo($this->settings->tenant_branding(), (string)$this->settings->base_currency(), (string)$this->settings->currency_tag());
         $ok = \Emailer::send_payment_reminder_email($email, $inv, $days, $sys, (string)($cfg['note'] ?? ''));
         if (!$ok) {
             $res['problems'][] = "{$inv['invoice_no']}: the email to {$email} could not be sent. Check the SMTP settings.";

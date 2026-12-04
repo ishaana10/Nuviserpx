@@ -51,12 +51,6 @@ $payments = $conn->query("
     ORDER BY p.payment_date DESC
 ");
 
-// System info
-$sys = [];
-$sys_qry = $conn->query("SELECT meta_field, meta_value FROM `system_info`");
-while($row = $sys_qry->fetch_assoc()){
-    $sys[$row['meta_field']] = $row['meta_value'];
-}
 
 // Fetch active tenant customized invoice template
 $tmpl = [
