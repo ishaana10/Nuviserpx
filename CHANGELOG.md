@@ -7,6 +7,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 
 ### Demo walkthrough fixes
 
+- CRM Contacts: the add/edit form was hidden for role-based users (the page checked a permission key that does not exist). It now follows the create/edit permissions; the purchase-order quick-add for new suppliers and items had the same slip and is fixed. A test now guards against it.
 - Customer statements (on screen and PDF) now show the company website, TIN, VAT number and a "How to pay" block from the company profile's bank details.
 - The on-screen and printed delivery note now carries the company letterhead (name, address, contact, website, TIN, VAT). Confirm for delivery, revise quote, invoice delivered goods and cancel delivery note use the app's own confirm dialog.
 - CRM: converting a won deal to an invoice now uses the company default sales tax rate, treating the deal value as VAT-inclusive (it used to add no tax at all).
