@@ -28,12 +28,8 @@ $order = $qry->fetch_assoc();
 
 $items = $conn->query("SELECT * FROM `sales_order_items` WHERE sales_order_id = '{$id}' ORDER BY id ASC");
 
-// System info
-$sys = [];
-$sys_qry = $conn->query("SELECT meta_field, meta_value FROM `system_info`");
-while($row = $sys_qry->fetch_assoc()){
-    $sys[$row['meta_field']] = $row['meta_value'];
-}
+// The company's own letterhead (not the platform's)
+$brand = $_settings->tenant_branding();
 
 $status_class = [
     'draft'                 => 'secondary',
@@ -92,11 +88,19 @@ $title_label = $order['type'] === 'proforma' ? 'PROFORMA INVOICE' : 'SALES ORDER
         <!-- Header -->
         <div class="row border-bottom pb-3 mb-4">
             <div class="col-md-6">
-                <h3 class="font-weight-bold text-navy mb-1"><?= htmlspecialchars($sys['name'] ?? 'Nuvis ERPX') ?></h3>
-                <p class="mb-0 text-muted small"><?= htmlspecialchars($sys['address'] ?? '') ?></p>
-                <p class="mb-0 text-muted small">
-                    <b>Email:</b> <?= htmlspecialchars($sys['email'] ?? '') ?> | <b>Phone:</b> <?= htmlspecialchars($sys['contact'] ?? '') ?>
-                </p>
+                <div class="d-flex align-items-center">
+                    <?php if (!empty($brand['logo'])): ?>
+                        <img src="<?= validate_image($brand['logo']) ?>" alt="Logo" class="mr-3" style="max-height:60px;width:auto;object-fit:contain;">
+                    <?php endif; ?>
+                    <div>
+                        <h3 class="font-weight-bold text-navy mb-1"><?= htmlspecialchars($brand['name'] ?: (string)$_settings->info('name')) ?></h3>
+                        <?php if ($brand['address'] !== ''): ?><p class="mb-0 text-muted small"><?= htmlspecialchars($brand['address']) ?></p><?php endif; ?>
+                        <p class="mb-0 text-muted small">
+                            <?php $contact = []; if ($brand['email'] !== '') { $contact[] = '<b>Email:</b> ' . htmlspecialchars($brand['email']); } if ($brand['phone'] !== '') { $contact[] = '<b>Phone:</b> ' . htmlspecialchars($brand['phone']); } echo implode(' | ', $contact); ?>
+                        </p>
+                        <?php $ids = []; if ($brand['tin'] !== '') { $ids[] = '<b>TIN:</b> ' . htmlspecialchars($brand['tin']); } if ($brand['vat_no'] !== '') { $ids[] = '<b>VAT:</b> ' . htmlspecialchars($brand['vat_no']); } if ($ids): ?><p class="mb-0 text-muted small"><?= implode(' | ', $ids) ?></p><?php endif; ?>
+                    </div>
+                </div>
             </div>
             <div class="col-md-6 text-right">
                 <div class="order-title"><?= $title_label ?></div>

@@ -13,7 +13,7 @@ $can_credit = $_settings->can_access('invoices_create');
 $can_debit = $_settings->can_access('purchases_create');
 $fmt = fn ($n) => number_format((float)$n, 2);
 $refunds = $svc->refunds();
-$accounts = $conn->query("SELECT id, name FROM `account_list` WHERE tenant_id = '" . (int)$_settings->active_tenant_id() . "' AND delete_flag = 0 AND status = 1 ORDER BY name ASC")->fetch_all(MYSQLI_ASSOC);
+$accounts = $conn->query("SELECT id, name FROM `account_list` WHERE tenant_id = '" . (int)$_settings->active_tenant_id() . "' AND delete_flag = 0 AND status = 1 AND type = 'Bank' ORDER BY name ASC")->fetch_all(MYSQLI_ASSOC);
 ?>
 <div class="container-fluid py-3">
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
