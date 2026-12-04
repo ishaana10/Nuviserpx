@@ -3,7 +3,7 @@
  * Payroll end to end on a real chart: runs, journals, YTD PAYE, payment, remittances,
  * void/reverse, period lock, duplicates, isolation, and the preset FNPF rate by date.
  */
-require '/home/claude/nuviserpx/tests/db/_harness.php';
+require __DIR__ . '/_harness.php';
 
 class SystemSettings {
     public function active_tenant_id() { return 1; }
@@ -82,7 +82,8 @@ check('Jan employee FNPF 8% of 5,000', abs((float)$rows[0]['employee_fnpf'] - 40
 check('trial balance balances after 12 runs', tbBalanced($led));
 check('wages expense = 12 x 5,000', abs(bal($c, '5100') - 60000) < 0.05);
 $empFnpf = round(5000 * 0.10 * 7 + 5000 * 0.08 * 5, 2); // 3,500 + 2,000
-check('employer pension expense follows 10% to Jul, 8% from Aug', abs(bal($c, '5998') - $empFnpf) < 0.05);
+$pensionCode = (string)$c->query("SELECT code FROM account_list WHERE tenant_id = 1 AND name = 'Employer Pension Expense' AND delete_flag = 0")->fetch_row()[0];
+check('employer pension expense follows 10% to Jul, 8% from Aug', abs(bal($c, $pensionCode) - $empFnpf) < 0.05);
 
 // Liabilities before payment
 $netOwed = liab($c, \App\Services\PayrollPostingService::ACCOUNTS['net'][0]);

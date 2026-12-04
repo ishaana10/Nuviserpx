@@ -77,12 +77,13 @@ $(function(){
         });
     });
     $('#btn-post').click(function(){
-        if (!confirm('Add these charges to stock cost?')) return;
+        nvConfirm('Add these charges to stock cost?', function () {
         start_loader();
         $.post(_base_url_+'classes/Master.php?f=post_landed_cost', $('#lc').serialize(), null, 'json').fail(function(){ alert_toast('An error occurred.','error'); end_loader(); }).done(function(r){
             alert_toast(r.msg, r.status==='success'?'success':'error'); end_loader();
             if (r.status==='success') setTimeout(function(){ location.reload(); }, 1200);
         });
-    });
+    }.bind(this));
+});
 });
 </script>

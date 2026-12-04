@@ -119,12 +119,12 @@ $(document).ready(function(){
         var r = prompt('Why is this claim being rejected? The employee will see this.');
         if (r !== null) act('reject_expense_claim', {id: $(this).data('id'), reason: r});
     });
-    $(document).on('click', '.cancel_claim', function(){ if (confirm('Withdraw this claim?')) act('cancel_expense_claim', {id: $(this).data('id')}); });
+    $(document).on('click', '.cancel_claim', function(){ nvConfirm('Withdraw this claim?', function () { act('cancel_expense_claim', {id: $(this).data('id')}); }.bind(this)); });
     $(document).on('click', '.void_claim', function(){
         var r = prompt('Void this approved claim and reverse its posting. Reason:');
         if (r !== null) act('void_expense_claim', {id: $(this).data('id'), reason: r});
     });
-    $(document).on('click', '.reverse_claim', function(){ if (confirm('Reverse the payment? Every claim paid together with this one becomes owed again.')) act('reverse_expense_reimbursement', {id: $(this).data('id')}); });
+    $(document).on('click', '.reverse_claim', function(){ nvConfirm('Reverse the payment? Every claim paid together with this one becomes owed again.', function () { act('reverse_expense_reimbursement', {id: $(this).data('id')}); }.bind(this)); });
 
     function picked(){ return $('.pick:checked').map(function(){ return $(this).val(); }).get(); }
     $(document).on('change', '.pick', function(){ $('#btn_reimburse').prop('disabled', picked().length === 0); });

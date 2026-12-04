@@ -199,10 +199,10 @@ foreach ($versions as $v) { if ($v['effective_from'] <= $today) $in_force = $v['
     });
     $('.del-version').on('click', function(){
         var f = $(this).data('from');
-        if (confirm('Remove the rules effective ' + f + '? Payroll after that date will use the previous version.')) post('delete_payroll_rules_version', {effective_from: f});
+        nvConfirm('Remove the rules effective ' + f + '? Payroll after that date will use the previous version.', function () { post('delete_payroll_rules_version', {effective_from: f}); }.bind(this));
     });
     $('#reset-rules').on('click', function(){
-        if (confirm('Reset payroll rules to the starting preset?')) post('reset_payroll_rules', {});
+        nvConfirm('Reset payroll rules to the starting preset?', function () { post('reset_payroll_rules', {}); }.bind(this));
     });
 })();
 </script>

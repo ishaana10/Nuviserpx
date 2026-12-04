@@ -116,7 +116,7 @@ $(function () {
     $('#assign-form').on('submit', function (e) { e.preventDefault(); go('assign_price_list', $(this).serialize()); });
     $('.del-item').on('click', function () { go('delete_price_list_item', { id: $(this).data('id') }); });
     $('#del-list').on('click', function () {
-        if (window.confirm('Delete this price list? Its customers go back to normal prices.')) { go('delete_price_list', { id: $(this).data('id') }, function () { location.href = './?page=price_lists'; }); }
+        nvConfirm('Delete this price list? Its customers go back to normal prices.', function () { go('delete_price_list', { id: $(this).data('id') }, function () { location.href = './?page=price_lists'; }); }.bind(this));
     });
 });
 </script>

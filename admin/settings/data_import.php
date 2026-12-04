@@ -86,6 +86,6 @@ $(function(){
         });
     }
     $('#btn-preview').click(function(){ send(true); });
-    $('#btn-import').click(function(){ if (checkedOk && confirm('Import the rows that passed? Rows with problems are skipped.')) send(false); });
+    $('#btn-import').click(function(){ if (checkedOk) { nvConfirm('Import the rows that passed? Rows with problems are skipped.', function () { send(false); }); } });
 });
 </script>

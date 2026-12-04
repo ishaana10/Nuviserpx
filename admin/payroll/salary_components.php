@@ -236,7 +236,7 @@ $(document).ready(function(){
 
     $(document).on('click', '.delete_component', function(){
         var id = $(this).data('id');
-        if(confirm("Delete this salary component?")){
+        nvConfirm("Delete this salary component?", function () {
             start_loader();
             $.ajax({
                 url: _base_url_ + "classes/Master.php?f=delete_salary_component",
@@ -257,7 +257,7 @@ $(document).ready(function(){
                     }
                 }
             });
-        }
+        }.bind(this));
     });
 });
 </script>

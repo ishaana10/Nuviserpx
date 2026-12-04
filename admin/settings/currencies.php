@@ -169,7 +169,7 @@ $(document).ready(function(){
 
     $(document).on('click', '.delete_currency', function(){
         var id = $(this).data('id');
-        if(confirm("Are you sure you want to delete this currency?")){
+        nvConfirm("Are you sure you want to delete this currency?", function () {
             start_loader();
             $.ajax({
                 url: _base_url_ + "classes/Master.php?f=delete_currency",
@@ -190,7 +190,7 @@ $(document).ready(function(){
                     }
                 }
             });
-        }
+        }.bind(this));
     });
 });
 </script>

@@ -72,11 +72,12 @@ $(function(){
         $('html,body').animate({scrollTop: 0}, 200);
     });
     $('.del-c').click(function(){
-        if (!confirm('Delete this contact? Deals linked to them keep working without a contact.')) return;
+        nvConfirm('Delete this contact? Deals linked to them keep working without a contact.', function () {
         start_loader();
         $.post(_base_url_+'classes/Master.php?f=delete_crm_contact', {id: $(this).data('id')}, null, 'json')
             .done(function(r){ if (r.status==='success') { location.reload(); } else { alert_toast(r.msg,'error'); end_loader(); } })
             .fail(function(){ alert_toast('An error occurred.','error'); end_loader(); });
-    });
+    }.bind(this));
+});
 });
 </script>

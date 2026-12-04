@@ -54,10 +54,11 @@ foreach ($rows as $r) {
 </div>
 <script>
 $('.wo').click(function(){
-    if (!confirm('Write off all expired stock of this product at this location? This reduces stock and posts to the ledger if inventory accounting is on.')) return;
+    nvConfirm('Write off all expired stock of this product at this location? This reduces stock and posts to the ledger if inventory accounting is on.', function () {
     start_loader();
     $.post(_base_url_+'classes/Master.php?f=write_off_expired', {product_id: $(this).data('p'), warehouse_id: $(this).data('w')}, null, 'json')
         .fail(function(){ alert_toast('An error occurred.','error'); end_loader(); })
         .done(function(r){ alert_toast(r.msg || 'Done.', r.status==='success'?'success':'error'); end_loader(); if (r.status==='success') setTimeout(function(){ location.reload(); }, 1000); });
+}.bind(this));
 });
 </script>

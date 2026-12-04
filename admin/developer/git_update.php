@@ -429,7 +429,7 @@ function triggerStartRedisDaemon() {
 }
 
 function flushRedisCache() {
-    if(confirm("Flush all application cache keys from Redis store?")){
+    nvConfirm("Flush all application cache keys from Redis store?", function () {
         start_loader();
         $.ajax({
             url: _base_url_ + 'classes/Master.php?f=flush_redis_cache',
@@ -445,7 +445,7 @@ function flushRedisCache() {
                 fetchRedisDiagnostics();
             }
         });
-    }
+    }.bind(this));
 }
 
 function htmlEntities(str) {
@@ -454,9 +454,7 @@ function htmlEntities(str) {
 
 $(document).ready(function(){
     $('#btn-git-pull').click(function(){
-        if(!confirm("Are you sure you want to run Git Pull and deploy updates to this instance?")){
-            return;
-        }
+        nvConfirm("Are you sure you want to run Git Pull and deploy updates to this instance?", function () {
 
         $('#terminal-console').append('<p class="terminal-line"><span class="terminal-prompt">$</span> git pull origin ' + '<?= htmlspecialchars($current_branch) ?>' + '...</p>');
         start_loader();
@@ -487,7 +485,8 @@ $(document).ready(function(){
                 }
             }
         });
-    });
+    }.bind(this));
+});
 
     $('#btn-git-fetch').click(function(){
         $('#terminal-console').append('<p class="terminal-line"><span class="terminal-prompt">$</span> git fetch && git status...</p>');

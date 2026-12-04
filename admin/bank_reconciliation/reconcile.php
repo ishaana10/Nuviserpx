@@ -220,11 +220,12 @@ $sym = !empty($sum['currency']) ? $sum['currency'] . ' ' : '$';
 
 		// --- Delete statement line ---
 		$(document).on('click', '.del_line_btn', function(){
-			var lid = $(this).data('line-id'); if(!confirm('Delete this statement line?')) return; start_loader();
+			var lid = $(this).data('line-id'); nvConfirm('Delete this statement line?', function () { start_loader();
 			$.ajax({ url:_base_url_+"classes/Master.php?f=delete_statement_line", method:"POST", data:{ id:lid }, dataType:"json",
 				error:err=>{ console.log(err); end_loader(); },
 				success:function(resp){ location.reload(); } });
-		});
+		}.bind(this));
+});
 
 		// --- Manual add ---
 		$('#btn_add_manual').click(function(){ $('#modal_manual').modal('show'); });
@@ -272,11 +273,12 @@ $sym = !empty($sum['currency']) ? $sum['currency'] . ' ' : '$';
 
 		// --- Finalize / reopen ---
 		$('#btn_finalize').click(function(){
-			if(!confirm('Finalize this reconciliation? It will be locked.')) return; start_loader();
+			nvConfirm('Finalize this reconciliation? It will be locked.', function () { start_loader();
 			$.ajax({ url:_base_url_+"classes/Master.php?f=finalize_reconciliation", method:"POST", data:{ id:REC_ID }, dataType:"json",
 				error:err=>{ console.log(err); end_loader(); },
 				success:function(resp){ if(resp.status=='success'){ location.reload(); } else { alert_toast(resp.msg||"Could not finalize.",'error'); end_loader(); } } });
-		});
+		}.bind(this));
+});
 		$('#btn_reopen').click(function(){
 			start_loader();
 			$.ajax({ url:_base_url_+"classes/Master.php?f=reopen_reconciliation", method:"POST", data:{ id:REC_ID }, dataType:"json",

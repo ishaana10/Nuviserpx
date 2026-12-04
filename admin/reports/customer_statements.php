@@ -164,8 +164,10 @@ $(function(){
     $('#nvs-email-all').on('click', function(){
         var n = $(this).attr('data-count'), r = parseInt($(this).attr('data-recent'), 10) || 0;
         var warn = r > 0 ? "\n\n" + r + " of them were already emailed a statement in the last 7 days." : "";
-        if (n > 0 && confirm("Email a statement (with PDF) to " + n + " customer(s) who have an email address?" + warn)) {
-            send('email_customer_statements_all', { as_of: asOf, note: $('#nvs-note').val() || '' });
+        if (n > 0) {
+            nvConfirm("Email a statement (with PDF) to " + n + " customer(s) who have an email address?" + warn, function () {
+                send('email_customer_statements_all', { as_of: asOf, note: $('#nvs-note').val() || '' });
+            });
         }
     });
 });

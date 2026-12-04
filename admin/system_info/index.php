@@ -608,7 +608,7 @@
 
 		// Flush Redis Cache
 		$('#btn_flush_redis').click(function(){
-			if(confirm("Are you sure you want to flush all Redis cache keys?")){
+			nvConfirm("Are you sure you want to flush all Redis cache keys?", function () {
 				start_loader();
 				$.ajax({
 					url: _base_url_ + "classes/SystemSettings.php?f=flush_redis_cache",
@@ -628,7 +628,7 @@
 						}
 					}
 				});
-			}
+			}.bind(this));
 		});
 
 		// Send test email

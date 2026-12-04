@@ -186,18 +186,37 @@ class AccountService
         return json_encode(['status' => 'success', 'msg' => $msg]);
     }
 
-    /** Next free code in the class's band (assets 1xxx, liabilities 2xxx, equity 3xxx, income 4xxx, expenses 5xxx), stepping by 10. */
+    /**
+     * Next free code in the class's band (assets 1xxx, liabilities 2xxx, equity 3xxx, income 4xxx, expenses 5xxx).
+     * Steps by 10 above the highest code in use; when that runs past the band's top, fills the first unused
+     * gap instead, so two accounts never share an automatic code.
+     */
     private function nextCode(string $class, int $tenant_id): string
     {
         $base = LedgerService::CODE_BANDS[$class] ?? 5000;
         $top = $base + 998; // 3999 is reserved for Opening Balance Equity
-        $stmt = $this->conn->prepare("SELECT MAX(CAST(code AS UNSIGNED)) m FROM account_list
+        $stmt = $this->conn->prepare("SELECT code FROM account_list
             WHERE tenant_id = ? AND delete_flag = 0 AND code REGEXP '^[0-9]+$' AND CAST(code AS UNSIGNED) BETWEEN ? AND ?");
         $stmt->bind_param('iii', $tenant_id, $base, $top);
         $stmt->execute();
-        $max = (int)($stmt->get_result()->fetch_assoc()['m'] ?? 0);
+        $used = [];
+        $res = $stmt->get_result();
+        while ($r = $res->fetch_assoc()) {
+            $used[(int)$r['code']] = true;
+        }
+        $max = $used ? max(array_keys($used)) : 0;
         $next = $max >= $base ? $max + 10 : $base + 10;
-        return (string)min($next, $top);
+        if ($next <= $top && !isset($used[$next])) {
+            return (string)$next;
+        }
+        foreach ([10, 1] as $step) {
+            for ($c = $base + $step; $c <= $top; $c += $step) {
+                if (!isset($used[$c])) {
+                    return (string)$c;
+                }
+            }
+        }
+        return ''; // the band is full: save without a code rather than reuse one
     }
 
     public function transactionCount(int $accountId): int

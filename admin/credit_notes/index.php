@@ -196,7 +196,7 @@ $(function () {
     });
     $('#form_refund').on('submit', function (e) { e.preventDefault(); post('refund_credit_note', $(this).serialize()); });
     $('.void-refund').on('click', function () {
-        if (window.confirm('Void refund ' + $(this).data('no') + '? The money is owed again.')) { post('void_note_refund', { id: $(this).data('id') }); }
+        nvConfirm('Void refund ' + $(this).data('no') + '? The money is owed again.', function () { post('void_note_refund', { id: $(this).data('id') }); }.bind(this));
     });
     $('.new-note').on('click', function () {
         var type = $(this).data('type'), list = docs[type] || [];
@@ -214,7 +214,7 @@ $(function () {
         $('#form_note').on('submit', function (e) { e.preventDefault(); post('issue_credit_note', $(this).serialize()); });
     $('.void-note').on('click', function () {
         var id = $(this).data('id'), no = $(this).data('no');
-        if (window.confirm('Void ' + no + '? Its ledger entry is reversed and the amount is owed again.')) { post('void_credit_note', { id: id }); }
+        nvConfirm('Void ' + no + '? Its ledger entry is reversed and the amount is owed again.', function () { post('void_credit_note', { id: id }); }.bind(this));
     });
 });
 </script>
