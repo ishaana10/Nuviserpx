@@ -496,7 +496,7 @@ class PayrollService
             }
             return json_encode(['status' => 'failed', 'msg' => 'Payroll was not saved. ' . $e->getMessage()]);
         }
-        if ($ownTx && $save && empty($held)) {
+        if ($ownTx && empty($held)) { // $save is always truthy here: a failed insert returned above
             NotificationService::safely($this->conn, fn ($n) => $n->payslipsPosted((int)$tenant_id, [$payrollId]));   // held payslips are announced when approved
         }
         if ($save) {

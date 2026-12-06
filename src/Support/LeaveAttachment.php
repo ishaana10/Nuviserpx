@@ -34,10 +34,10 @@ final class LeaveAttachment
     /** An error message for an upload that is present but not acceptable; null when there is no file or it is fine. */
     public static function problem(?array $file): ?string
     {
-        if ($file === null || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        if ($file === null || $file['error'] === UPLOAD_ERR_NO_FILE) {
             return null;
         }
-        if (($file['error'] ?? 0) !== UPLOAD_ERR_OK) {
+        if ($file['error'] !== UPLOAD_ERR_OK) {
             return ($file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE)
                 ? 'The file is too large. Please attach a file of 2 MB or less.' : 'The file could not be uploaded. Please try again.';
         }
