@@ -1,8 +1,8 @@
 <?php
 require_once(__DIR__ . '/../../config.php');
 
-if(!$_settings->is_super_admin()){
-	echo '<div class="alert alert-danger m-3"><i class="fas fa-ban mr-2"></i>Only the developer (super administrator) can define roles.</div>';
+if(!$_settings->can_access('users_manage')){
+	echo '<div class="alert alert-danger m-3"><i class="fas fa-ban mr-2"></i>You need the permission to manage users to edit roles.</div>';
 	return;
 }
 
@@ -222,3 +222,16 @@ $has = function($key) use ($permissions_list){ return in_array($key, $permission
 		});
 	});
 </script>
+<?php if(!$_settings->is_super_admin()):
+	$__held = array_values(array_filter(\App\Support\Permissions::keys(), fn($k) => $_settings->can_access($k))); ?>
+<script>
+	// A company's administrator can only hand out what they hold themselves.
+	$(function(){
+		var held = <?php echo json_encode($__held) ?>;
+		$('.perm-check').each(function(){
+			var v = $(this).val();
+			if(v && held.indexOf(v) === -1){ $(this).prop('disabled', true).closest('.custom-control').attr('title', 'You do not have this permission yourself'); }
+		});
+	});
+</script>
+<?php endif; ?>

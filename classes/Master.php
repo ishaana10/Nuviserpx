@@ -1252,6 +1252,59 @@ class Master extends DBConnection
         return $this->container->make(\App\Services\EmployeePortalService::class)->invite((int)($_POST['employee_id'] ?? 0));
     }
 
+    /** Creates the staff login for an employee and emails the link where they choose their own password. */
+    public function grant_staff_login()
+    {
+        $tenant = (int)$this->settings->active_tenant_id();
+        $roleId = (int)($_POST['role_id'] ?? 0);
+        if ($roleId === 0 && !empty($_POST['template'])) {
+            $roleId = \App\Support\RoleTemplates::ensure($this->conn, $tenant, (string)$_POST['template']);
+        }
+        $svc = new \App\Services\StaffAccessService($this->conn);
+        $email = trim((string)($_POST['email'] ?? ''));
+        $r = $svc->grant($tenant, (int)($_POST['employee_id'] ?? 0), $email, $roleId);
+        if (!$r['ok']) {
+            return json_encode(['status' => 'failed', 'msg' => $r['msg']]);
+        }
+        $this->settings->log_audit('Staff login created', 'User Management', "Staff login #{$r['user_id']} created for employee #" . (int)($_POST['employee_id'] ?? 0) . " with role #{$roleId}.");
+        return json_encode($this->staff_invite_mail($email, (string)($_POST['name'] ?? $email), $r['token']));
+    }
+
+    public function resend_staff_login()
+    {
+        $svc = new \App\Services\StaffAccessService($this->conn);
+        $r = $svc->resend((int)$this->settings->active_tenant_id(), (int)($_POST['user_id'] ?? 0));
+        if (!$r['ok']) {
+            return json_encode(['status' => 'failed', 'msg' => $r['msg']]);
+        }
+        return json_encode($this->staff_invite_mail($r['email'], $r['name'], $r['token']));
+    }
+
+    private function staff_invite_mail(string $email, string $name, string $token): array
+    {
+        $sys = ['name' => ($this->settings->tenant_branding()['name'] ?: ($this->settings->info('name') ?: 'Nuvis ERPX'))];
+        $sent = false;
+        try {
+            $sent = (bool)\Emailer::send_staff_invite($email, $name, base_url . 'set_password.php?token=' . $token, $sys);
+        } catch (\Throwable $e) {
+            error_log('[staff invite] ' . $e->getMessage());
+        }
+        return $sent
+            ? ['status' => 'success', 'msg' => 'Staff login created. A link to choose a password was emailed to ' . $email . '.']
+            : ['status' => 'success', 'msg' => 'Staff login created, but the email could not be sent. Check the email settings, then use "Resend sign-in link".'];
+    }
+
+    /** Public: the person opens their emailed link and chooses a password. */
+    public function staff_set_password()
+    {
+        $pw = (string)($_POST['password'] ?? '');
+        if ($pw !== (string)($_POST['confirm'] ?? '')) {
+            return json_encode(['status' => 'failed', 'msg' => 'The two passwords do not match.']);
+        }
+        $r = (new \App\Services\StaffAccessService($this->conn))->setPassword((string)($_POST['token'] ?? ''), $pw);
+        return json_encode(['status' => $r['ok'] ? 'success' : 'failed', 'msg' => $r['msg']]);
+    }
+
     public function revoke_employee_portal()
     {
         return $this->container->make(\App\Services\EmployeePortalService::class)->revoke((int)($_POST['employee_id'] ?? 0));
@@ -1606,7 +1659,7 @@ $allowed_actions = [
     'delete_journal', 'cancel_journal', 'save_employee', 'delete_employee',
     'save_public_holiday', 'delete_public_holiday', 'save_leave_entitlement', 'save_leave_policy',
     'save_leave_adjustment', 'leave_balance_info', 'leave_payout_suggestion', 'invite_employee_portal',
-    'revoke_employee_portal', 'employee_portal_login', 'employee_portal_activate', 'employee_portal_leave_apply', 'employee_portal_leave_cancel', 'employee_portal_leave_preview', 'employee_portal_change_password', 'save_attendance',
+    'revoke_employee_portal', 'grant_staff_login', 'resend_staff_login', 'staff_set_password', 'employee_portal_login', 'employee_portal_activate', 'employee_portal_leave_apply', 'employee_portal_leave_cancel', 'employee_portal_leave_preview', 'employee_portal_change_password', 'save_attendance',
     'delete_attendance', 'save_leave', 'update_leave_status', 'cancel_leave',
     'delete_leave', 'calculate_payroll_ajax', 'save_payroll_rules', 'delete_payroll_rules_version',
     'reset_payroll_rules', 'save_payroll', 'delete_payroll', 'save_party',

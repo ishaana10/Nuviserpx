@@ -75,6 +75,7 @@ class EmployeeService
             if ($save) {
                 $this->auditEmployee($id <= 0, $savedId, $before, $post);
                 $resp['status'] = 'success';
+                $resp['id'] = $savedId;
                 $resp['msg'] = empty($id) ? " Employee has been successfully added." : " Employee details have been updated successfully.";
             } else {
                 $resp['status'] = 'failed';

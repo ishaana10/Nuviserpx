@@ -16,4 +16,6 @@ check('the access map lists login and role per employee', ($m[10]['username'] ??
 check('employees with no login are absent', !isset($m[11]) && !isset($m[12]));
 check('a suggestion matches an unlinked login to the employee with the same email', \App\Support\EmployeeLink::suggestFor($c, 1, 'BO@x.com') === 11);
 check('no suggestion when that employee already has a login', \App\Support\EmployeeLink::suggestFor($c, 1, 'ana@x.com') === null);
+$c->query("UPDATE users SET password = '!unset' WHERE id = 1");
+check('logins still waiting for their owner to choose a password are listed by employee', \App\Support\EmployeeLink::awaitingPassword($c, 1) === [10 => 1]);
 nv_done();

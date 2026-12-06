@@ -40,6 +40,19 @@ final class EmployeeLink
         return $out;
     }
 
+    /** Employees whose staff login is waiting for the person to choose a password: employee_id => user id. */
+    public static function awaitingPassword(mysqli $conn, int $tenantId): array
+    {
+        $out = [];
+        $q = $conn->prepare("SELECT id, employee_id FROM users WHERE tenant_id = ? AND employee_id > 0 AND password = '!unset'");
+        $q->bind_param('i', $tenantId);
+        $q->execute();
+        foreach ($q->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+            $out[(int)$r['employee_id']] = (int)$r['id'];
+        }
+        return $out;
+    }
+
     /** The employee (without a login yet) whose email matches this address, or null. */
     public static function suggestFor(mysqli $conn, int $tenantId, string $email): ?int
     {

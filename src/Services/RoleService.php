@@ -29,7 +29,15 @@ class RoleService
         $description = isset($description) ? $this->conn->real_escape_string((string)$description) : '';
         // Only registry-known permission keys are stored; the wildcard and any
         // unknown keys submitted via a crafted request are discarded.
-        $permissions = implode(',', Permissions::sanitize($permissions ?? null));
+        $keys = Permissions::sanitize($permissions ?? null);
+        // A company's own administrator may shape its roles, but never beyond what they hold themselves.
+        if (!$this->settings->is_super_admin()) {
+            $beyond = array_values(array_filter($keys, fn($k) => !$this->settings->can_access($k)));
+            if ($beyond) {
+                return json_encode(['status' => 'failed', 'msg' => 'You can only give a role permissions you have yourself. Remove: ' . implode(', ', array_map(fn($k) => Permissions::label($k), $beyond)) . '. These are permissions you do not have yourself.']);
+            }
+        }
+        $permissions = implode(',', $keys);
         $status = isset($status) ? (int)$status : 1;
 
         $check = $this->conn->query("SELECT * FROM `roles` WHERE `name` = '{$name}' AND tenant_id = '{$tenant_id}' AND delete_flag = 0 " . (!empty($id) ? " AND id != '{$id}'" : ""))->num_rows;
