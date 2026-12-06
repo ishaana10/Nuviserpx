@@ -19,4 +19,5 @@ check(is_file("$root/set_password.php") && strpos((string)file_get_contents("$ro
 $u = (string)file_get_contents("$root/classes/Users.php");
 check(strpos($m, 'RoleGrant::beyond') !== false && strpos($m, 'RoleGrant::beyondTemplate') !== false, 'giving a staff login a role is limited to access the granter holds');
 check(strpos($u, 'RoleGrant::beyond(') !== false, 'assigning a role on the user form is limited the same way');
+check(strpos($m, 'New sign-in link sent to') !== false, 'resending says a link was sent, not that a login was created');
 echo "All checks passed.\n";

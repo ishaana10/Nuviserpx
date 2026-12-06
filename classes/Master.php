@@ -1277,7 +1277,7 @@ class Master extends DBConnection
             return json_encode(['status' => 'failed', 'msg' => $r['msg']]);
         }
         $this->settings->log_audit('Staff login created', 'User Management', "Staff login #{$r['user_id']} created for employee #" . (int)($_POST['employee_id'] ?? 0) . " with role #{$roleId}.");
-        return json_encode($this->staff_invite_mail($email, (string)($_POST['name'] ?? $email), $r['token']));
+        return json_encode($this->staff_invite_mail($email, (string)($_POST['name'] ?? $email), $r['token'], 'Staff login created.'));
     }
 
     public function resend_staff_login()
@@ -1287,10 +1287,10 @@ class Master extends DBConnection
         if (!$r['ok']) {
             return json_encode(['status' => 'failed', 'msg' => $r['msg']]);
         }
-        return json_encode($this->staff_invite_mail($r['email'], $r['name'], $r['token']));
+        return json_encode($this->staff_invite_mail($r['email'], $r['name'], $r['token'], 'New sign-in link'));
     }
 
-    private function staff_invite_mail(string $email, string $name, string $token): array
+    private function staff_invite_mail(string $email, string $name, string $token, string $what): array
     {
         $sys = ['name' => ($this->settings->tenant_branding()['name'] ?: ($this->settings->info('name') ?: 'Nuvis ERPX'))];
         $sent = false;
@@ -1300,8 +1300,8 @@ class Master extends DBConnection
             error_log('[staff invite] ' . $e->getMessage());
         }
         return $sent
-            ? ['status' => 'success', 'msg' => 'Staff login created. A link to choose a password was emailed to ' . $email . '.']
-            : ['status' => 'success', 'msg' => 'Staff login created, but the email could not be sent. Check the email settings, then use "Resend sign-in link".'];
+            ? ['status' => 'success', 'msg' => ($what === 'New sign-in link' ? 'New sign-in link sent to ' . $email . '.' : 'Staff login created. A link to choose a password was emailed to ' . $email . '.')]
+            : ['status' => 'success', 'msg' => ($what === 'New sign-in link' ? 'The new link could not be emailed.' : $what . ' The email could not be sent.') . ' Check the email settings, then use "Resend sign-in link".'];
     }
 
     /** Public: the person opens their emailed link and chooses a password. */
