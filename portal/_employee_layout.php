@@ -23,7 +23,7 @@ $svc = new EmployeePortalService($conn, $_settings);
 // Signed in, and HR has not switched the account off since.
 // Also: not idle or open too long, the password has not changed since sign-in, and the employee has not left.
 if (!is_array($__p) || empty($__p['employee_id']) || empty($__p['id']) || EmployeePortalService::sessionExpired($__p, time())
-    || !$svc->stillActive((int)$__p['id'], (int)$__p['tenant_id'], (int)$__p['employee_id'], (string)($__p['pv'] ?? ''))) {
+    || !$svc->stillActive((int)$__p['id'], (int)$__p['tenant_id'], (int)$__p['employee_id'], (string)($__p['pv'] ?? ''), (string)($__p['kind'] ?? 'portal'))) {
     unset($_SESSION['employee_portal']);
     header('Location: ' . base_url . 'portal/employee_login.php');
     exit;
@@ -64,6 +64,9 @@ function emp_header(string $title, string $active): void
     $menu = [['home', 'employee.php', 'fa-home', 'Home'], ['leave', 'employee_leave.php', 'fa-calendar-check', 'My Leave'],
         ['payslips', 'employee_payslips.php', 'fa-file-invoice-dollar', 'My Payslips'], ['details', 'employee_details.php', 'fa-id-card', 'My Details'],
         ['password', 'employee_password.php', 'fa-key', 'Change Password']];
+    if (($_SESSION['employee_portal']['kind'] ?? 'portal') === 'staff') {
+        array_pop($menu); // a staff login changes its password from My Account in the main app
+    }
     ?>
 <!DOCTYPE html>
 <html lang="en">

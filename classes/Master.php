@@ -1356,7 +1356,7 @@ class Master extends DBConnection
         }
         $svc = new \App\Services\EmployeePortalService($this->conn, $this->settings);
         if (\App\Services\EmployeePortalService::sessionExpired($p, time())
-            || !$svc->stillActive((int)$p['id'], (int)$p['tenant_id'], (int)$p['employee_id'], (string)($p['pv'] ?? ''))) {
+            || !$svc->stillActive((int)$p['id'], (int)$p['tenant_id'], (int)$p['employee_id'], (string)($p['pv'] ?? ''), (string)($p['kind'] ?? 'portal'))) {
             unset($_SESSION['employee_portal']);
             return null;
         }
@@ -1401,7 +1401,7 @@ class Master extends DBConnection
             return json_encode(['status' => 'failed', 'msg' => 'Please sign in again.']);
         }
         $svc = new \App\Services\EmployeePortalService($this->conn, $this->settings);
-        $r = $svc->changePassword($who[0], $who[1], $who[2], (string)($_POST['current'] ?? ''), (string)($_POST['password'] ?? ''), (string)($_POST['confirm'] ?? ''), (string)($_SERVER['REMOTE_ADDR'] ?? ''));
+        $r = $svc->changePassword($who[0], $who[1], $who[2], (string)($_POST['current'] ?? ''), (string)($_POST['password'] ?? ''), (string)($_POST['confirm'] ?? ''), (string)($_SERVER['REMOTE_ADDR'] ?? ''), (string)($_SESSION['employee_portal']['kind'] ?? 'portal'));
         if ($r['ok']) {
             session_regenerate_id(true);
             // This session stays signed in; every other one carries the old password version and ends.

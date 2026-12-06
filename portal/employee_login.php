@@ -13,7 +13,7 @@ if ($token !== '') {
     $invitation = (new EmployeePortalService($conn, $_settings))->invitation($token);
     $invalid = $invitation === null;
 }
-$nvAuth = ['portal' => 'employee', 'heading' => $invitation ? 'Activate your account' : 'Sign in', 'sub' => $invitation ? 'Welcome, ' . $invitation['name'] . '. Choose a password to activate your account.' : 'Your username is the email address HR has on file for you.'];
+$nvAuth = ['portal' => 'employee', 'heading' => $invitation ? 'Activate your account' : 'Sign in', 'sub' => $invitation ? 'Welcome, ' . $invitation['name'] . '. Choose a password to activate your account.' : 'Your username is the email address HR has on file for you. If you already have a staff login, its username and password work here too.'];
 require_once(__DIR__ . '/_auth_top.php');
 ?>
 <?php if ($invitation): ?>
@@ -40,8 +40,8 @@ require_once(__DIR__ . '/_auth_top.php');
 <?php endif; ?>
         <form id="emp-login-frm" action="" method="post">
           <div class="nv-field">
-            <label for="emp_email">Username (your email address)</label>
-            <input type="email" class="nv-input" id="emp_email" name="email" autofocus autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@company.com" required>
+            <label for="emp_email">Email address or staff username</label>
+            <input type="text" inputmode="email" class="nv-input" id="emp_email" name="email" autofocus autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@company.com or your staff username" required>
           </div>
           <div class="nv-field">
             <label for="emp_password">Password</label>

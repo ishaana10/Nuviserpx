@@ -7,6 +7,8 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 
 ### Demo walkthrough fixes
 
+- Staff logins also work on the employee portal: someone with a staff login linked to their employee record can sign in at the portal address with the same username (or email) and password, and sees only their own payslips and leave. It never opens the main app. A disabled login, a leaver, a login not linked to an employee, or one still waiting for its first password is refused, and wrong guesses are throttled the same way. Change Password is hidden there because it is changed from My Account.
+- Resending a sign-in link now says a link was sent instead of that a login was created.
 - One place to give someone access: the new-employee form has a **System access** choice (no login, self-service only, or staff login with a role), and the Employees list has **Give staff login** and **Resend sign-in link**. A staff login is created without anyone typing a password: the person is emailed a link, opens it and chooses their own (the link works once, expires in 7 days, and cannot reset an account that already has a password).
 - Ready-made roles (Accountant, Sales Officer, Purchasing Officer, Warehouse Officer, HR Manager, Employee) are copied into a company the first time they are used. After that they belong to the company and can be edited freely without affecting any other company.
 - Giving someone a staff login, or changing their role on the user form, is limited to access the person doing it holds themselves, so user management can no longer be used to hand out more than you have.
