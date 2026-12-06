@@ -48,7 +48,7 @@ class ShiftRosterService
         $s_name = $this->conn->real_escape_string($name);
         $s_start = $this->conn->real_escape_string($start_time);
         $s_end = $this->conn->real_escape_string($end_time);
-        $s_break = intval($break_duration_mins ?? 30);
+        $s_break = intval($break_duration_mins);
 
         $save = $this->conn->query("
             INSERT INTO `shift_types` (`tenant_id`, `name`, `start_time`, `end_time`, `break_duration_mins`, `status`)

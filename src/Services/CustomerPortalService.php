@@ -187,7 +187,7 @@ class CustomerPortalService
         }
         if (!$user) {
             // Unknown emails cost the same time as wrong passwords.
-            password_verify($password, '$2y$10$4atYI/I54Zf2duldz2eoGeLt85rsTV2yvoQVc7oLbm1JwmpyG6aDK');
+            $burn = password_verify($password, '$2y$10$4atYI/I54Zf2duldz2eoGeLt85rsTV2yvoQVc7oLbm1JwmpyG6aDK'); // the result is deliberately ignored: this only spends the same time
         }
         $throttle->record('customer_login', $email);
 

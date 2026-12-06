@@ -236,7 +236,7 @@ class EmployeePortalService
         $found = $q->get_result()->fetch_all(MYSQLI_ASSOC);
         if (!$found) {
             // An unknown username costs the same time as a wrong password.
-            password_verify($password, '$2y$10$4atYI/I54Zf2duldz2eoGeLt85rsTV2yvoQVc7oLbm1JwmpyG6aDK');
+            $burn = password_verify($password, '$2y$10$4atYI/I54Zf2duldz2eoGeLt85rsTV2yvoQVc7oLbm1JwmpyG6aDK'); // the result is deliberately ignored: this only spends the same time
         }
         foreach ($found as $u) {
             if (self::isLocked($u['locked_until'], $now)) {

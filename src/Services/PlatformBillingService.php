@@ -43,7 +43,10 @@ class PlatformBillingService
         if ($ok !== null) {
             return $ok;
         }
-        $has = fn(string $table, string $col): bool => (bool)@$conn->query("SHOW COLUMNS FROM `{$table}` LIKE '{$col}'")?->num_rows;
+        $has = function (string $table, string $col) use ($conn): bool {
+            $r = @$conn->query("SHOW COLUMNS FROM `{$table}` LIKE '{$col}'");
+            return $r instanceof \mysqli_result && $r->num_rows > 0;
+        };
         if ($has('tenants', 'is_platform_owner') && $has('party_list', 'linked_tenant_id') && $has('invoice_list', 'product_code') && $has('platform_invoices', 'owner_invoice_id')) {
             return $ok = true;
         }
