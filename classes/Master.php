@@ -1277,7 +1277,7 @@ class Master extends DBConnection
             return json_encode(['status' => 'failed', 'msg' => $r['msg']]);
         }
         $this->settings->log_audit('Staff login created', 'User Management', "Staff login #{$r['user_id']} created for employee #" . (int)($_POST['employee_id'] ?? 0) . " with role #{$roleId}.");
-        return json_encode($this->staff_invite_mail($email, (string)($_POST['name'] ?? $email), $r['token']));
+        return json_encode($this->staff_invite_mail($email, (string)($_POST['name'] ?? $email), $r['token'], 'Staff login created.'));
     }
 
     public function resend_staff_login()
@@ -1287,10 +1287,10 @@ class Master extends DBConnection
         if (!$r['ok']) {
             return json_encode(['status' => 'failed', 'msg' => $r['msg']]);
         }
-        return json_encode($this->staff_invite_mail($r['email'], $r['name'], $r['token']));
+        return json_encode($this->staff_invite_mail($r['email'], $r['name'], $r['token'], 'New sign-in link'));
     }
 
-    private function staff_invite_mail(string $email, string $name, string $token): array
+    private function staff_invite_mail(string $email, string $name, string $token, string $what): array
     {
         $sys = ['name' => ($this->settings->tenant_branding()['name'] ?: ($this->settings->info('name') ?: 'Nuvis ERPX'))];
         $sent = false;
@@ -1300,8 +1300,8 @@ class Master extends DBConnection
             error_log('[staff invite] ' . $e->getMessage());
         }
         return $sent
-            ? ['status' => 'success', 'msg' => 'Staff login created. A link to choose a password was emailed to ' . $email . '.']
-            : ['status' => 'success', 'msg' => 'Staff login created, but the email could not be sent. Check the email settings, then use "Resend sign-in link".'];
+            ? ['status' => 'success', 'msg' => ($what === 'New sign-in link' ? 'New sign-in link sent to ' . $email . '.' : 'Staff login created. A link to choose a password was emailed to ' . $email . '.')]
+            : ['status' => 'success', 'msg' => ($what === 'New sign-in link' ? 'The new link could not be emailed.' : $what . ' The email could not be sent.') . ' Check the email settings, then use "Resend sign-in link".'];
     }
 
     /** Public: the person opens their emailed link and chooses a password. */
@@ -1356,7 +1356,7 @@ class Master extends DBConnection
         }
         $svc = new \App\Services\EmployeePortalService($this->conn, $this->settings);
         if (\App\Services\EmployeePortalService::sessionExpired($p, time())
-            || !$svc->stillActive((int)$p['id'], (int)$p['tenant_id'], (int)$p['employee_id'], (string)($p['pv'] ?? ''))) {
+            || !$svc->stillActive((int)$p['id'], (int)$p['tenant_id'], (int)$p['employee_id'], (string)($p['pv'] ?? ''), (string)($p['kind'] ?? 'portal'))) {
             unset($_SESSION['employee_portal']);
             return null;
         }
@@ -1401,7 +1401,7 @@ class Master extends DBConnection
             return json_encode(['status' => 'failed', 'msg' => 'Please sign in again.']);
         }
         $svc = new \App\Services\EmployeePortalService($this->conn, $this->settings);
-        $r = $svc->changePassword($who[0], $who[1], $who[2], (string)($_POST['current'] ?? ''), (string)($_POST['password'] ?? ''), (string)($_POST['confirm'] ?? ''), (string)($_SERVER['REMOTE_ADDR'] ?? ''));
+        $r = $svc->changePassword($who[0], $who[1], $who[2], (string)($_POST['current'] ?? ''), (string)($_POST['password'] ?? ''), (string)($_POST['confirm'] ?? ''), (string)($_SERVER['REMOTE_ADDR'] ?? ''), (string)($_SESSION['employee_portal']['kind'] ?? 'portal'));
         if ($r['ok']) {
             session_regenerate_id(true);
             // This session stays signed in; every other one carries the old password version and ends.

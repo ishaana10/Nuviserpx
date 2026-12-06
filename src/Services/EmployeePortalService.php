@@ -217,8 +217,8 @@ class EmployeePortalService
     public function login(string $email, string $password, string $ip): array
     {
         $generic = ['ok' => false, 'msg' => 'Invalid email or password, or too many attempts. Please try again later.'];
-        $email = trim($email);
-        if (!self::validEmail($email) || $password === '' || strlen($password) > 200) {
+        $email = trim($email); // a portal account signs in with an email address; a staff login may use its username too
+        if ($email === '' || strlen($email) > 190 || $password === '' || strlen($password) > 200) {
             return $generic;
         }
         // Wrong guesses from one address, or against one username, are slowed down across every account.
@@ -227,6 +227,8 @@ class EmployeePortalService
         if ($wait > 0) {
             return ['ok' => false, 'msg' => 'Too many failed attempts. Try again in ' . AuthThrottleService::waitText($wait) . '.'];
         }
+        $found = [];
+        if (self::validEmail($email)) {
         $q = $this->conn->prepare("SELECT u.id, u.tenant_id, u.employee_id, u.email, u.password, u.locked_until FROM employee_portal_users u
             INNER JOIN employee_list e ON e.id = u.employee_id AND e.tenant_id = u.tenant_id AND e.delete_flag = 0 AND e.status = 1 AND (e.termination_date IS NULL OR e.termination_date >= CURDATE())
             WHERE u.email = ? AND u.status = 1");
@@ -234,7 +236,13 @@ class EmployeePortalService
         $q->execute();
         $now = time();
         $found = $q->get_result()->fetch_all(MYSQLI_ASSOC);
+        }
         if (!$found) {
+            // A staff login linked to an employee signs in here too, with the same password as the main app.
+            if ($staff = $this->staffLogin($email, $password, $ip)) {
+                $throttle->clear('employee_login', $email, $ip);
+                return $staff;
+            }
             // An unknown username costs the same time as a wrong password.
             $burn = password_verify($password, '$2y$10$4atYI/I54Zf2duldz2eoGeLt85rsTV2yvoQVc7oLbm1JwmpyG6aDK'); // the result is deliberately ignored: this only spends the same time
         }
@@ -267,10 +275,33 @@ class EmployeePortalService
         }
     }
 
-    private function sessionFor(array $u, ?string $hash = null): array
+    /**
+     * A staff login (users table) linked to an active employee. Returns the signed-in result, or null when this
+     * identifier and password are not a usable staff login. Never opens the main app: the session is the employee's own.
+     *
+     * @return array{ok:bool,msg:string,session:array}|null
+     */
+    private function staffLogin(string $ident, string $password, string $ip): ?array
+    {
+        $q = $this->conn->prepare("SELECT u.id, u.tenant_id, u.employee_id, u.email, u.username, u.password FROM users u
+            INNER JOIN employee_list e ON e.id = u.employee_id AND e.tenant_id = u.tenant_id AND e.delete_flag = 0 AND e.status = 1 AND (e.termination_date IS NULL OR e.termination_date >= CURDATE())
+            WHERE (u.username = ? OR u.email = ?) AND u.status = 1 AND u.employee_id > 0 AND u.password <> '" . StaffAccessService::UNSET . "'");
+        $q->bind_param('ss', $ident, $ident);
+        $q->execute();
+        foreach ($q->get_result()->fetch_all(MYSQLI_ASSOC) as $u) {
+            if (!empty($u['password']) && password_verify($password, (string)$u['password'])) {
+                $u['email'] = (string)($u['email'] ?: $u['username']);
+                $this->log((int)$u['tenant_id'], (int)$u['employee_id'], 'login', 'Signed in (staff login)', $ip);
+                return ['ok' => true, 'msg' => 'Signed in.', 'session' => $this->sessionFor($u, null, 'staff')];
+            }
+        }
+        return null;
+    }
+
+    private function sessionFor(array $u, ?string $hash = null, string $kind = 'portal'): array
     {
         $now = time();
-        return ['id' => (int)$u['id'], 'tenant_id' => (int)$u['tenant_id'], 'employee_id' => (int)$u['employee_id'], 'email' => (string)$u['email'],
+        return ['kind' => $kind, 'id' => (int)$u['id'], 'tenant_id' => (int)$u['tenant_id'], 'employee_id' => (int)$u['employee_id'], 'email' => (string)$u['email'],
             'pv' => self::passwordVersion($hash ?? ($u['password'] ?? null)), 'started' => $now, 'last_seen' => $now];
     }
 
@@ -280,8 +311,11 @@ class EmployeePortalService
      *
      * @return array{ok:bool,msg:string}
      */
-    public function changePassword(int $portalUserId, int $tenantId, int $employeeId, string $current, string $new, string $confirm, string $ip): array
+    public function changePassword(int $portalUserId, int $tenantId, int $employeeId, string $current, string $new, string $confirm, string $ip, string $kind = 'portal'): array
     {
+        if ($kind === 'staff') {
+            return ['ok' => false, 'msg' => 'You sign in with your staff login. Change your password from My Account in the main app.'];
+        }
         $q = $this->conn->prepare("SELECT id, email, password, locked_until FROM employee_portal_users WHERE id = ? AND tenant_id = ? AND employee_id = ? AND status = 1");
         $q->bind_param('iii', $portalUserId, $tenantId, $employeeId);
         $q->execute();
@@ -317,8 +351,17 @@ class EmployeePortalService
      * Is this portal account still switched on, and is the employee still employed? HR can revoke access, a leaving date can pass
      * and the password can change while someone is signed in. With $pv the session must also carry the current password version.
      */
-    public function stillActive(int $portalUserId, int $tenantId, int $employeeId, ?string $pv = null): bool
+    public function stillActive(int $portalUserId, int $tenantId, int $employeeId, ?string $pv = null, string $kind = 'portal'): bool
     {
+        if ($kind === 'staff') {
+            $q = $this->conn->prepare("SELECT u.password FROM users u
+                INNER JOIN employee_list e ON e.id = u.employee_id AND e.tenant_id = u.tenant_id AND e.delete_flag = 0 AND e.status = 1 AND (e.termination_date IS NULL OR e.termination_date >= CURDATE())
+                WHERE u.id = ? AND u.tenant_id = ? AND u.employee_id = ? AND u.status = 1 AND u.password <> '" . StaffAccessService::UNSET . "' LIMIT 1");
+            $q->bind_param('iii', $portalUserId, $tenantId, $employeeId);
+            $q->execute();
+            $row = $q->get_result()->fetch_assoc();
+            return $row && ($pv === null || ($pv !== '' && hash_equals(self::passwordVersion($row['password']), $pv)));
+        }
         $q = $this->conn->prepare("SELECT u.password FROM employee_portal_users u
             INNER JOIN employee_list e ON e.id = u.employee_id AND e.tenant_id = u.tenant_id AND e.delete_flag = 0 AND e.status = 1 AND (e.termination_date IS NULL OR e.termination_date >= CURDATE())
             WHERE u.id = ? AND u.tenant_id = ? AND u.employee_id = ? AND u.status = 1 LIMIT 1");

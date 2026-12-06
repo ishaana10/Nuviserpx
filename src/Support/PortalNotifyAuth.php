@@ -27,7 +27,7 @@ final class PortalNotifyAuth
                 return null;
             }
             $svc = new EmployeePortalService($conn);
-            if (!$svc->stillActive((int)$p['id'], (int)$p['tenant_id'], (int)$p['employee_id'], (string)($p['pv'] ?? ''))) {
+            if (!$svc->stillActive((int)$p['id'], (int)$p['tenant_id'], (int)$p['employee_id'], (string)($p['pv'] ?? ''), (string)($p['kind'] ?? 'portal'))) {
                 return null;
             }
             return ['audience' => 'employee', 'tenant_id' => (int)$p['tenant_id'], 'recipient_id' => (int)$p['employee_id'], 'preview' => false];

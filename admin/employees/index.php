@@ -124,7 +124,7 @@ try {
 				                    <a class="dropdown-item give_staff" href="javascript:void(0)" data-id="<?php echo (int)$row['id'] ?>" data-email="<?php echo htmlspecialchars((string)($row['email'] ?? ''), ENT_QUOTES) ?>"><span class="fa fa-key text-primary"></span> Give staff login</a>
 				                    <?php endif; ?>
 				                    <?php if(isset($staff_logins[(int)$row['id']]) && !isset($portal_status[(int)$row['id']])): ?>
-				                    <span class="dropdown-item-text small text-muted" style="white-space:normal;max-width:230px">Has a staff login, so they already see their own pay, leave and claims in the main app. No portal invite needed.</span>
+				                    <span class="dropdown-item-text small text-muted" style="white-space:normal;max-width:230px">Has a staff login, so they already see their own pay, leave and claims in the main app, or on the portal with the same username and password. No portal invite needed.</span>
 				                    <?php else: ?>
 				                    <a class="dropdown-item invite_portal" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-envelope text-info"></span> <?php echo ($portal_status[(int)$row['id']] ?? '') === '' ? 'Invite to self-service' : 'Resend invitation' ?></a>
 				                    <?php endif; ?>
