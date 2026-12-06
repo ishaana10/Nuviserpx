@@ -15,8 +15,14 @@ if ($scope !== null) {
 
 $portal_status = [];
 $staff_logins = [];
+$awaiting = [];
+$role_opts = [];
+$can_users = false;
 try {
     $staff_logins = \App\Support\EmployeeLink::staffLogins($conn, (int)$tenant_id);
+    $awaiting = \App\Support\EmployeeLink::awaitingPassword($conn, (int)$tenant_id);
+    $role_opts = \App\Support\RoleTemplates::options($conn, (int)$tenant_id);
+    $can_users = $_settings->can_access('users_manage');
 } catch (\Throwable $e) {
     $staff_logins = [];
 }
@@ -112,6 +118,11 @@ try {
 				                  <div class="dropdown-menu" role="menu">
 				                    <?php if($can_edit): ?>
 				                    <a class="dropdown-item edit_data" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-edit text-primary"></span> Edit</a>
+				                    <?php if($can_users && isset($awaiting[(int)$row['id']])): ?>
+				                    <a class="dropdown-item resend_staff" href="javascript:void(0)" data-user="<?php echo (int)$awaiting[(int)$row['id']] ?>"><span class="fa fa-paper-plane text-info"></span> Resend sign-in link</a>
+				                    <?php elseif($can_users && !isset($staff_logins[(int)$row['id']])): ?>
+				                    <a class="dropdown-item give_staff" href="javascript:void(0)" data-id="<?php echo (int)$row['id'] ?>" data-email="<?php echo htmlspecialchars((string)($row['email'] ?? ''), ENT_QUOTES) ?>"><span class="fa fa-key text-primary"></span> Give staff login</a>
+				                    <?php endif; ?>
 				                    <?php if(isset($staff_logins[(int)$row['id']]) && !isset($portal_status[(int)$row['id']])): ?>
 				                    <span class="dropdown-item-text small text-muted" style="white-space:normal;max-width:230px">Has a staff login, so they already see their own pay, leave and claims in the main app. No portal invite needed.</span>
 				                    <?php else: ?>
@@ -186,6 +197,34 @@ try {
 			};
 			if(ask){ nvConfirm(ask, run); } else { run(); }
 		}
+		var STAFF_ROLES = <?php echo json_encode(array_map(function($o){ return ['v' => $o['template'] !== '' ? 't:' . $o['template'] : (string)$o['id'], 'n' => $o['name'] . ($o['template'] !== '' ? ' (ready-made)' : '')]; }, $role_opts)) ?>;
+		$('.give_staff').click(function(){
+			var id = $(this).attr('data-id'), email = $(this).attr('data-email') || '';
+			var opts = STAFF_ROLES.map(function(r){ return '<option value="'+r.v+'">'+$('<div>').text(r.n).html()+'</option>'; }).join('');
+			var $m = $('<div class="modal fade" tabindex="-1"><div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title"><i class="fa fa-key"></i> Give staff login</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div><div class="modal-body"><div class="form-group"><label>Email (their username)</label><input type="email" class="form-control form-control-sm" id="gs_email"></div><div class="form-group"><label>Role</label><select class="form-control form-control-sm" id="gs_role">'+opts+'</select></div><small class="text-muted">They are emailed a link to choose their own password. You never see or set it.</small></div><div class="modal-footer"><button type="button" class="btn btn-primary btn-sm" id="gs_go">Create and send link</button><button type="button" class="btn btn-default btn-sm" data-dismiss="modal">Cancel</button></div></div></div></div>');
+			$m.find('#gs_email').val(email);
+			$('body').append($m);
+			$m.on('hidden.bs.modal', function(){ $m.remove(); });
+			$m.find('#gs_go').click(function(){
+				var role = String($m.find('#gs_role').val()), data = {employee_id: id, email: $m.find('#gs_email').val()};
+				if(role.indexOf('t:') === 0){ data.template = role.substring(2); } else { data.role_id = role; }
+				start_loader();
+				$.post(_base_url_+'classes/Master.php?f=grant_staff_login', data, function(r){
+					end_loader();
+					if(r.status === 'success'){ alert_toast(r.msg, 'success'); setTimeout(function(){ location.reload(); }, 1800); }
+					else { alert_toast(r.msg || 'Could not create the login.', 'error'); }
+				}, 'json').fail(function(){ end_loader(); alert_toast('An error occurred.', 'error'); });
+			});
+			$m.modal('show');
+		});
+		$('.resend_staff').click(function(){
+			var uid = $(this).attr('data-user');
+			start_loader();
+			$.post(_base_url_+'classes/Master.php?f=resend_staff_login', {user_id: uid}, function(r){
+				end_loader();
+				alert_toast(r.msg || 'Done', r.status === 'success' ? 'success' : 'error');
+			}, 'json').fail(function(){ end_loader(); alert_toast('An error occurred.', 'error'); });
+		});
 		$('.invite_portal').click(function(){ portal_call('invite_employee_portal', $(this).attr('data-id'), null) })
 		$('.revoke_portal').click(function(){ portal_call('revoke_employee_portal', $(this).attr('data-id'), 'Remove this employee\'s self-service access?') })
 		$('.edit_data').click(function(){

@@ -70,6 +70,25 @@ if (!isset($id)) {
 				<input type="text" name="phone" id="phone" class="form-control form-control-sm rounded-0" value="<?php echo isset($phone) ? htmlspecialchars((string)($phone), ENT_QUOTES) : ''; ?>" />
 			</div>
 		</div>
+		<?php if(empty($id) && $_settings->can_access('users_manage')): $__ropts = \App\Support\RoleTemplates::options($conn, (int)$_settings->active_tenant_id()); ?>
+		<div class="form-group border rounded p-2 bg-light" id="access-block">
+			<label for="access_mode" class="control-label">System access</label>
+			<select name="access_mode" id="access_mode" class="form-control form-control-sm rounded-0">
+				<option value="none">No login (employee record only)</option>
+				<option value="portal">Self-service only (payslips and leave, no access to the books)</option>
+				<option value="staff">Staff login (works in the system with a role)</option>
+			</select>
+			<div id="access-role" style="display:none" class="mt-2">
+				<label for="access_role" class="control-label">Role</label>
+				<select name="access_role" id="access_role" class="form-control form-control-sm rounded-0">
+					<?php foreach($__ropts as $__o): ?>
+					<option value="<?php echo $__o['template'] !== '' ? 't:' . htmlspecialchars($__o['template']) : (int)$__o['id'] ?>"><?php echo htmlspecialchars($__o['name']) . ($__o['template'] !== '' ? ' (ready-made)' : '') ?></option>
+					<?php endforeach; ?>
+				</select>
+			</div>
+			<small class="form-text text-muted" id="access-help">The person is emailed a link to choose their own password. Uses the email address above.</small>
+		</div>
+		<?php endif; ?>
 		<div class="row">
 			<div class="col-md-6 form-group">
 				<label for="annual_salary" class="control-label">Annual Gross Salary<?php echo $_settings->currency_tag() ?></label>
@@ -268,6 +287,11 @@ if (!isset($id)) {
 <?php else: ?>
 <script>
 	$(document).ready(function(){
+		$('#access_mode').on('change', function(){
+			var v = $(this).val();
+			$('#access-role').toggle(v === 'staff');
+			$('#access-help').toggle(v !== 'none');
+		}).trigger('change');
 		$('#employee-form').submit(function(e){
 			e.preventDefault();
             var _this = $(this)
@@ -289,6 +313,21 @@ if (!isset($id)) {
 				},
 				success:function(resp){
 					if(typeof resp =='object' && resp.status == 'success'){
+						var mode = $('#access_mode').val();
+						if(mode && mode !== 'none' && resp.id){
+							var data = {employee_id: resp.id, email: $('#email').val(), name: $('#firstname').val()};
+							var fn = 'invite_employee_portal';
+							if(mode === 'staff'){
+								fn = 'grant_staff_login';
+								var role = String($('#access_role').val() || '');
+								if(role.indexOf('t:') === 0){ data.template = role.substring(2); } else { data.role_id = role; }
+							}
+							$.post(_base_url_+'classes/Master.php?f='+fn, data, function(r){
+								alert_toast((r && r.msg) ? r.msg : 'Employee saved.', (r && r.status === 'success') ? 'success' : 'warning');
+								setTimeout(function(){ location.reload(); }, 1800);
+							}, 'json').fail(function(){ alert_toast('Employee saved, but the login could not be created. Use Give staff login on the list.', 'warning'); setTimeout(function(){ location.reload(); }, 2500); });
+							return;
+						}
 						location.reload()
 					}else if(resp.status == 'failed' && !!resp.msg){
                         var el = $('<div>')

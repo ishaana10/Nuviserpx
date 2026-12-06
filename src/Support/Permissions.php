@@ -403,7 +403,7 @@ final class Permissions
 
     // Customer-portal actions that run under a customer session (login_type 2),
     // not an admin session — exempt from the admin access-control gate.
-    public const PUBLIC_ACTIONS = ['customer_login', 'customer_forgot_password', 'customer_reset_password', 'customer_register', 'save_proposal_signature', 'employee_portal_login', 'employee_portal_activate', 'employee_portal_leave_apply', 'employee_portal_leave_cancel', 'employee_portal_leave_preview', 'employee_portal_change_password'];
+    public const PUBLIC_ACTIONS = ['customer_login', 'customer_forgot_password', 'customer_reset_password', 'customer_register', 'save_proposal_signature', 'staff_set_password', 'employee_portal_login', 'employee_portal_activate', 'employee_portal_leave_apply', 'employee_portal_leave_cancel', 'employee_portal_leave_preview', 'employee_portal_change_password'];
 
     private const ACTION_MAP = [
         // Accounting - chart of accounts, groups, banks
@@ -538,6 +538,8 @@ final class Permissions
         'delete_employee'       => ['employees', 'delete'],
         'invite_employee_portal' => ['employees', 'save'],
         'revoke_employee_portal' => ['employees', 'save'],
+        'grant_staff_login'     => ['users_manage'],
+        'resend_staff_login'    => ['users_manage'],
         'save_attendance'       => ['attendance', 'save'],
         'delete_attendance'     => ['attendance', 'delete'],
         'save_leave'            => ['leaves', 'save'],
@@ -625,8 +627,8 @@ final class Permissions
         'terminate_session'     => ['users_manage'],
         // Developer-only (super administrator)
         'clear_error_log'       => [self::SUPER_ONLY],
-        'save_role'             => [self::SUPER_ONLY],
-        'delete_role'           => [self::SUPER_ONLY],
+        'save_role'             => ['users_manage'],
+        'delete_role'           => ['users_manage'],
         'save_tenant'           => [self::SUPER_ONLY],
         'delete_tenant'         => [self::SUPER_ONLY],
         'save_plan'             => [self::SUPER_ONLY],
@@ -745,7 +747,7 @@ final class Permissions
         'tax'               => 'settings_manage',
         'templates'         => 'settings_manage',
         // developer-only (super administrator)
-        'roles'             => self::SUPER_ONLY,
+        'roles'             => 'users_manage', // a company's own administrator shapes its roles (never beyond their own permissions)
         'user/permissions'  => self::SUPER_ONLY,
         'tenants'           => self::SUPER_ONLY,
         'developer'         => self::SUPER_ONLY,

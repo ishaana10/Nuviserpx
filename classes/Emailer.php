@@ -544,6 +544,23 @@ class Emailer {
         return self::send_email($to, $subject, $html);
     }
 
+    /** Invites a new staff member to choose their own password. */
+    public static function send_staff_invite($to, $name, $set_password_url, $sys_info = [], $days = 7) {
+        $company_name = $sys_info['name'] ?? 'Nuvis ERPX';
+        $subject = "Set up your sign-in - " . $company_name;
+        $body = "
+        <h3>Dear " . htmlspecialchars($name) . ",</h3>
+        <p>An account has been created for you on <b>" . htmlspecialchars($company_name) . "</b>. Your username is this email address (<b>" . htmlspecialchars($to) . "</b>).</p>
+        <p>Choose your own password to start:</p>
+        <div style='text-align: center; margin: 30px 0;'>
+            <a href='" . htmlspecialchars($set_password_url) . "' style='background-color: #0284c7; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 16px; display: inline-block;'>Choose my password &rarr;</a>
+        </div>
+        <p style='font-size: 13px; color: #666;'>Or copy and paste this URL into your browser:<br><a href='" . htmlspecialchars($set_password_url) . "'>" . htmlspecialchars($set_password_url) . "</a></p>
+        <p style='font-size: 13px; color: #666;'>This link is valid for " . (int)$days . " days and works once. If you did not expect this email, you can ignore it.</p>";
+        $html = self::wrap_template("Welcome", $body, $company_name);
+        return self::send_email($to, $subject, $html);
+    }
+
     /** Tells an employee their leave request was approved or rejected. */
     public static function send_leave_decision_email($to, $employee_name, $leave, $status, $sys_info = []) {
         $company_name = $sys_info['name'] ?? 'Nuvis ERPX';

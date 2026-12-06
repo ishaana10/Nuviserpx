@@ -49,12 +49,13 @@ foreach (['Tenants / Companies', 'System &amp; Branding', 'System & Branding', '
 }
 
 // page-level gates (a hand-typed URL is refused too)
-foreach (['tenants', 'developer/dashboard', 'system_info', 'roles', 'settings/security', 'settings/email_templates', 'settings/backup', 'settings/active_sessions'] as $pg) {
+foreach (['tenants', 'developer/dashboard', 'system_info', 'settings/security', 'settings/email_templates', 'settings/backup', 'settings/active_sessions'] as $pg) {
     check("page is developer-only: $pg", P::forPage($pg) === P::SUPER_ONLY);
 }
 foreach (['settings/currencies', 'settings/financial_settings', 'settings/audit_logs', 'settings/extrafields', 'templates/manage_template', 'billing/my_plan'] as $pg) {
     check("page needs settings_manage: $pg", P::forPage($pg) === 'settings_manage');
 }
+check('roles need users_manage (a company\'s administrator edits its own roles)', P::forPage('roles') === 'users_manage');
 check('webhooks need webhooks_manage', P::forPage('webhooks') === 'webhooks_manage');
 
 // the company switcher stays behind the developer check
