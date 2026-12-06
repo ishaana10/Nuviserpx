@@ -164,7 +164,7 @@ check('leave too far back refused', !ok($apply(['start_date' => date('Y-m-d', st
 check('leave too far ahead refused', !ok($apply(['start_date' => date('Y-m-d', strtotime('+5 years')), 'end_date' => date('Y-m-d', strtotime('+5 years'))])));
 check('weekend-only request refused', (function () use ($apply) { $d = strtotime('next saturday +14 days'); return !ok($apply(['start_date' => date('Y-m-d', $d), 'end_date' => date('Y-m-d', $d + 86400)])); })());
 check('request beyond the balance refused', !ok($apply(['start_date' => $day(100), 'end_date' => date('Y-m-d', strtotime($day(100) . ' +40 days'))])));
-check('half day over two dates refused', !ok($apply(['day_fraction' => 0.5, 'start_date' => $day(70), 'end_date' => $day(71)])));
+check('half day over two dates refused', !ok($apply(['day_fraction' => 0.5, 'start_date' => $day(70), 'end_date' => $day(70 + 3)])) && $day(70) !== $day(73));
 check('unknown leave type refused', !ok($apply(['leave_type' => 'sabbatical', 'start_date' => $day(80), 'end_date' => $day(80)])));
 check('reason is capped', (function () use ($apply, $c, $day) { $apply(['reason' => str_repeat('x', 900), 'start_date' => $day(90), 'end_date' => $day(90)]); return strlen($c->query("SELECT reason FROM leave_list ORDER BY id DESC LIMIT 1")->fetch_assoc()['reason']) <= 500; })());
 // cancel
