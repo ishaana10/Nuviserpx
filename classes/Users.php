@@ -125,6 +125,13 @@ Class Users extends DBConnection {
 				$rid = (int)$_POST['role_id'];
 				$r_ok = $this->conn->query("SELECT id FROM `roles` WHERE id = {$rid} AND tenant_id = {$target_tenant} AND delete_flag = 0");
 				if(!$r_ok || $r_ok->num_rows === 0){ $_POST['role_id'] = 0; }
+				elseif(!$is_super && $rid !== (int)($target['role_id'] ?? 0)){
+					// Giving someone a different role: only access the person assigning it holds themselves.
+					$beyond = \App\Support\RoleGrant::beyond($this->conn, (int)$target_tenant, $rid, fn($k) => $this->settings->can_access($k));
+					if($beyond){
+						return json_encode(array('status' => 'failed', 'msg' => 'You can only give a login access you have yourself. That role includes: ' . implode(', ', array_map(fn($k) => \App\Support\Permissions::label($k), array_slice($beyond, 0, 6))) . '. Pick a smaller role.'));
+					}
+				}
 			}
 			// Validate employee_id belongs to the resolved tenant, else clear it.
 			if(!empty($_POST['employee_id']) && (int)$_POST['employee_id'] > 0){

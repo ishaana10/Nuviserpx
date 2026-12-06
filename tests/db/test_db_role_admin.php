@@ -29,4 +29,11 @@ check('another company\'s role is not touched', $c->query("SELECT name FROM role
 SystemSettings::$super = true;
 $r = json_decode($svc->saveRole(['name' => 'Everything', 'permissions' => ['journals_delete', 'settings_manage']]), true);
 check('the developer is not limited', $r['status'] === 'success');
+SystemSettings::$super = false;
+$can = fn($k) => (new SystemSettings())->can_access($k);
+$c->query("INSERT INTO roles (id, tenant_id, name, permissions) VALUES (191,1,'Small','invoices_view'),(192,1,'Big','invoices_view,journals_delete,payroll_pay')");
+check('a role within what the granter holds is allowed', \App\Support\RoleGrant::beyond($c, 1, 191, $can) === []);
+check('a role with permissions the granter lacks is refused, and names them', in_array('journals_delete', \App\Support\RoleGrant::beyond($c, 1, 192, $can), true) && in_array('payroll_pay', \App\Support\RoleGrant::beyond($c, 1, 192, $can), true));
+check('another company\'s role is refused outright', \App\Support\RoleGrant::beyond($c, 1, 90, $can) !== []);
+check('a ready-made role that exceeds the granter is detected before it is created', \App\Support\RoleGrant::beyondTemplate('hr_manager', $can) !== [] && \App\Support\RoleGrant::beyondTemplate('employee', fn($k) => true) === []);
 nv_done();

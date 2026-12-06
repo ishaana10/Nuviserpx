@@ -16,4 +16,7 @@ check(strpos($m, "'grant_staff_login', 'resend_staff_login', 'staff_set_password
 check(strpos($p, "'grant_staff_login'     => ['users_manage']") !== false && strpos($p, "'resend_staff_login'    => ['users_manage']") !== false, 'granting a login needs the user-management permission');
 check(strpos($p, "'staff_set_password', 'employee_portal_login'") !== false, 'choosing a password from the emailed link is public (the link is the secret)');
 check(is_file("$root/set_password.php") && strpos((string)file_get_contents("$root/set_password.php"), 'staff_set_password') !== false, 'the set-password page exists');
+$u = (string)file_get_contents("$root/classes/Users.php");
+check(strpos($m, 'RoleGrant::beyond') !== false && strpos($m, 'RoleGrant::beyondTemplate') !== false, 'giving a staff login a role is limited to access the granter holds');
+check(strpos($u, 'RoleGrant::beyond(') !== false, 'assigning a role on the user form is limited the same way');
 echo "All checks passed.\n";
