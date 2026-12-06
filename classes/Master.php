@@ -1257,6 +1257,16 @@ class Master extends DBConnection
     {
         $tenant = (int)$this->settings->active_tenant_id();
         $roleId = (int)($_POST['role_id'] ?? 0);
+        // A person managing users can only give a login the access they hold themselves (the developer is not limited).
+        $can = fn(string $k): bool => $this->settings->can_access($k);
+        if (!$this->settings->is_super_admin()) {
+            $beyond = ($roleId === 0 && !empty($_POST['template']))
+                ? \App\Support\RoleGrant::beyondTemplate((string)$_POST['template'], $can)
+                : \App\Support\RoleGrant::beyond($this->conn, $tenant, $roleId, $can);
+            if ($beyond) {
+                return json_encode(['status' => 'failed', 'msg' => 'You can only give a login access you have yourself. That role includes: ' . implode(', ', array_map(fn($k) => \App\Support\Permissions::label($k), array_slice($beyond, 0, 6))) . (count($beyond) > 6 ? ' and more' : '') . '. Pick a smaller role, or ask someone with that access.']);
+            }
+        }
         if ($roleId === 0 && !empty($_POST['template'])) {
             $roleId = \App\Support\RoleTemplates::ensure($this->conn, $tenant, (string)$_POST['template']);
         }
