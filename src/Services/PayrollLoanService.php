@@ -61,10 +61,13 @@ class PayrollLoanService
         return $err;
     }
 
-    /** Pure: the journal lines [account_id, debit, credit, description] for paying a loan out. */
+    /** Pure: the journal lines (account_id, debit, credit, description) for paying a loan out, in the shape JournalService reads. */
     public static function issueLines(int $loansAcc, int $bankAcc, float $amount, string $label): array
     {
-        return [[$loansAcc, $amount, 0, $label], [$bankAcc, 0, $amount, $label]];
+        return [
+            ['account_id' => $loansAcc, 'debit' => $amount, 'credit' => 0.0, 'description' => $label],
+            ['account_id' => $bankAcc, 'debit' => 0.0, 'credit' => $amount, 'description' => $label],
+        ];
     }
 
     /** Active loans with instalments due in a payroll ending $periodEnd, as payroll deduction lines. */
