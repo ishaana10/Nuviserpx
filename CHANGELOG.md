@@ -8,6 +8,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 ### Demo walkthrough fixes
 
 - Email Payslip: typing something that is not an email address (for example "not-an-email") went to the mail server and came back as "Failed to send payslip email. Please check SMTP settings." It now says "Enter a valid email address, for example name@company.com." before anything is sent.
+- Journal list: "Reverse" was offered on journals that had already been reversed (the server refused it with "already reversed by ..."). It is now hidden once a journal has a reversal.
 - Invoice form: a row added with "Add Row" had no "+ Create new item..." option, and items created while writing the invoice appeared only in the rows that already existed. New rows now copy the first row's item list, so both work in every row.
 - Quick-add customer on the invoice form: it put a random three-digit code in the form (CUST-857), so two customers could clash and the user got "Party Code already exists". The form now leaves the code blank and the server numbers it like every other customer (CUST-YYYYMM-n); blank-code vendors still get VEN-n. Custom-field dates now show as 05 Dec 2026 like other dates on the page.
 - Support tickets: a ticket could be created and replied to but never removed, so test and mistaken tickets stayed on the list for good. The ticket list now has a confirmed Delete, which removes the ticket together with its replies and custom-field values.
