@@ -3,6 +3,7 @@
  * Parties (customers) endpoint — Nuvis ERPX API v1
  *
  *   GET  /api/v1/parties.php?email=a@b.c  or  ?tin=123   look up a customer (read_parties)
+ *   GET  /api/v1/parties.php?list=1[&q=text]            this company's customers (read_parties)
  *   POST /api/v1/parties.php                             find-or-create by lower-cased email, else TIN (write_parties)
  *        {"name":"…","email":"…","tin":"…","phone":"…","address":"…"} -> {id, party_code, created}
  */
@@ -15,6 +16,10 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 if ($method === 'GET') {
     check_permission('read_parties');
+    if (isset($_GET['list'])) {   // ?list=1&q=&limit=  this company's customers
+        $rows = ExternalPartyService::directory($conn, (int)$api_tenant_id, (string)($_GET['q'] ?? ''), (int)($_GET['limit'] ?? 500));
+        api_respond(200, ['status' => 'success', 'count' => count($rows), 'data' => $rows]);
+    }
     $row = ExternalPartyService::find($conn, (int)$api_tenant_id, $_GET['email'] ?? null, $_GET['tin'] ?? null);
     if (!$row) api_respond(404, ['status' => 'not_found', 'message' => 'Party not found.']);
     api_respond(200, ['status' => 'success', 'data' => [
