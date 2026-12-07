@@ -25,8 +25,12 @@ class RoleService
         $tenant_id = $this->settings->active_tenant_id();
         $id = !empty($id) ? $this->conn->real_escape_string((string)$id) : '';
 
-        $name = isset($name) ? $this->conn->real_escape_string((string)$name) : '';
-        $description = isset($description) ? $this->conn->real_escape_string((string)$description) : '';
+        $name = trim((string)($name ?? ''));
+        if ($name === '') {
+            return json_encode(['status' => 'failed', 'msg' => 'Give the role a name.']);
+        }
+        $name = $this->conn->real_escape_string($name);
+        $description = isset($description) ? $this->conn->real_escape_string(trim((string)$description)) : '';
         // Only registry-known permission keys are stored; the wildcard and any
         // unknown keys submitted via a crafted request are discarded.
         $keys = Permissions::sanitize($permissions ?? null);
