@@ -59,7 +59,12 @@ Class Users extends DBConnection {
 		}
 
 		// Username uniqueness (escaped; excludes the record being edited).
+		$name_problem = \App\Support\UserNames::problem($_POST);
+		if($name_problem !== null){
+			return json_encode(array('status' => 'failed', 'msg' => $name_problem));
+		}
 		$username = isset($_POST['username']) ? trim((string)$_POST['username']) : '';
+		if(isset($_POST['username'])){ $_POST['username'] = $username; }
 		$username_esc = $this->conn->real_escape_string($username);
 		$chk = $this->conn->query("SELECT id FROM `users` WHERE username = '{$username_esc}' ".($id>0? " AND id != {$id} " : ""))->num_rows;
 		if($chk > 0){
