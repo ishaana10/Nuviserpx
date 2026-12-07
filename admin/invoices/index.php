@@ -122,6 +122,9 @@
 				                    <?php if($row['balance'] > 0): ?>
 				                    <a class="dropdown-item" href="./?page=payments/manage_payment&party_id=<?php echo $row['party_id'] ?>&invoice_id=<?php echo $row['id'] ?>"><span class="fa fa-money-bill-wave text-success"></span> Record Receipt</a>
 				                    <?php endif; ?>
+				                    <?php if(!in_array($row['status'], ['cancelled', 'draft'], true)): ?>
+				                    <a class="dropdown-item cancel_data" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-ban text-warning"></span> Cancel invoice</a>
+				                    <?php endif; ?>
 				                    <div class="dropdown-divider"></div>
 				                    <a class="dropdown-item delete_data" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-trash text-danger"></span> Delete</a>
 				                  </div>
@@ -138,6 +141,10 @@
 	$(document).ready(function(){
 		$('.delete_data').click(function(){
 			_conf("Delete this invoice? Only draft and cancelled invoices can be deleted; cancel a posted invoice first (this reverses it in the ledger and returns its stock).","delete_invoice",[$(this).attr('data-id')])
+		})
+		$('.cancel_data').click(function(){
+			var id = $(this).attr('data-id');
+			nvConfirm("Cancel this invoice? It is reversed in the ledger, its stock is returned and nothing stays owing. The invoice stays on record as cancelled.", function(){ cancel_invoice(id); });
 		})
 		$('.send_email').click(function(){
 			var id = $(this).attr('data-id');
@@ -174,6 +181,20 @@
 			order: [0, 'asc']
 		});
 	})
+	function cancel_invoice($id){
+		start_loader();
+		$.ajax({
+			url:_base_url_+"classes/Master.php?f=cancel_invoice",
+			method:"POST",
+			data:{id: $id},
+			dataType:"json",
+			error:err=>{ console.log(err); alert_toast("An error occurred.",'error'); end_loader(); },
+			success:function(resp){
+				if(typeof resp== 'object' && resp.status == 'success'){ location.reload(); }
+				else{ alert_toast((resp && resp.msg) || "An error occurred.",'error'); end_loader(); }
+			}
+		})
+	}
 	function delete_invoice($id){
 		start_loader();
 		$.ajax({
@@ -190,7 +211,7 @@
 				if(typeof resp== 'object' && resp.status == 'success'){
 					location.reload();
 				}else{
-					alert_toast("An error occurred.",'error');
+					alert_toast((resp && resp.msg) || "An error occurred.",'error');
 					end_loader();
 				}
 			}
