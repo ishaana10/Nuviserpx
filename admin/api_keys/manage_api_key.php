@@ -80,6 +80,14 @@ $permissions_list = isset($permissions) ? explode(',', $permissions) : [];
 						<label class="custom-control-label" for="perm_read_journals">Read General Ledger</label>
 					</div>
 					<div class="custom-control custom-checkbox mb-2">
+						<input type="checkbox" class="custom-control-input perm-item" id="perm_write_journals" name="permissions[]" value="write_journals" <?php echo in_array('write_journals', $permissions_list) ? 'checked' : '' ?>>
+						<label class="custom-control-label" for="perm_write_journals">Post Journal Entries</label>
+					</div>
+					<div class="custom-control custom-checkbox mb-2">
+						<input type="checkbox" class="custom-control-input perm-item" id="perm_read_payroll" name="permissions[]" value="read_payroll" <?php echo in_array('read_payroll', $permissions_list) ? 'checked' : '' ?>>
+						<label class="custom-control-label" for="perm_read_payroll">Read Payroll</label>
+					</div>
+					<div class="custom-control custom-checkbox mb-2">
 						<input type="checkbox" class="custom-control-input perm-item" id="perm_manage_webhooks" name="permissions[]" value="manage_webhooks" <?php echo in_array('manage_webhooks', $permissions_list) ? 'checked' : '' ?>>
 						<label class="custom-control-label" for="perm_manage_webhooks">Manage Webhooks</label>
 					</div>
