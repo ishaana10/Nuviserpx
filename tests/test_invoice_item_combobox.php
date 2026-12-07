@@ -13,7 +13,7 @@ check('every line select becomes a tag-enabled combobox', strpos($page, 'functio
 check('typed names post a non-numeric product id', strpos($page, "{ id: 'custom:' + t, text: t, nv_custom: true }") !== false);
 check('item_name input is hidden but kept in sync', strpos($page, "find('.item-name').addClass('d-none').prop('required', false)") !== false);
 check('saved custom lines show their name on edit', strpos($page, "new Option(name, 'custom:' + name, true, true)") !== false);
-check('new rows are initialised too', (bool)preg_match('/append\(row\);\s*init_item_select\(\);/', $page));
+check('new rows are initialised too', (bool)preg_match('/append\(\$?row\);\s*init_item_select\(\);/', $page));
 check('quick-product save refreshes the combobox', strpos($page, "sel.val(new_id).trigger('change.select2')") !== false);
 check('price-list lookup only sends real product ids', strpos($page, "/^\\d+\$/.test(pid)") !== false);
 check('submit blocks lines without an item', strpos($page, 'Choose an item, or type a name, on every line.') !== false);

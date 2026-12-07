@@ -772,16 +772,11 @@ while($ac = $accounts_qry->fetch_assoc()){
 
         // Add Row Button
         $('#add_item_row').click(function(){
+            // A new row offers exactly what the first row offers now: "+ Create new item...", and items created since the page loaded.
+            var first_select_options = $('.product-select').first().find('option').not('[value^="custom:"]').clone().removeAttr('selected');
             var row = `<tr class="item-row">
                 <td>
-                    <select name="product_id[]" class="form-control form-control-modern product-select mb-1">
-                        <option value=""></option>
-                        <?php foreach($products as $pid => $pr): ?>
-                            <option value="<?php echo $pid ?>" data-price="<?php echo $pr['selling_price'] ?>" data-desc="<?php echo htmlspecialchars($pr['description']) ?>">
-                                <?php echo htmlspecialchars($pr['name']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
+                    <select name="product_id[]" class="form-control form-control-modern product-select mb-1"></select>
                     <input type="text" name="item_name[]" class="form-control form-control-modern item-name" placeholder="Item / Service Name" required>
                 </td>
                 <td><input type="text" name="item_desc[]" class="form-control form-control-modern" placeholder="Optional description"></td>
@@ -792,7 +787,9 @@ while($ac = $accounts_qry->fetch_assoc()){
                 <td><input type="number" step="any" name="item_amount[]" class="form-control form-control-modern text-right amount bg-light font-weight-bold" value="0.00" readonly></td>
                 <td class="text-center align-middle"><button type="button" class="btn btn-xs btn-outline-danger remove_row"><i class="fas fa-trash"></i></button></td>
             </tr>`;
-            $('#items-table tbody').append(row);
+            var $row = $(row);
+            $row.find('.product-select').empty().append(first_select_options).val('');
+            $('#items-table tbody').append($row);
             init_item_select();
         });
 
