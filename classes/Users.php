@@ -78,6 +78,9 @@ Class Users extends DBConnection {
 		if($is_new && ($email === null || $email === '')){
 			return 5; // a new user must register an email address
 		}
+		if(!$is_new && $email === '' && trim((string)($target['email'] ?? '')) !== ''){
+			return 5; // an existing address cannot be blanked: that would silently drop its verification
+		}
 		if($email !== null && $email !== ''){
 			if(!filter_var($email, FILTER_VALIDATE_EMAIL)){
 				return 5;
