@@ -99,6 +99,7 @@ $qry = $conn->query("
                         </td>
                         <td class="text-center align-middle">
                             <a href="./?page=tickets/view_ticket&id=<?= $row['id'] ?>" class="btn btn-xs btn-outline-primary btn-flat"><i class="fas fa-eye mr-1"></i> View Thread</a>
+                            <button type="button" class="btn btn-xs btn-outline-danger btn-flat delete_ticket" data-id="<?= (int)$row['id'] ?>" data-code="<?= htmlspecialchars($row['ticket_code']) ?>"><i class="fas fa-trash mr-1"></i> Delete</button>
                         </td>
                     </tr>
                     <?php endwhile; ?>
@@ -119,6 +120,19 @@ $(document).ready(function(){
         $('#tickets-table').DataTable().destroy();
     }
     $('#tickets-table').dataTable();
+
+    $(document).on('click', '.delete_ticket', function(){
+        var id = $(this).data('id'), code = $(this).data('code');
+        nvConfirm("Delete ticket " + code + "? Its replies are deleted with it. This cannot be undone.", function(){
+            start_loader();
+            $.ajax({ url: _base_url_ + "classes/Master.php?f=delete_ticket", method: "POST", data: {id: id}, dataType: "json",
+                error: function(){ alert_toast("An error occurred.", "error"); end_loader(); },
+                success: function(resp){
+                    if (resp && resp.status == 'success') { location.reload(); }
+                    else { alert_toast((resp && resp.msg) || "An error occurred.", "error"); end_loader(); }
+                } });
+        });
+    });
 
 });
 </script>

@@ -73,6 +73,40 @@ class HelpdeskService
         return \App\Support\Db::fail($this->conn, 'Failed to save ticket.');
     }
 
+    /** Deletes one of this company's tickets together with its replies and custom-field values. */
+    public function delete_ticket(?array $post = null): string
+    {
+        $tenant_id = (int)$this->settings->active_tenant_id();
+        $post = $post ?? $_POST;
+        $id = (int)($post['id'] ?? 0);
+        $stmt = $this->conn->prepare("SELECT ticket_code FROM `tickets` WHERE id = ? AND tenant_id = ?");
+        $stmt->bind_param('ii', $id, $tenant_id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        if ($id <= 0 || !$row) {
+            return json_encode(['status' => 'failed', 'msg' => 'Ticket not found.']);
+        }
+        $this->conn->begin_transaction();
+        try {
+            foreach ([
+                "DELETE FROM `ticket_messages` WHERE ticket_id = ?",
+                "DELETE FROM `custom_extrafield_values` WHERE element_type = 'ticket' AND element_id = ? AND tenant_id = {$tenant_id}",
+                "DELETE FROM `tickets` WHERE id = ? AND tenant_id = {$tenant_id}",
+            ] as $sql) {
+                $d = $this->conn->prepare($sql);
+                $d->bind_param('i', $id);
+                $d->execute();
+            }
+            $this->conn->commit();
+        } catch (\Throwable $e) {
+            $this->conn->rollback();
+            return json_encode(['status' => 'failed', 'msg' => 'The ticket could not be deleted.']);
+        }
+        $this->settings->log_audit('Deleted ticket', 'Tickets', (string)$row['ticket_code']);
+        $this->settings->set_flashdata('success', 'Ticket deleted.');
+        return json_encode(['status' => 'success', 'msg' => 'Ticket deleted.']);
+    }
+
     public function reply_ticket()
     {
         $tenant_id = $this->settings->active_tenant_id();

@@ -222,6 +222,11 @@ class Master extends DBConnection
         return $this->container->make(\App\Services\ExtrafieldService::class)->around('ticket', $_POST, fn () => $this->container->make(\App\Services\HelpdeskService::class)->save_ticket());
     }
 
+    public function delete_ticket()
+    {
+        return $this->container->make(\App\Services\HelpdeskService::class)->delete_ticket();
+    }
+
     public function reply_ticket()
     {
         return $this->container->make(\App\Services\HelpdeskService::class)->reply_ticket();
@@ -1707,7 +1712,7 @@ $allowed_actions = [
     'delete_asset', 'save_bank_account', 'save_opportunity', 'delete_opportunity',
     'save_crm_contact', 'delete_crm_contact', 'move_opportunity_stage', 'convert_opportunity',
     'save_crm_activity', 'toggle_crm_activity', 'delete_crm_activity', 'save_proposal_signature', 'get_proposal_link',
-    'save_ticket', 'reply_ticket', 'save_contract', 'save_sla_policies',
+    'save_ticket', 'reply_ticket', 'delete_ticket', 'save_contract', 'save_sla_policies',
     'save_reminder_settings', 'run_payment_reminders', 'preview_landed_cost', 'post_landed_cost',
     'write_off_expired', 'create_stock_count', 'save_stock_counts', 'post_stock_count',
     'cancel_stock_count', 'import_parties', 'import_products', 'import_accounts',
