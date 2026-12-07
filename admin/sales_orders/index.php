@@ -137,13 +137,13 @@
 			var id = $(this).data('id');
 			nvPrompt('Why was the quote declined?', '', function(reason){
 				if(reason){ quoteAction('decline_quote', {id: id, reason: reason}); }
-			});
+			}, {required: 'Please give a reason.'});
 		});
 		$('.extend_quote').click(function(){
 			var id = $(this).data('id');
 			nvPrompt('New valid-until date (YYYY-MM-DD):', '', function(d){
 				if(d){ quoteAction('extend_quote', {id: id, valid_until: d}); }
-			});
+			}, {required: 'Enter a date as YYYY-MM-DD.'});
 		});
 		window.confirm_for_delivery = function(id){
 			start_loader();

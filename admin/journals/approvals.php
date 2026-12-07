@@ -225,20 +225,20 @@ $(function () {
     $('.return-j').on('click', function () {
         nvPrompt('Why is this journal being returned?', '', function(note){
             if (note && note.trim()) { post('reject_journal', { id: $(this).data('id'), note: note }); }
-        }.bind(this));
+        }.bind(this), {required: 'Please give a reason.'});
     });
     $('.approve-b').on('click', function () { post('approve_bill', { id: $(this).data('id') }); });
     $('.return-b').on('click', function () {
         nvPrompt('Why is this bill being returned?', '', function(note){
             if (note && note.trim()) { post('reject_bill', { id: $(this).data('id'), note: note }); }
-        }.bind(this));
+        }.bind(this), {required: 'Please give a reason.'});
     });
     $('#form_bill_policy').on('submit', function (e) { e.preventDefault(); post('save_approval_policy', $(this).serialize()); });
     $('.approve-p').on('click', function () { post('approve_bill_payment', { id: $(this).data('id') }); });
     $('.return-p').on('click', function () {
         nvPrompt('Why is this payment being returned?', '', function(note){
             if (note && note.trim()) { post('reject_bill_payment', { id: $(this).data('id'), note: note }); }
-        }.bind(this));
+        }.bind(this), {required: 'Please give a reason.'});
     });
     $('#form_pay_policy').on('submit', function (e) { e.preventDefault(); post('save_approval_policy', $(this).serialize()); });
     $('#form_policy').on('submit', function (e) { e.preventDefault(); post('save_approval_policy', $(this).serialize()); });

@@ -397,7 +397,7 @@ $type_label = $payment['type'] === 'receipt' ? 'Payment Receipt' : 'Payment Vouc
                             }
                         });
                     }
-                }.bind(this));
+                }.bind(this), {required: 'Enter an email address.'});
             });
         });
         </script>

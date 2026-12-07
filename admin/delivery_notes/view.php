@@ -67,7 +67,7 @@ $brand = $_settings->tenant_branding();
               if (r.status === 'success') { alert_toast(r.msg, 'success'); setTimeout(function () { location.reload(); }, 1200); }
               else { alert_toast(r.msg || 'Could not send the email', 'error'); btn.prop('disabled', false); end_loader(); }
             } });
-        }.bind(this));
+        }.bind(this), {required: 'Enter an email address.'});
     });
     </script>
     <?php endif; ?>

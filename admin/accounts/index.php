@@ -373,7 +373,7 @@ $(document).ready(function(){
             if (rate) {
                 submitBulk('change_tax_rate_bulk', { tax_rate: rate });
             }
-        }.bind(this));
+        }.bind(this), {required: 'Enter a tax rate.'});
     });
 
     function submitBulk(action, extraData) {
