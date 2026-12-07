@@ -171,6 +171,7 @@ class EmployeeService
         if ($del) {
             // Nobody keeps self-service access or approver rights through a deleted record.
             $this->conn->query("UPDATE `employee_portal_users` SET status = 0, password = NULL, invite_token_hash = NULL, invite_expires_at = NULL WHERE employee_id = '{$id}' AND tenant_id = '{$tenant_id}'");
+            $this->conn->query("UPDATE `users` SET status = 0 WHERE employee_id = '{$id}' AND tenant_id = '{$tenant_id}' AND type <> 1");
             $this->conn->query("UPDATE `employee_list` SET approver_id = NULL WHERE approver_id = '{$id}' AND tenant_id = '{$tenant_id}'");
             $this->settings->log_audit('Deleted Employee', 'HR & Attendance', "Deleted {$was['firstname']} {$was['lastname']} ({$was['employee_code']}), #{$id}.");
             $resp['status'] = 'success';

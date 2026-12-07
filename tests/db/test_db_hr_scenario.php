@@ -145,6 +145,15 @@ check('invite refused for someone who has left', (function () use ($c, $portal, 
     return !ok($portal->invite(id($c, 'R1')));
 })());
 
+check('deleting an employee switches off their staff login, and leaves a developer account alone', (function () use ($c, $emp) {
+    emp($emp, ['employee_code' => 'S1']); $s1 = id($c, 'S1');
+    emp($emp, ['employee_code' => 'S2']); $s2 = id($c, 'S2');
+    $c->query("INSERT INTO users (id,tenant_id,firstname,lastname,username,password,type,employee_id,status) VALUES (7101,1,'s','1','s1','x',2,$s1,1),(7102,1,'s','2','s2','x',1,$s2,1)");
+    $emp->deleteEmployee($s1); $emp->deleteEmployee($s2);
+    $st = fn($i) => (int)$c->query("SELECT status FROM users WHERE id=$i")->fetch_assoc()['status'];
+    return $st(7101) === 0 && $st(7102) === 1;
+})());
+
 // deleting a person with payroll history, and who approves for others
 check('person with posted payroll cannot be deleted (make them inactive instead)', (function () use ($c, $emp) {
     emp($emp, ['employee_code' => 'H1']); $h = id($c, 'H1');
