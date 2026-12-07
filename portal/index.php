@@ -92,8 +92,8 @@ $view_order_id   = $_GET['order_id'] ?? null;
 
       <div class="collapse navbar-collapse order-4 order-md-4 flex-grow-0" id="navbarCollapse">
         <ul class="navbar-nav ml-auto">
-          <?php $nv_ap = \App\Support\AllPestLink::forTenant($conn, (int)($portalCtx['tenant_id'] ?? 0)); if ($nv_ap['url'] !== '' && $nv_ap['secret'] !== ''): ?>
-          <li class="nav-item"><a href="fumigation.php" class="nav-link text-white"><i class="fas fa-bug mr-1"></i> Request a fumigation</a></li>
+          <?php $nv_ap = \App\Support\PartnerRequestLink::forTenant($conn, (int)($portalCtx['tenant_id'] ?? 0)); if ($nv_ap['url'] !== '' && $nv_ap['secret'] !== ''): ?>
+          <li class="nav-item"><a href="request_service.php" class="nav-link text-white"><i class="fas fa-concierge-bell mr-1"></i> <?= htmlspecialchars($nv_ap['label']) ?></a></li>
           <?php endif; ?>
           <li class="nav-item dropdown">
             <a id="dropdownSubMenu1" href="#" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" class="nav-link dropdown-toggle text-white">

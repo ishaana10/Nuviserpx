@@ -69,13 +69,17 @@ $nv_logo = !empty($nv_b['logo']) ? validate_image($nv_b['logo']) : '';
                     </div>
 
                     <div class="cp-section">
-                        <h6>Fumigation requests (All Pest)</h6><div class="sub">Optional. Adds a "Request a fumigation" button to your customer portal that opens your All Pest request form with the customer already identified. Use the address of your All Pest site and the same secret you saved in All Pest settings.</div>
-                        <?php $nv_ap = \App\Support\AllPestLink::forTenant($conn, (int)$_settings->active_tenant_id()); ?>
+                        <h6>Service requests</h6><div class="sub">Optional. Adds a button to your customer portal that opens your own request page with the customer already identified. Enter the address of that page and the same secret that page is set up with.</div>
+                        <?php $nv_ap = \App\Support\PartnerRequestLink::forTenant($conn, (int)$_settings->active_tenant_id()); ?>
                         <div class="form-row">
-                            <div class="form-group col-md-7"><label for="cp_ap_url" class="mb-1">All Pest address</label>
-                                <input type="url" name="allpest_url" id="cp_ap_url" maxlength="190" class="form-control form-control-sm rounded-0" value="<?= htmlspecialchars($nv_ap['url']) ?>" placeholder="https://example.com/allpestltd"></div>
+                            <div class="form-group col-md-7"><label for="cp_ap_url" class="mb-1">Request page address</label>
+                                <input type="url" name="request_link_url" id="cp_ap_url" maxlength="190" class="form-control form-control-sm rounded-0" value="<?= htmlspecialchars($nv_ap['url']) ?>" placeholder="https://example.com/request.php"></div>
                             <div class="form-group col-md-5"><label for="cp_ap_secret" class="mb-1">Shared secret</label>
-                                <input type="password" name="allpest_secret" id="cp_ap_secret" maxlength="190" autocomplete="new-password" class="form-control form-control-sm rounded-0" value="" placeholder="<?= $nv_ap['secret'] !== '' ? 'Saved. Leave blank to keep it' : 'Same as in All Pest settings' ?>"></div>
+                                <input type="password" name="request_link_secret" id="cp_ap_secret" maxlength="190" autocomplete="new-password" class="form-control form-control-sm rounded-0" value="" placeholder="<?= $nv_ap['secret'] !== '' ? 'Saved. Leave blank to keep it' : 'Shared with the request page' ?>"></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-7"><label for="cp_ap_label" class="mb-1">Button label</label>
+                                <input type="text" name="request_link_label" id="cp_ap_label" maxlength="60" class="form-control form-control-sm rounded-0" value="<?= htmlspecialchars($nv_ap['label'] !== 'Request a service' ? $nv_ap['label'] : '') ?>" placeholder="Request a service"></div>
                         </div>
                     </div>
 
