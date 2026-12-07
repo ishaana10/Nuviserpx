@@ -19,6 +19,9 @@ check('zero is a real count', S::parseCount('0') === 0.0);
 check('thousands separator accepted', S::parseCount('1,250.5') === 1250.5);
 check('negative rejected', S::parseCount('-3') < 0);
 check('text rejected', S::parseCount('abc') < 0);
+check('scientific notation rejected (1e3 is a typo, not 1000)', S::parseCount('1e3') < 0 && S::parseCount('2E2') < 0);
+check('hex and padded junk rejected', S::parseCount('0x1A') < 0 && S::parseCount('1 000') < 0);
+check('plain decimals still accepted', S::parseCount('18') === 18.0 && S::parseCount(' 0.5 ') === 0.5 && S::parseCount('.5') === 0.5);
 
 $s = S::summary([
     ['system_qty' => 10, 'counted_qty' => '12', 'unit_cost' => 2.5],
