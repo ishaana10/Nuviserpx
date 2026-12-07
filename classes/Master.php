@@ -336,23 +336,10 @@ class Master extends DBConnection
     }
     public function save_warehouse()
     {
-        $tenant_id = $this->settings->active_tenant_id();
-        $name = $_POST['name'] ?? null;
-        $location = $_POST['location'] ?? null;
-
-        if (empty($name)) {
-            return json_encode(['status' => 'failed', 'msg' => 'Warehouse Name is required.']);
-        }
-
-        $w_name = $this->conn->real_escape_string($name);
-        $w_loc = $this->conn->real_escape_string($location ?? '');
-
-        $save = $this->conn->query("INSERT INTO `warehouses` (`tenant_id`, `name`, `location`, `status`) VALUES ('{$tenant_id}', '{$w_name}', '{$w_loc}', 1)");
-        if ($save) {
-            $this->settings->log_audit("Added Warehouse", "Warehouses", "Name: {$name}");
-            return json_encode(['status' => 'success', 'id' => $this->conn->insert_id, 'msg' => 'Warehouse created successfully.']);
-        }
-        return json_encode(['status' => 'failed', 'msg' => 'Failed to save warehouse.']);
+        return $this->container->make(\App\Services\WarehouseStockService::class)->create(
+            (string)($_POST['name'] ?? ''),
+            (string)($_POST['location'] ?? '')
+        );
     }
 
     public function transfer_stock()

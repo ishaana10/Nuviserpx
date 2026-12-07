@@ -92,6 +92,33 @@ class WarehouseStockService
         $this->adjustLocation($product_id, $warehouse_id, round($qty - $current, 4), true);
     }
 
+    /** Add a warehouse. The name is required, trimmed, and must not repeat one this company already has. */
+    public function create(string $name, string $location = ''): string
+    {
+        $name = trim($name);
+        $location = trim($location);
+        if ($name === '') {
+            return json_encode(['status' => 'failed', 'msg' => 'Warehouse Name is required.']);
+        }
+        if (mb_strtolower($name) === mb_strtolower(self::MAIN_WAREHOUSE_NAME)) {
+            return json_encode(['status' => 'failed', 'msg' => 'That name is already used by the main warehouse.']);
+        }
+        $t = (int)$this->settings->active_tenant_id();
+        $dup = $this->conn->prepare("SELECT id FROM warehouses WHERE tenant_id = ? AND LOWER(name) = LOWER(?) LIMIT 1");
+        $dup->bind_param('is', $t, $name);
+        $dup->execute();
+        if ($dup->get_result()->fetch_assoc()) {
+            return json_encode(['status' => 'failed', 'msg' => 'A warehouse with that name already exists.']);
+        }
+        $ins = $this->conn->prepare("INSERT INTO warehouses (tenant_id, name, location, status) VALUES (?, ?, ?, 1)");
+        $ins->bind_param('iss', $t, $name, $location);
+        if (!$ins->execute()) {
+            return json_encode(['status' => 'failed', 'msg' => 'Failed to save warehouse.']);
+        }
+        $this->settings->log_audit('Added Warehouse', 'Warehouses', "Name: {$name}");
+        return json_encode(['status' => 'success', 'id' => $this->conn->insert_id, 'msg' => 'Warehouse created successfully.']);
+    }
+
     /**
      * Move stock from one warehouse to another. The product total is unchanged.
      * Returns a JSON result for the controller.
