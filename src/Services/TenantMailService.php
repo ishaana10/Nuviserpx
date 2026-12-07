@@ -58,12 +58,28 @@ class TenantMailService
         $t = (int)$this->settings->active_tenant_id();
         $enabled = !empty($post['smtp_enabled']) ? 1 : 0;
         $host = trim((string)($post['smtp_host'] ?? ''));
-        $port = (int)($post['smtp_port'] ?? 587);
+        $port_text = trim((string)($post['smtp_port'] ?? ''));
         $enc = in_array(($post['smtp_encryption'] ?? 'tls'), ['ssl', 'tls', 'none'], true) ? $post['smtp_encryption'] : 'tls';
         $user = trim((string)($post['smtp_user'] ?? ''));
         $from_email = strtolower(trim((string)($post['smtp_from_email'] ?? '')));
         $from_name = trim((string)($post['smtp_from_name'] ?? ''));
 
+        if ($port_text !== '' && (!ctype_digit($port_text) || (int)$port_text < 1 || (int)$port_text > 65535)) {
+            return json_encode(['status' => 'failed', 'msg' => 'The port is a number from 1 to 65535, like 587 or 465.']);
+        }
+        $port = $port_text === '' ? 587 : (int)$port_text;
+        if ($host !== '') {
+            $is_ip = filter_var($host, FILTER_VALIDATE_IP) !== false;
+            if (!$is_ip && !preg_match('/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/i', $host)) {
+                return json_encode(['status' => 'failed', 'msg' => 'The SMTP host is a server name like mail.example.com, with no spaces, port or http://.']);
+            }
+            $addresses = $is_ip ? [$host] : (strcasecmp($host, 'localhost') === 0 ? ['127.0.0.1'] : \App\Support\UrlGuard::addressesFor($host));
+            foreach ($addresses as $ip) {
+                if (!\App\Support\UrlGuard::isPublicIp($ip)) {
+                    return json_encode(['status' => 'failed', 'msg' => 'That SMTP host points at a private or internal address. Use your mail provider\'s public server name.']);
+                }
+            }
+        }
         if ($enabled && ($host === '' || $user === '')) {
             return json_encode(['status' => 'failed', 'msg' => 'SMTP host and username are required to enable company email.']);
         }
