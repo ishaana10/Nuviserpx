@@ -239,6 +239,11 @@ class WebhookService
         if (!function_exists('curl_init')) {
             return [0, '', 'cURL extension not available'];
         }
+        // Checked again at send time (the address may have been saved before this check existed, or the name
+        // may have moved), and the vetted address is pinned so it cannot change before the call.
+        if (($problem = \App\Support\UrlGuard::problem($url)) !== null) {
+            return [0, '', $problem];
+        }
         $headers = [
             'Content-Type: application/json',
             'X-ERPX-Event: ' . $event,
@@ -256,7 +261,8 @@ class WebhookService
             CURLOPT_CONNECTTIMEOUT => 8,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_SSL_VERIFYPEER => true,
-        ]);
+            CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+        ] + \App\Support\UrlGuard::pin($url));
         $resp = curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $err = $resp === false ? curl_error($ch) : '';

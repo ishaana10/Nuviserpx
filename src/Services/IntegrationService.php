@@ -38,8 +38,8 @@ class IntegrationService
         if (!IntegrationEvents::exists($event)) {
             return json_encode(['status' => 'failed', 'msg' => 'Please choose a valid event to subscribe to.']);
         }
-        if (!filter_var($url, FILTER_VALIDATE_URL) || stripos($url, 'http') !== 0) {
-            return json_encode(['status' => 'failed', 'msg' => 'Please enter a valid target URL (http/https).']);
+        if (($problem = \App\Support\UrlGuard::problem($url)) !== null) {
+            return json_encode(['status' => 'failed', 'msg' => $problem]);
         }
         if ($secret === '') {
             $secret = bin2hex(random_bytes(16));

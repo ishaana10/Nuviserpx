@@ -186,7 +186,7 @@ class WorkflowService
     private function actionCallWebhook(array $action, array $payload, int $tenant_id): bool
     {
         $url = $this->resolve($action['url'] ?? '', $payload);
-        if (empty($url) || !filter_var($url, FILTER_VALIDATE_URL)) {
+        if (empty($url) || \App\Support\UrlGuard::problem($url) !== null) {
             return false;
         }
         if (!function_exists('curl_init')) {
@@ -206,7 +206,9 @@ class WorkflowService
             ],
             CURLOPT_TIMEOUT        => 12,
             CURLOPT_CONNECTTIMEOUT => 6,
-        ]);
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+        ] + \App\Support\UrlGuard::pin($url));
         curl_exec($ch);
         $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
