@@ -121,6 +121,21 @@ class IntegrationService
             return json_encode(['status' => 'failed', 'msg' => 'Add at least one action.']);
         }
 
+        // A "call a URL" action must point at a public address. One filled in at run time ({{...}}) is checked
+        // again when it runs.
+        foreach ($actions as $action) {
+            if (($action['type'] ?? '') !== 'call_webhook') {
+                continue;
+            }
+            $url = trim((string)($action['url'] ?? ''));
+            if (str_contains($url, '{{')) {
+                continue;
+            }
+            if (($problem = \App\Support\UrlGuard::problem($url)) !== null) {
+                return json_encode(['status' => 'failed', 'msg' => $problem]);
+            }
+        }
+
         $cond_esc = $this->conn->real_escape_string(json_encode($conditions ?: []));
         $act_esc = $this->conn->real_escape_string(json_encode($actions));
         $trigger_esc = $this->conn->real_escape_string($trigger);
