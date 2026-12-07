@@ -109,8 +109,8 @@ class PeriodLockService
     {
         $tenant = (int)$this->settings->active_tenant_id();
         $date = trim($date);
-        $new = $date === '' ? null : self::ymd($date);
-        if ($date !== '' && ($new === null || !strtotime($new))) {
+        $new = $date === '' ? null : (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $dm) && checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1]) ? $date : null);
+        if ($date !== '' && $new === null) {
             return $this->fail('Enter a valid date.');
         }
         if ($new !== null && $new > date('Y-m-d')) {
