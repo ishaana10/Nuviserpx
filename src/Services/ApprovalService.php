@@ -127,6 +127,10 @@ class ApprovalService
             LEFT JOIN group_list g ON g.id = ji.group_id
             LEFT JOIN users u ON u.id = j.user_id
             WHERE j.tenant_id = ? AND j.status = ?
+            AND NOT EXISTS (SELECT 1 FROM vendor_bill_list x WHERE x.journal_id = j.id)
+            AND NOT EXISTS (SELECT 1 FROM bill_payments x WHERE x.journal_id = j.id)
+            AND NOT EXISTS (SELECT 1 FROM payroll_list x WHERE x.journal_id = j.id)
+            AND NOT EXISTS (SELECT 1 FROM payroll_remittances x WHERE x.journal_id = j.id)
             GROUP BY j.id ORDER BY j.journal_date, j.id");
         $p = self::PENDING;
         $stmt->bind_param('is', $t, $p);
@@ -314,7 +318,11 @@ class ApprovalService
 
     private function pendingRow(int $id, int $tenantId): ?array
     {
-        $stmt = $this->conn->prepare("SELECT id, code, journal_date, user_id FROM journal_entries WHERE id = ? AND tenant_id = ? AND status = ?");
+        $stmt = $this->conn->prepare("SELECT id, code, journal_date, user_id FROM journal_entries j WHERE id = ? AND tenant_id = ? AND status = ?
+            AND NOT EXISTS (SELECT 1 FROM vendor_bill_list x WHERE x.journal_id = j.id)
+            AND NOT EXISTS (SELECT 1 FROM bill_payments x WHERE x.journal_id = j.id)
+            AND NOT EXISTS (SELECT 1 FROM payroll_list x WHERE x.journal_id = j.id)
+            AND NOT EXISTS (SELECT 1 FROM payroll_remittances x WHERE x.journal_id = j.id)");
         $p = self::PENDING;
         $stmt->bind_param('iis', $id, $tenantId, $p);
         $stmt->execute();
