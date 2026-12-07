@@ -26,6 +26,22 @@ final class ExternalPartyService
         return null;
     }
 
+    /** This company's customers, for an external app to keep its own copy. Never crosses tenants. @return array<int,array<string,mixed>> */
+    public static function directory(mysqli $c, int $tenant, string $q = '', int $limit = 500): array
+    {
+        $limit = max(1, min(2000, $limit));
+        $where = "tenant_id='{$tenant}' AND delete_flag=0 AND type='customer'";
+        $q = trim($q);
+        if ($q !== '') {
+            $l = '%' . $c->real_escape_string(addcslashes($q, '%_\\')) . '%';
+            $where .= " AND (name LIKE '{$l}' OR email LIKE '{$l}' OR tin LIKE '{$l}' OR party_code LIKE '{$l}')";
+        }
+        $r = $c->query("SELECT id, party_code, name, email, tin, phone, address FROM `party_list` WHERE {$where} ORDER BY name ASC LIMIT {$limit}");
+        $out = [];
+        while ($r && ($row = $r->fetch_assoc())) { $row['id'] = (int)$row['id']; $out[] = $row; }
+        return $out;
+    }
+
     /** @return array{id:int,party_code:string,created:bool} */
     public static function findOrCreate(mysqli $c, int $tenant, array $in): array
     {
