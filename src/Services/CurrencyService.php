@@ -28,14 +28,34 @@ class CurrencyService
         $is_default = $_POST['is_default'] ?? null;
         $id = $_POST['id'] ?? null;
 
-        if (empty($code) || empty($name) || empty($symbol)) {
+        $code = strtoupper(trim((string)$code));
+        $name = trim((string)$name);
+        $symbol = trim((string)$symbol);
+        if ($code === '' || $name === '' || $symbol === '') {
             return json_encode(['status' => 'failed', 'msg' => 'Currency code, name, and symbol are required.']);
         }
+        if (!preg_match('/^[A-Z]{3}$/', $code)) {
+            return json_encode(['status' => 'failed', 'msg' => 'The currency code is three letters, like USD.']);
+        }
+        $rate_text = trim((string)$exchange_rate);
+        if ($rate_text === '') {
+            $rate_text = '1';
+        }
+        if (!preg_match('/^(\d+\.?\d*|\.\d+)$/', $rate_text) || (float)$rate_text <= 0) {
+            return json_encode(['status' => 'failed', 'msg' => 'The exchange rate must be a number greater than zero.']);
+        }
+        $dup_id = !empty($id) ? intval($id) : 0;
+        $dup = $this->conn->prepare("SELECT id FROM `currencies` WHERE `tenant_id` = ? AND `code` = ? AND id <> ? LIMIT 1");
+        $dup->bind_param('isi', $tenant_id, $code, $dup_id);
+        $dup->execute();
+        if ($dup->get_result()->num_rows > 0) {
+            return json_encode(['status' => 'failed', 'msg' => "You already have a currency with the code {$code}."]);
+        }
 
-        $c_code = $this->conn->real_escape_string(strtoupper(trim($code)));
-        $c_name = $this->conn->real_escape_string(trim($name));
-        $c_sym = $this->conn->real_escape_string(trim($symbol));
-        $c_rate = !empty($exchange_rate) ? floatval($exchange_rate) : 1.000000;
+        $c_code = $this->conn->real_escape_string($code);
+        $c_name = $this->conn->real_escape_string($name);
+        $c_sym = $this->conn->real_escape_string($symbol);
+        $c_rate = (float)$rate_text;
         $is_def = isset($is_default) && $is_default == '1' ? 1 : 0;
 
         if ($is_def == 1) {
