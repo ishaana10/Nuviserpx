@@ -26,7 +26,7 @@ check('save_invoice_template audit call no longer fatals', strpos($ms, '$this->s
 $t2 = [
     'FixedAssetService' => ['save_asset', 'delete_asset'],
     'ContractService' => ['save_contract', 'save_proposal_signature'],
-    'HelpdeskService' => ['save_ticket', 'reply_ticket'],
+    'HelpdeskService' => ['save_ticket', 'reply_ticket', 'delete_ticket'],
     'CurrencyService' => ['save_currency', 'delete_currency', 'save_bank_account'],
     'FiscalizationService' => ['save_tenant_vms_settings', 'test_sdc_ping', 'simulate_vms_fiscalization', 'upload_tenant_vsdc_cert'],
     'MaintenanceService' => ['import_csv', 'backup_db', 'optimize_db'],

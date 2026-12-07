@@ -7,6 +7,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 
 ### Demo walkthrough fixes
 
+- Support tickets: a ticket could be created and replied to but never removed, so test and mistaken tickets stayed on the list for good. The ticket list now has a confirmed Delete, which removes the ticket together with its replies and custom-field values.
 - Reason and email dialogs: pressing OK with nothing typed (declining or voiding a quote, returning or rejecting a journal, bill, payroll run or claim, voiding a tax return, emailing a document) used to close the dialog and do nothing, with no message. The dialog now stays open and says what is missing. The optional tax-authority reference is still allowed to be blank.
 - Invoices: there was no way to cancel a posted invoice from the screens, although deleting one said to cancel it first. The invoice list menu and the invoice page now have "Cancel invoice", which reverses it in the ledger, returns its stock and leaves it on record as cancelled; a cancelled invoice can then be deleted. An invoice with receipts or credit notes against it is refused with the reason. A failed delete now shows the real reason instead of "An error occurred".
 - API keys: the key form had no tick boxes for "Post journal entries" (write_journals) or "Read payroll" (read_payroll), although the API asks for both. A key could only reach those by being given full access. Both can now be ticked, and a test checks that every permission the API asks for can be ticked.

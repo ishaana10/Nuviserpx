@@ -599,6 +599,7 @@ final class Permissions
         // Tickets / contracts
         'save_ticket'           => ['tickets', 'save'],
         'reply_ticket'          => ['tickets', 'edit'],
+        'delete_ticket'         => ['tickets', 'delete'],
         'save_sla_policies'     => ['settings_manage'],
         'save_contract'         => ['contracts', 'save'],
         'generate_contract_invoices' => ['invoices', 'save'],
