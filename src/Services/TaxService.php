@@ -48,8 +48,8 @@ class TaxService
     public static function cleanRate(mixed $v): ?float
     {
         $s = trim((string)$v);
-        if ($s === '' || !is_numeric($s)) {
-            return null;
+        if (!preg_match('/^(\d+\.?\d*|\.\d+)$/', $s)) {
+            return null;   // plain numbers only: 1e1, 0x10 and +5 are typos, not rates
         }
         $r = (float)$s;
         return ($r < 0 || $r > 100) ? null : round($r, 4);
@@ -153,7 +153,7 @@ class TaxService
         $id = (int)($post['id'] ?? 0);
         $name = trim((string)($post['name'] ?? ''));
         $rate = self::cleanRate($post['rate'] ?? '');
-        $applies = in_array($post['applies_to'] ?? 'both', ['sale', 'purchase', 'both'], true) ? $post['applies_to'] : 'both';
+        $applies = in_array($post['applies_to'] ?? 'both', ['sale', 'purchase', 'both'], true) ? ($post['applies_to'] ?? 'both') : 'both';
         $default = !empty($post['is_default']) ? 1 : 0;
 
         if ($name === '') {
@@ -162,7 +162,7 @@ class TaxService
         if ($rate === null) {
             return $this->fail('The rate must be a percentage between 0 and 100.');
         }
-        $stmt = $this->conn->prepare("SELECT id FROM tax_codes WHERE tenant_id = ? AND delete_flag = 0 AND name = ? AND id <> ?");
+        $stmt = $this->conn->prepare("SELECT id FROM tax_codes WHERE tenant_id = ? AND delete_flag = 0 AND LOWER(TRIM(name)) = LOWER(?) AND id <> ?");
         $stmt->bind_param('isi', $t, $name, $id);
         $stmt->execute();
         if ($stmt->get_result()->num_rows) {
