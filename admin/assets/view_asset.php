@@ -116,6 +116,7 @@ foreach($res as $k => $v){
                                 <td>$<?= number_format($residual_value, 2) ?></td>
                             </tr>
                         </table>
+                        <?= \App\Services\ExtrafieldService::viewBlock('asset', (int)$id) ?>
                     </div>
                 </div>
             </div>

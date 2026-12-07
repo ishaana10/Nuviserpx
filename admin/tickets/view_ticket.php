@@ -43,6 +43,7 @@ $messages = $conn->query("
         </div>
     </div>
     <div class="card-body">
+        <?= \App\Services\ExtrafieldService::viewBlock('ticket', (int)$id) ?>
         <div class="row mb-4 p-3 bg-light rounded border">
             <div class="col-md-3">
                 <small class="text-uppercase text-muted font-weight-bold d-block">Customer / Contact</small>
