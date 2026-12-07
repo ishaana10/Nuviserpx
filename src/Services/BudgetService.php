@@ -62,7 +62,7 @@ class BudgetService
         if ($s === '') {
             return 0.0;
         }
-        if (!is_numeric($s) || (float)$s < 0 || (float)$s > 999999999999.0) {
+        if (!preg_match('/^(\d+\.?\d*|\.\d+)$/', $s) || (float)$s > 999999999999.0) {
             return null;
         }
         return round((float)$s, 2);
@@ -124,12 +124,12 @@ class BudgetService
         $months = self::fyMonths($fyStart);
 
         $valid = [];
-        $stmt = $this->conn->prepare("SELECT id, type FROM account_list WHERE tenant_id = ? AND delete_flag = 0");
+        $stmt = $this->conn->prepare("SELECT id, code, name, type FROM account_list WHERE tenant_id = ? AND delete_flag = 0");
         $stmt->bind_param('i', $tenant);
         $stmt->execute();
         foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $a) {
             if (in_array(LedgerService::classify($a['type'])['class'], ['income', 'expense'], true)) {
-                $valid[(int)$a['id']] = true;
+                $valid[(int)$a['id']] = trim($a['code'] . ' · ' . $a['name']);
             }
         }
 
@@ -144,7 +144,7 @@ class BudgetService
             foreach (range(0, 11) as $i) {
                 $v = self::cleanAmount($cells[$i] ?? '');
                 if ($v === null) {
-                    $errors[] = "Account #{$accId}, month " . ($i + 1) . ': enter a number of zero or more.';
+                    $errors[] = "{$valid[$accId]}, " . date('M Y', strtotime($months[$i])) . ': enter a number of zero or more.';
                     $v = 0.0;
                 }
                 $vals[$i] = $v;
@@ -152,7 +152,7 @@ class BudgetService
             if (array_sum($vals) == 0.0 && isset($post['annual'][$accId])) {
                 $annual = self::cleanAmount($post['annual'][$accId]);
                 if ($annual === null) {
-                    $errors[] = "Account #{$accId}: the yearly amount must be a number of zero or more.";
+                    $errors[] = "{$valid[$accId]}: the yearly amount must be a number of zero or more.";
                 } elseif ($annual > 0) {
                     $vals = self::spread($annual);
                 }
