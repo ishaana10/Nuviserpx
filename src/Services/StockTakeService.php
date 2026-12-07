@@ -74,7 +74,7 @@ class StockTakeService
         if ($t === '') {
             return null;
         }
-        if (!is_numeric($t) || (float)$t < 0) {
+        if (!preg_match('/^\d*\.?\d+$|^\d+\.$/', $t)) {
             return -1.0;
         }
         return round((float)$t, 4);
