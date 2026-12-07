@@ -10,6 +10,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 - Email Payslip: typing something that is not an email address (for example "not-an-email") went to the mail server and came back as "Failed to send payslip email. Please check SMTP settings." It now says "Enter a valid email address, for example name@company.com." before anything is sent.
 - Journal list: "Reverse" was offered on journals that had already been reversed (the server refused it with "already reversed by ..."). It is now hidden once a journal has a reversal.
 - Journal approvals: a held vendor bill, supplier payment, payroll run or payroll remittance also showed up in the "manual journals waiting for approval" list, so its journal could be approved or returned on its own and get out of step with the bill. The manual list now holds manual journals only.
+- Closing the books: the lock date must be a real calendar day typed as a plain date (31 Feb and "2026-01-31abc" are refused instead of being stored).
 - Exchange rates: a rate typed as 1e3 or 0x10 is refused, an impossible date (31 Feb) is refused.
 - Currencies: a currency needs a three-letter code, a name and symbol (spaces do not count) and a rate above zero (0 used to be saved as 1, text as 0), and the same code cannot be added twice.
 - Tax rates: a rate typed as 1e1 or 0x10 is refused (plain numbers only), names that differ only by capitals count as duplicates, and a save without "applies to" defaults to both.
