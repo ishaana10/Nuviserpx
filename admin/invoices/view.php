@@ -267,7 +267,7 @@ $status_class = [
         <!-- Totals Summary -->
         <div class="row">
             <div class="col-md-7">
-                <?= \App\Services\ExtrafieldService::viewBlock('invoice', (int)$invoice['id']) ?>
+                <?= \App\Services\ExtrafieldService::viewBlock('invoice', (int)$invoice['id'], $conn, $_settings) ?>
                 <?php if(!empty($invoice['notes'])): ?>
                 <div class="border p-3 rounded mb-3 bg-light">
                     <h6 class="font-weight-bold text-inv-label mb-1"><i class="fas fa-sticky-note"></i> Notes & Terms:</h6>

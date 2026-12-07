@@ -218,7 +218,7 @@ if(empty($asset_number)){
             </div>
         </div>
 
-        <?= \App\Services\ExtrafieldService::formBlock('asset', isset($id) ? (int)$id : 0) ?>
+        <?= \App\Services\ExtrafieldService::formBlock('asset', isset($id) ? (int)$id : 0, $conn, $_settings) ?>
 
         <!-- Action Footer -->
         <div class="d-flex align-items-center justify-content-end gap-2 pb-4">

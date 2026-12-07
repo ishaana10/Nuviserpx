@@ -183,18 +183,18 @@ class ExtrafieldService
         return $html;
     }
 
-    /** Inputs block for a form, or '' when the entity has no extra fields. */
-    public static function formBlock(string $type, int $id = 0): string
+    /** Inputs block for a form (pages pass their own $conn and $_settings), or '' when the entity has no extra fields. */
+    public static function formBlock(string $type, int $id, \mysqli $conn, \SystemSettings $settings): string
     {
-        $svc = \App\Core\Container::getInstance()->make(self::class);
+        $svc = new self($conn, $settings);
         $html = $svc->inputsHtml($type, $id > 0 ? $svc->valuesFor($type, $id) : []);
         return $html === '' ? '' : '<div class="nv-extrafields border-top pt-3 mt-3"><h6 class="font-weight-bold text-muted mb-3">Additional details</h6>' . $html . '</div>';
     }
 
     /** Read-only block for a view page, or '' when nothing has been filled in. */
-    public static function viewBlock(string $type, int $id): string
+    public static function viewBlock(string $type, int $id, \mysqli $conn, \SystemSettings $settings): string
     {
-        $rows = \App\Core\Container::getInstance()->make(self::class)->displayRows($type, $id);
+        $rows = (new self($conn, $settings))->displayRows($type, $id);
         if (!$rows) {
             return '';
         }
