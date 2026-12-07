@@ -43,8 +43,8 @@ class FxService
     public static function cleanRate(mixed $v): ?float
     {
         $s = trim(str_replace(',', '', (string)$v));
-        if ($s === '' || !is_numeric($s)) {
-            return null;
+        if (!preg_match('/^(\d+\.?\d*|\.\d+)$/', $s)) {
+            return null;   // plain numbers only: 1e3 and 0x10 are typos, not rates
         }
         $r = (float)$s;
         return ($r <= 0 || $r > 1000000000) ? null : round($r, 8);
@@ -266,7 +266,7 @@ class FxService
         if (!preg_match('/^[A-Z]{3,10}$/', $code) || $code === $this->baseCurrency()) {
             return $this->fail('Choose a foreign currency. The base currency is always 1.');
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $dm) || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
             return $this->fail('Enter a valid date.');
         }
         if ($rate === null) {
