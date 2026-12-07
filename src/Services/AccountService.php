@@ -267,7 +267,7 @@ class AccountService
 
     private function exists(string $table, string $col, string $value, int $tenant_id, int $exceptId): bool
     {
-        $stmt = $this->conn->prepare("SELECT id FROM `{$table}` WHERE `{$col}` = ? AND tenant_id = ? AND delete_flag = 0 AND id != ? LIMIT 1");
+        $stmt = $this->conn->prepare("SELECT id FROM `{$table}` WHERE LOWER(TRIM(`{$col}`)) = LOWER(?) AND tenant_id = ? AND delete_flag = 0 AND id != ? LIMIT 1");
         $stmt->bind_param('sii', $value, $tenant_id, $exceptId);
         $stmt->execute();
         return (bool)$stmt->get_result()->fetch_assoc();

@@ -10,6 +10,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 - Email Payslip: typing something that is not an email address (for example "not-an-email") went to the mail server and came back as "Failed to send payslip email. Please check SMTP settings." It now says "Enter a valid email address, for example name@company.com." before anything is sent.
 - Journal list: "Reverse" was offered on journals that had already been reversed (the server refused it with "already reversed by ..."). It is now hidden once a journal has a reversal.
 - Journal approvals: a held vendor bill, supplier payment, payroll run or payroll remittance also showed up in the "manual journals waiting for approval" list, so its journal could be approved or returned on its own and get out of step with the bill. The manual list now holds manual journals only.
+- Account groups and accounts: a name or code that differs from an existing one only by capitals or stray spaces is now refused as a duplicate.
 - Users: an existing login's email can no longer be blanked on edit (it silently dropped the verification and left no address).
 - Journals list: company administrators and journal approvers now see every journal in the company (it used to show only their own, so an approved journal never appeared).
 - Users: a login now needs a real first name, last name and username (spaces do not count), and the username is saved without stray spaces.
