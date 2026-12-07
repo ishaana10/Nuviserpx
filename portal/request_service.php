@@ -1,5 +1,5 @@
 <?php
-// "Request a fumigation": sends the signed-in portal customer to the All Pest request form with a short-lived signed link saying who they are.
+// Service request link: sends the signed-in portal customer to the company's own request page with a short-lived signed link saying who they are.
 require_once('../config.php');
 
 $ctx = \App\Support\CustomerPortal::context($conn);
@@ -10,7 +10,7 @@ if (!$ctx) {
 }
 if (!empty($ctx['preview'])) {
     http_response_code(403);
-    exit('The fumigation request link is not available while previewing the portal.');
+    exit('The request link is not available while previewing the portal.');
 }
 $pid = (int)$ctx['party_id'];
 $tid = (int)$ctx['tenant_id'];
@@ -18,11 +18,11 @@ $q = $conn->prepare('SELECT id, name, email, phone, tin, address FROM party_list
 $q->bind_param('ii', $pid, $tid);
 $q->execute();
 $party = $q->get_result()->fetch_assoc();
-$ap = \App\Support\AllPestLink::forTenant($conn, $tid);
-$url = $party ? \App\Support\AllPestLink::build($ap['url'], $ap['secret'], $tid, $party, time()) : null;
+$ap = \App\Support\PartnerRequestLink::forTenant($conn, $tid);
+$url = $party ? \App\Support\PartnerRequestLink::build($ap['url'], $ap['secret'], $tid, $party, time()) : null;
 if ($url === null) {
     http_response_code(404);
-    exit('Fumigation requests are not set up for this portal.');
+    exit('Service requests are not set up for this portal.');
 }
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');

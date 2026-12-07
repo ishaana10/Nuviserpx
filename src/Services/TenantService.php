@@ -28,18 +28,22 @@ class TenantService
             return json_encode(['status' => 'failed', 'msg' => 'The website address is not valid.']);
         }
         $ap_sql = '';
-        if (array_key_exists('allpest_url', $post)) {
-            $apUrl = rtrim(trim((string)$post['allpest_url']), '/');
-            if ($apUrl !== '' && (!preg_match('#^https?://#i', $apUrl) || !filter_var($apUrl, \FILTER_VALIDATE_URL))) {
-                return json_encode(['status' => 'failed', 'msg' => 'The All Pest address must be a web address starting with http:// or https://.']);
+        if (array_key_exists('request_link_url', $post)) {
+            $rlUrl = trim((string)$post['request_link_url']);
+            if ($rlUrl !== '' && (!preg_match('#^https?://#i', $rlUrl) || !filter_var($rlUrl, \FILTER_VALIDATE_URL))) {
+                return json_encode(['status' => 'failed', 'msg' => 'The request page address must be a web address starting with http:// or https://.']);
             }
-            $this->conn->query("ALTER TABLE `tenants` ADD COLUMN IF NOT EXISTS `allpest_url` varchar(190) DEFAULT NULL, ADD COLUMN IF NOT EXISTS `allpest_secret` varchar(190) DEFAULT NULL");
-            $ap_sql = ", `allpest_url` = " . ($apUrl === '' ? 'NULL' : "'" . $this->conn->real_escape_string(mb_substr($apUrl, 0, 190)) . "'");
-            $apSecret = trim((string)($post['allpest_secret'] ?? ''));
-            if ($apUrl === '') {
-                $ap_sql .= ", `allpest_secret` = NULL"; // turning the link off forgets the secret too
-            } elseif ($apSecret !== '') { // an empty box keeps the saved secret
-                $ap_sql .= ", `allpest_secret` = '" . $this->conn->real_escape_string(mb_substr($apSecret, 0, 190)) . "'";
+            $this->conn->query("ALTER TABLE `tenants` ADD COLUMN IF NOT EXISTS `request_link_url` varchar(190) DEFAULT NULL, ADD COLUMN IF NOT EXISTS `request_link_secret` varchar(190) DEFAULT NULL, ADD COLUMN IF NOT EXISTS `request_link_label` varchar(60) DEFAULT NULL");
+            $ap_sql = ", `request_link_url` = " . ($rlUrl === '' ? 'NULL' : "'" . $this->conn->real_escape_string(mb_substr($rlUrl, 0, 190)) . "'");
+            $rlSecret = trim((string)($post['request_link_secret'] ?? ''));
+            $rlLabel = mb_substr(trim((string)($post['request_link_label'] ?? '')), 0, 60);
+            if ($rlUrl === '') {
+                $ap_sql .= ", `request_link_secret` = NULL, `request_link_label` = NULL"; // turning the link off forgets the secret too
+            } else {
+                if ($rlSecret !== '') { // an empty box keeps the saved secret
+                    $ap_sql .= ", `request_link_secret` = '" . $this->conn->real_escape_string(mb_substr($rlSecret, 0, 190)) . "'";
+                }
+                $ap_sql .= ", `request_link_label` = " . ($rlLabel === '' ? 'NULL' : "'" . $this->conn->real_escape_string($rlLabel) . "'");
             }
         }
         if ($name === '') {
