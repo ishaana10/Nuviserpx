@@ -7,6 +7,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 
 ### Demo walkthrough fixes
 
+- Staff loans: paying out a loan or advance failed with "A journal needs at least two lines". The payout journal now posts (Dr Staff Loans Receivable, Cr Bank) and is covered by an end-to-end test.
 - Deleting an employee now also switches off their staff login (developer accounts are left alone), the same as it already did for the portal login.
 - Resending a sign-in link is no longer offered, or accepted, for someone who has left or whose staff login is switched off.
 - Leavers: when someone has left (made inactive, or their leaving date has come) but still has a staff login, the Employees list flags it, and HR or an administrator can switch it off with one click and a confirmation. Nothing is switched off automatically, and the action refuses current employees, other companies' logins and developer accounts.

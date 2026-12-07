@@ -58,7 +58,7 @@ check('validation: good loan', L::validate(['kind' => 'loan', 'principal' => 100
 check('validation: instalment over principal', count(L::validate(['kind' => 'loan', 'principal' => 100, 'installment' => 150, 'start_date' => '2026-11-08'])) === 1);
 check('validation: bad type / amount / date', count(L::validate(['kind' => 'gift', 'principal' => 0, 'installment' => 0, 'start_date' => 'x'])) === 4);
 $il = L::issueLines(9, 3, 500.0, 'x');
-check('payout journal: Dr loans, Cr bank, balanced', $il[0][0] === 9 && $il[0][1] === 500.0 && $il[1][0] === 3 && $il[1][2] === 500.0);
+check('payout journal: Dr loans, Cr bank, balanced, in the shape the journal service reads', $il[0]['account_id'] === 9 && $il[0]['debit'] === 500.0 && $il[0]['credit'] === 0.0 && $il[1]['account_id'] === 3 && $il[1]['credit'] === 500.0 && $il[1]['debit'] === 0.0 && $il[0]['description'] === 'x');
 
 $ln = PayrollEngine::calculate(['basic_salary' => 3000, 'deductions' => 20, 'components' => [['type' => 'deduction', 'amount' => 150, 'loan_id' => 7, 'is_taxable' => 0, 'is_fnpf_subject' => 0], ['type' => 'deduction', 'amount' => 35, 'loan_id' => 0]]]);
 check('engine reports loan recovery separately', near($ln['loan_recovery'], 150) && near($ln['component_deductions'], 185) && near($ln['deductions'], 205));
