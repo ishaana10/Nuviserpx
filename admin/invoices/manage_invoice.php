@@ -415,7 +415,7 @@ while($ac = $accounts_qry->fetch_assoc()){
                     </div>
                     <div class="form-group mb-2">
                         <label class="form-label-custom">Customer Code</label>
-                        <input type="text" name="party_code" class="form-control form-control-modern" value="CUST-<?php echo rand(100,999) ?>">
+                        <input type="text" name="party_code" class="form-control form-control-modern" placeholder="Automatic">
                     </div>
                     <div class="row">
                         <div class="col-6 form-group mb-2">

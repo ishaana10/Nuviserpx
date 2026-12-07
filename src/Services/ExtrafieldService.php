@@ -151,6 +151,9 @@ class ExtrafieldService
         foreach ($this->fieldsFor($type) as $f) {
             $v = $vals[$f['field_code']] ?? '';
             if ($v !== '') {
+                if ($f['field_type'] === 'date' && ($ts = strtotime($v)) !== false) {
+                    $v = date('d M Y', $ts);   // shown like every other date; stored and edited as YYYY-MM-DD
+                }
                 $rows[] = ['label' => (string)$f['field_label'], 'value' => $v];
             }
         }
