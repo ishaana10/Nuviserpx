@@ -72,7 +72,8 @@ $sql = "SELECT j.id, j.code, j.journal_date, j.description, j.status, j.user_id,
                COALESCE(SUM(CASE WHEN {$side} = 2 THEN ji.amount END), 0) credit,
                (SELECT i.invoice_no FROM invoice_list i WHERE i.journal_id = j.id LIMIT 1) src_invoice,
                (SELECT p.payment_no FROM payment_list p WHERE p.journal_id = j.id LIMIT 1) src_payment,
-               (SELECT pr.id FROM payroll_list pr WHERE pr.journal_id = j.id LIMIT 1) src_payroll
+               (SELECT pr.id FROM payroll_list pr WHERE pr.journal_id = j.id LIMIT 1) src_payroll,
+               EXISTS(SELECT 1 FROM journal_entries rv WHERE rv.reverses_id = j.id AND rv.tenant_id = j.tenant_id) is_reversed
         FROM ({$pick}) pick
         INNER JOIN journal_entries j ON j.id = pick.id
         LEFT JOIN journal_items ji ON ji.journal_id = j.id
@@ -190,7 +191,7 @@ $qs = fn (array $over) => './?' . http_build_query(array_merge(['page' => 'journ
                             <a class="dropdown-item cancel_data" href="javascript:void(0)" data-id="<?= (int)$r['id'] ?>"><span class="fa fa-ban text-warning"></span> Cancel</a>
                             <?php endif; ?>
                             <a class="dropdown-item" href="./?page=journals/manage_journal&copy=<?= (int)$r['id'] ?>"><span class="far fa-clone text-secondary"></span> Copy</a>
-                            <?php if ($st === 'posted' && !$src && empty($r['reverses_id'])): ?>
+                            <?php if ($st === 'posted' && !$src && empty($r['reverses_id']) && empty($r['is_reversed'])): ?>
                             <a class="dropdown-item reverse_data" href="javascript:void(0)" data-id="<?= (int)$r['id'] ?>" data-code="<?= htmlspecialchars($r['code']) ?>"><span class="fas fa-exchange-alt text-secondary"></span> Reverse</a>
                             <?php endif; ?>
                             <?php if ($st === 'draft' && !$src): ?>
