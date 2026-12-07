@@ -160,7 +160,7 @@ $(function(){
         var $b = $(this), email = $b.attr('data-email') || '';
         nvPrompt("Send " + $b.attr('data-name') + "'s statement to:", email, function(to){
             if (to) { send('email_customer_statement', { party_id: $b.attr('data-party'), as_of: asOf, custom_email: to, note: $('#nvs-note').val() || '' }); }
-        }.bind(this));
+        }.bind(this), {required: 'Enter an email address.'});
     });
     $('#nvs-email-all').on('click', function(){
         var n = $(this).attr('data-count'), r = parseInt($(this).attr('data-recent'), 10) || 0;

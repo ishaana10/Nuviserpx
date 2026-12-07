@@ -108,20 +108,28 @@ window.nvConfirm = function (msg, onYes) {
 // App-styled replacement for window.prompt(): nvPrompt('Reason?', 'default', function (value) { ... }).
 // The message is plain text (escaped); the callback runs only when the person presses OK, with what they typed.
 // Cancelling, closing or pressing Escape does nothing. Works where the browser would drop a native prompt silently.
-window.nvPrompt = function (msg, def, onOk) {
+window.nvPrompt = function (msg, def, onOk, opts) {
+    opts = opts || {};
     var $m = $('#nv_prompt_modal');
     if (!$m.length) {
         $m = $('<div class="modal fade" id="nv_prompt_modal" tabindex="-1" role="dialog" aria-modal="true"><div class="modal-dialog modal-dialog-centered" role="document"><div class="modal-content rounded-0">' +
             '<div class="modal-header"><h5 class="modal-title">Please confirm</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>' +
-            '<form id="nv_prompt_form"><div class="modal-body"><label for="nv_prompt_input" class="font-weight-bold small" id="nv_prompt_label"></label><input type="text" class="form-control rounded-0" id="nv_prompt_input" autocomplete="off"></div>' +
+            '<form id="nv_prompt_form"><div class="modal-body"><label for="nv_prompt_input" class="font-weight-bold small" id="nv_prompt_label"></label><input type="text" class="form-control rounded-0" id="nv_prompt_input" autocomplete="off"><div class="text-danger small mt-1" id="nv_prompt_error" role="alert" style="display:none"></div></div>' +
             '<div class="modal-footer py-2"><button type="submit" class="btn btn-sm btn-primary rounded-0">OK</button><button type="button" class="btn btn-sm btn-secondary rounded-0" data-dismiss="modal">Cancel</button></div></form>' +
             '</div></div></div>').appendTo('body');
     }
     $('#nv_prompt_label').html($('<div>').text(String(msg)).html().replace(/\n/g, '<br>'));
     $('#nv_prompt_input').val(def == null ? '' : String(def));
+    $('#nv_prompt_error').hide().text('');
     $('#nv_prompt_form').off('submit').on('submit', function (e) {
         e.preventDefault();
         var v = $('#nv_prompt_input').val();
+        // A required prompt stays open and says what is missing, instead of closing and doing nothing.
+        if (opts.required && String(v).trim() === '') {
+            $('#nv_prompt_error').text(typeof opts.required === 'string' ? opts.required : 'Please enter an answer.').show();
+            $('#nv_prompt_input').trigger('focus');
+            return;
+        }
         // Run the callback once the dialog has closed, so a follow-up dialog does not collide with it.
         $m.one('hidden.bs.modal', function () { if (typeof onOk === 'function') { onOk(v); } });
         $m.modal('hide');

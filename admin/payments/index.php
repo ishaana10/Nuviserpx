@@ -117,7 +117,7 @@
     					}
     				});
     			}
-		    }.bind(this));
+		    }.bind(this), {required: 'Enter an email address.'});
 		});
 		$('#list').dataTable({
 			columnDefs: [

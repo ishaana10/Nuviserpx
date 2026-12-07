@@ -149,13 +149,13 @@ $(function () {
     $('.return-run').on('click', function () {
         nvPrompt('Why is this payroll run being returned?', '', function(note){
             if (note && note.trim()) { post('reject_payroll_run', { ref: $(this).data('ref'), note: note }); }
-        }.bind(this));
+        }.bind(this), {required: 'Please give a reason.'});
     });
     $('.approve-rem').on('click', function () { post('approve_payroll_remittance', { id: $(this).data('id') }); });
     $('.return-rem').on('click', function () {
         nvPrompt('Why is this payment being returned?', '', function(note){
             if (note && note.trim()) { post('reject_payroll_remittance', { id: $(this).data('id'), note: note }); }
-        }.bind(this));
+        }.bind(this), {required: 'Please give a reason.'});
     });
     $('#form_run_policy, #form_rem_policy').on('submit', function (e) { e.preventDefault(); post('save_approval_policy', $(this).serialize()); });
 });

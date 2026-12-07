@@ -48,6 +48,6 @@ $('.void-btn').on('click', function(){
             if (r && r.status === 'success') { alert_toast(r.msg, 'success'); setTimeout(function(){ location.reload(); }, 800); }
             else { alert_toast((r && r.msg) || 'Failed', 'error'); }
         }, 'json').fail(function(){ end_loader(); alert_toast('An error occurred.', 'error'); });
-    }.bind(this));
+    }.bind(this), {required: 'Please give a reason.'});
 });
 </script>

@@ -387,7 +387,7 @@ $status_class = [
                             }
                         });
                     }
-                }.bind(this));
+                }.bind(this), {required: 'Enter an email address.'});
             });
         });
         </script>
