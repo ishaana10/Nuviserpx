@@ -50,4 +50,13 @@ check('a current employee\'s login is not switched off this way', !$s->disableLe
 check('another company\'s login is not touched', !$s->disableLeaverLogin(1, 44)['ok'] && (int)$c->query("SELECT status FROM users WHERE id=44")->fetch_assoc()['status'] === 1);
 $c->query("UPDATE users SET type = 1 WHERE id = 41");
 check('a developer account is never switched off this way', !$s->disableLeaverLogin(1, 41)['ok']);
+// ---- no new sign-in link for someone who has left or whose login is off
+$c->query("UPDATE users SET password='!unset', status=1 WHERE id=43");
+check('a link can still be re-sent to current staff', $s->resend(1, 43)['ok']);
+$c->query("UPDATE users SET password='!unset', status=1 WHERE id=42");
+$c->query("UPDATE employee_list SET termination_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY) WHERE id=22");
+check('a link is not re-sent to someone who has left', !$s->resend(1, 42)['ok']);
+$c->query("UPDATE employee_list SET termination_date = NULL WHERE id=22");
+$c->query("UPDATE users SET status=0 WHERE id=42");
+check('a link is not re-sent for a login that is switched off', !$s->resend(1, 42)['ok']);
 nv_done();

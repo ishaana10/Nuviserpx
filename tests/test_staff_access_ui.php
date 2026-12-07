@@ -30,4 +30,5 @@ check(strpos($pl, 'staff username') !== false || strpos($pl, 'staff login') !== 
 check(strpos($i, 'leaversWithLogin(') !== false && strpos($i, 'Left, still has a staff login') !== false, 'the Employees list flags leavers who still have a staff login');
 check(strpos($i, 'switch_off_staff') !== false && strpos($m, 'function disable_leaver_login') !== false, 'a leaver\'s login can be switched off from the list');
 check(strpos($p, "'disable_leaver_login'   => ['employees', 'edit']") !== false, 'HR (employee edit) or an administrator can switch it off');
+check(strpos($i, "\$can_users && isset(\$awaiting[(int)\$row['id']]) && !isset(\$leavers[(int)\$row['id']])") !== false, 'a leaver is not offered a new sign-in link');
 echo "All checks passed.\n";

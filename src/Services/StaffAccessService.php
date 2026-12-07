@@ -68,7 +68,7 @@ final class StaffAccessService
     /** A fresh link for someone who has not chosen a password yet. @return array{ok:bool,msg:string,token?:string,email?:string,name?:string} */
     public function resend(int $tenantId, int $userId): array
     {
-        $q = $this->conn->prepare("SELECT id, email, firstname, password FROM users WHERE id = ? AND tenant_id = ?");
+        $q = $this->conn->prepare("SELECT id, email, firstname, password, status FROM users WHERE id = ? AND tenant_id = ?");
         $q->bind_param('ii', $userId, $tenantId);
         $q->execute();
         $u = $q->get_result()->fetch_assoc();
@@ -77,6 +77,10 @@ final class StaffAccessService
         }
         if ($u['password'] !== self::UNSET) {
             return $this->no('This person has already chosen a password.');
+        }
+        $leaver = array_filter(EmployeeLink::leaversWithLogin($this->conn, $tenantId), fn($l) => $l['user_id'] === $userId);
+        if ((int)$u['status'] !== 1 || $leaver) {
+            return $this->no('This login is switched off or belongs to someone who has left, so no sign-in link was sent.');
         }
         $token = bin2hex(random_bytes(32));
         $hash = hash('sha256', $token);
