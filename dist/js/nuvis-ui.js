@@ -587,6 +587,12 @@
         $forms.data('nvSubmitting', true);
         NV.setSaving($modal.find('#submit'), true);
         $forms.submit();
+        // A form that stops on its own check (for example "Add at least one action") sends nothing and so starts
+        // no loader; give the Save button back at once instead of leaving it on "Saving…" until the timer.
+        if (!$('#preloader').length) {
+            NV.setSaving($modal.find('#submit'), false);
+            $forms.data('nvSubmitting', false);
+        }
     };
 
     function setupForms() {
