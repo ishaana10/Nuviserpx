@@ -9,7 +9,8 @@ $status_tab = in_array($_GET['status'] ?? '', ['posted', 'draft', 'pending', 'ca
 $from = isset($_GET['from']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['from']) ? $_GET['from'] : date('Y-m-d', strtotime('-12 months'));
 $to = isset($_GET['to']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['to']) ? $_GET['to'] : date('Y-m-d');
 
-$own_only = $_settings->userdata('type') != 1;
+// Super admins and anyone who approves journals see the whole company's list; everyone else sees what they prepared.
+$own_only = $_settings->userdata('type') != 1 && !$_settings->can_access('journals_approve');
 $uid = (int)$_settings->userdata('id');
 $side = LedgerService::SIDE_SQL;
 
