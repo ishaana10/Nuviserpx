@@ -223,19 +223,22 @@ $(function () {
     $('.view_data').on('click', function () { uni_modal('Journal ' + $(this).data('code'), 'journals/view_details.php?id=' + $(this).data('id'), 'modal-lg'); });
     $('.approve-j').on('click', function () { post('approve_journal', { id: $(this).data('id') }); });
     $('.return-j').on('click', function () {
-        var note = window.prompt('Why is this journal being returned?');
-        if (note && note.trim()) { post('reject_journal', { id: $(this).data('id'), note: note }); }
+        nvPrompt('Why is this journal being returned?', '', function(note){
+            if (note && note.trim()) { post('reject_journal', { id: $(this).data('id'), note: note }); }
+        }.bind(this));
     });
     $('.approve-b').on('click', function () { post('approve_bill', { id: $(this).data('id') }); });
     $('.return-b').on('click', function () {
-        var note = window.prompt('Why is this bill being returned?');
-        if (note && note.trim()) { post('reject_bill', { id: $(this).data('id'), note: note }); }
+        nvPrompt('Why is this bill being returned?', '', function(note){
+            if (note && note.trim()) { post('reject_bill', { id: $(this).data('id'), note: note }); }
+        }.bind(this));
     });
     $('#form_bill_policy').on('submit', function (e) { e.preventDefault(); post('save_approval_policy', $(this).serialize()); });
     $('.approve-p').on('click', function () { post('approve_bill_payment', { id: $(this).data('id') }); });
     $('.return-p').on('click', function () {
-        var note = window.prompt('Why is this payment being returned?');
-        if (note && note.trim()) { post('reject_bill_payment', { id: $(this).data('id'), note: note }); }
+        nvPrompt('Why is this payment being returned?', '', function(note){
+            if (note && note.trim()) { post('reject_bill_payment', { id: $(this).data('id'), note: note }); }
+        }.bind(this));
     });
     $('#form_pay_policy').on('submit', function (e) { e.preventDefault(); post('save_approval_policy', $(this).serialize()); });
     $('#form_policy').on('submit', function (e) { e.preventDefault(); post('save_approval_policy', $(this).serialize()); });

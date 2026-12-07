@@ -116,13 +116,15 @@ $(document).ready(function(){
     }
     $(document).on('click', '.approve_claim', function(){ uni_modal('Approve expense claim', 'expense_reports/approve_claim.php?id=' + $(this).data('id')); });
     $(document).on('click', '.reject_claim', function(){
-        var r = prompt('Why is this claim being rejected? The employee will see this.');
-        if (r !== null) act('reject_expense_claim', {id: $(this).data('id'), reason: r});
+        nvPrompt('Why is this claim being rejected? The employee will see this.', '', function(r){
+            if (r !== null) act('reject_expense_claim', {id: $(this).data('id'), reason: r});
+        }.bind(this));
     });
     $(document).on('click', '.cancel_claim', function(){ nvConfirm('Withdraw this claim?', function () { act('cancel_expense_claim', {id: $(this).data('id')}); }.bind(this)); });
     $(document).on('click', '.void_claim', function(){
-        var r = prompt('Void this approved claim and reverse its posting. Reason:');
-        if (r !== null) act('void_expense_claim', {id: $(this).data('id'), reason: r});
+        nvPrompt('Void this approved claim and reverse its posting. Reason:', '', function(r){
+            if (r !== null) act('void_expense_claim', {id: $(this).data('id'), reason: r});
+        }.bind(this));
     });
     $(document).on('click', '.reverse_claim', function(){ nvConfirm('Reverse the payment? Every claim paid together with this one becomes owed again.', function () { act('reverse_expense_reimbursement', {id: $(this).data('id')}); }.bind(this)); });
 

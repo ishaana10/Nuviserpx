@@ -633,29 +633,30 @@
 
 		// Send test email
 		$('#btn_send_test_email').click(function(){
-			var test_email = prompt("Enter email address to receive test email:", "<?php echo $_settings->info('smtp_user') ?>");
-			if(test_email){
-				start_loader();
-				$.ajax({
-					url: _base_url_ + "classes/SystemSettings.php?f=send_test_email",
-					method: "POST",
-					data: { test_email: test_email },
-					dataType: "json",
-					error: err => {
-						console.log(err);
-						alert_toast("An error occurred.", 'error');
-						end_loader();
-					},
-					success: function(resp){
-						end_loader();
-						if(resp.status == 'success'){
-							alert_toast(resp.msg, 'success');
-						} else {
-							alert_toast(resp.msg || "Failed to send test email.", 'error');
-						}
-					}
-				});
-			}
+			nvPrompt("Enter email address to receive test email:", "<?php echo $_settings->info('smtp_user') ?>", function(test_email){
+    			if(test_email){
+    				start_loader();
+    				$.ajax({
+    					url: _base_url_ + "classes/SystemSettings.php?f=send_test_email",
+    					method: "POST",
+    					data: { test_email: test_email },
+    					dataType: "json",
+    					error: err => {
+    						console.log(err);
+    						alert_toast("An error occurred.", 'error');
+    						end_loader();
+    					},
+    					success: function(resp){
+    						end_loader();
+    						if(resp.status == 'success'){
+    							alert_toast(resp.msg, 'success');
+    						} else {
+    							alert_toast(resp.msg || "Failed to send test email.", 'error');
+    						}
+    					}
+    				});
+    			}
+		    }.bind(this));
 		});
 
         // Form submission

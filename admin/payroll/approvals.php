@@ -147,13 +147,15 @@ $(function () {
     };
     $('.approve-run').on('click', function () { post('approve_payroll_run', { ref: $(this).data('ref') }); });
     $('.return-run').on('click', function () {
-        var note = window.prompt('Why is this payroll run being returned?');
-        if (note && note.trim()) { post('reject_payroll_run', { ref: $(this).data('ref'), note: note }); }
+        nvPrompt('Why is this payroll run being returned?', '', function(note){
+            if (note && note.trim()) { post('reject_payroll_run', { ref: $(this).data('ref'), note: note }); }
+        }.bind(this));
     });
     $('.approve-rem').on('click', function () { post('approve_payroll_remittance', { id: $(this).data('id') }); });
     $('.return-rem').on('click', function () {
-        var note = window.prompt('Why is this payment being returned?');
-        if (note && note.trim()) { post('reject_payroll_remittance', { id: $(this).data('id'), note: note }); }
+        nvPrompt('Why is this payment being returned?', '', function(note){
+            if (note && note.trim()) { post('reject_payroll_remittance', { id: $(this).data('id'), note: note }); }
+        }.bind(this));
     });
     $('#form_run_policy, #form_rem_policy').on('submit', function (e) { e.preventDefault(); post('save_approval_policy', $(this).serialize()); });
 });

@@ -58,15 +58,16 @@ $brand = $_settings->tenant_branding();
     <script>
     $('#email-dn').on('click', function () {
       var btn = $(this);
-      var to = prompt('Send the signed delivery note (PDF attached) to this email address:', <?= json_encode((string)($d['party_email'] ?? '')) ?>);
-      if (to === null) { return; }
-      btn.prop('disabled', true); start_loader();
-      $.ajax({ url: _base_url_ + 'classes/Master.php?f=email_delivery_note', method: 'POST', dataType: 'json', data: { id: <?= (int)$d['id'] ?>, email: to },
-        error: function () { alert_toast('An error occurred', 'error'); btn.prop('disabled', false); end_loader(); },
-        success: function (r) {
-          if (r.status === 'success') { alert_toast(r.msg, 'success'); setTimeout(function () { location.reload(); }, 1200); }
-          else { alert_toast(r.msg || 'Could not send the email', 'error'); btn.prop('disabled', false); end_loader(); }
-        } });
+      nvPrompt('Send the signed delivery note (PDF attached) to this email address:', <?= json_encode((string)($d['party_email'] ?? '')) ?>, function(to){
+          if (to === null) { return; }
+          btn.prop('disabled', true); start_loader();
+          $.ajax({ url: _base_url_ + 'classes/Master.php?f=email_delivery_note', method: 'POST', dataType: 'json', data: { id: <?= (int)$d['id'] ?>, email: to },
+            error: function () { alert_toast('An error occurred', 'error'); btn.prop('disabled', false); end_loader(); },
+            success: function (r) {
+              if (r.status === 'success') { alert_toast(r.msg, 'success'); setTimeout(function () { location.reload(); }, 1200); }
+              else { alert_toast(r.msg || 'Could not send the email', 'error'); btn.prop('disabled', false); end_loader(); }
+            } });
+        }.bind(this));
     });
     </script>
     <?php endif; ?>

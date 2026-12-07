@@ -40,13 +40,14 @@ $tag = $_settings->currency_tag();
 </div>
 <script>
 $('.void-btn').on('click', function(){
-    var reason = prompt('Why is this return being voided?', '');
-    if (!reason) return;
-    start_loader();
-    $.post(_base_url_ + 'classes/Master.php?f=void_tax_return', {id: $(this).data('id'), reason: reason}, function(r){
-        end_loader();
-        if (r && r.status === 'success') { alert_toast(r.msg, 'success'); setTimeout(function(){ location.reload(); }, 800); }
-        else { alert_toast((r && r.msg) || 'Failed', 'error'); }
-    }, 'json').fail(function(){ end_loader(); alert_toast('An error occurred.', 'error'); });
+    nvPrompt('Why is this return being voided?', '', function(reason){
+        if (!reason) return;
+        start_loader();
+        $.post(_base_url_ + 'classes/Master.php?f=void_tax_return', {id: $(this).data('id'), reason: reason}, function(r){
+            end_loader();
+            if (r && r.status === 'success') { alert_toast(r.msg, 'success'); setTimeout(function(){ location.reload(); }, 800); }
+            else { alert_toast((r && r.msg) || 'Failed', 'error'); }
+        }, 'json').fail(function(){ end_loader(); alert_toast('An error occurred.', 'error'); });
+    }.bind(this));
 });
 </script>
