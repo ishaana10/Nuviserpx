@@ -35,4 +35,19 @@ $c->query("UPDATE users SET password = '!unset', email_verified_at = NOW(), emai
 check('a link used up on the plain verify page can still be re-sent', $s->resend(1, (int)$r2['user_id'])['ok']);
 $c->query("INSERT INTO users (tenant_id, firstname, lastname, username, email, password, type, status, email_verify_token, email_verify_expires) VALUES (1,'Old','Hand','old@x.com','old@x.com','" . password_hash('Original1pass', PASSWORD_BCRYPT) . "',2,1,'" . hash('sha256', str_repeat('a', 64)) . "', DATE_ADD(NOW(), INTERVAL 1 DAY))");
 check('an ordinary email-verify link cannot reset an existing password', !$s->setPassword(str_repeat('a', 64), 'Hijack1pass')['ok'] && password_verify('Original1pass', $c->query("SELECT password p FROM users WHERE username='old@x.com'")->fetch_assoc()['p']));
+// ---- leavers: a staff login that outlives the employee is flagged, and switched off by a person, never automatically
+$c->query("INSERT INTO employee_list (id, tenant_id, employee_code, firstname, lastname, email, status, delete_flag, termination_date) VALUES
+ (20,1,'L1','Gone','Date','g1@x.com',1,0,DATE_SUB(CURDATE(), INTERVAL 2 DAY)),(21,1,'L2','Gone','Inactive','g2@x.com',0,0,NULL),(22,1,'L3','Still','Here','g3@x.com',1,0,NULL),(23,1,'L4','Leaves','Soon','g4@x.com',1,0,DATE_ADD(CURDATE(), INTERVAL 5 DAY)),(24,2,'L5','Other','Co','g5@x.com',0,0,NULL)");
+$c->query("INSERT INTO users (id,tenant_id,firstname,lastname,username,password,type,employee_id,status) VALUES
+ (40,1,'a','a','l1','x',2,20,1),(41,1,'b','b','l2','x',2,21,1),(42,1,'c','c','l3','x',2,22,1),(43,1,'d','d','l4','x',2,23,1),(44,2,'e','e','l5','x',2,24,1),(45,1,'f','f','l1b','x',2,20,0)");
+$lv = \App\Support\EmployeeLink::leaversWithLogin($c, 1);
+check('a leaver with an active staff login is flagged (date passed, or made inactive)', isset($lv[20], $lv[21]) && $lv[20]['user_id'] === 40 && $lv[21]['username'] === 'l2');
+check('current staff and people leaving later are not flagged', !isset($lv[22]) && !isset($lv[23]));
+check('another company is not listed, and an already-disabled login is not flagged twice', !isset($lv[24]) && count($lv) === 2);
+check('a leaver\'s login can be switched off', $s->disableLeaverLogin(1, 40)['ok'] && (int)$c->query("SELECT status FROM users WHERE id=40")->fetch_assoc()['status'] === 0);
+check('it is no longer flagged once off', !isset(\App\Support\EmployeeLink::leaversWithLogin($c, 1)[20]));
+check('a current employee\'s login is not switched off this way', !$s->disableLeaverLogin(1, 42)['ok'] && (int)$c->query("SELECT status FROM users WHERE id=42")->fetch_assoc()['status'] === 1);
+check('another company\'s login is not touched', !$s->disableLeaverLogin(1, 44)['ok'] && (int)$c->query("SELECT status FROM users WHERE id=44")->fetch_assoc()['status'] === 1);
+$c->query("UPDATE users SET type = 1 WHERE id = 41");
+check('a developer account is never switched off this way', !$s->disableLeaverLogin(1, 41)['ok']);
 nv_done();

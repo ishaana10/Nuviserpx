@@ -16,6 +16,7 @@ if ($scope !== null) {
 $portal_status = [];
 $staff_logins = [];
 $awaiting = [];
+$leavers = [];
 $role_opts = [];
 $can_users = false;
 try {
@@ -23,6 +24,7 @@ try {
     $awaiting = \App\Support\EmployeeLink::awaitingPassword($conn, (int)$tenant_id);
     $role_opts = \App\Support\RoleTemplates::options($conn, (int)$tenant_id);
     $can_users = $_settings->can_access('users_manage');
+    $leavers = \App\Support\EmployeeLink::leaversWithLogin($conn, (int)$tenant_id);
 } catch (\Throwable $e) {
     $staff_logins = [];
 }
@@ -99,6 +101,9 @@ try {
                                     <span class="badge badge-danger px-3 rounded-pill">Inactive</span>
                                 <?php endif; ?>
                                 <?php $sl = $staff_logins[(int)$row['id']] ?? null; ?>
+                                <?php if(isset($leavers[(int)$row['id']])): ?>
+                                    <small class="d-block text-danger"><i class="fa fa-exclamation-triangle"></i> Left, still has a staff login</small>
+                                <?php endif; ?>
                                 <?php if($sl): ?>
                                     <small class="d-block text-primary"><i class="fa fa-key"></i> Staff login: <?php echo htmlspecialchars($sl['username'] . ($sl['role'] !== '' ? ' (' . $sl['role'] . ')' : '')) ?></small>
                                 <?php endif; ?>
@@ -118,6 +123,9 @@ try {
 				                  <div class="dropdown-menu" role="menu">
 				                    <?php if($can_edit): ?>
 				                    <a class="dropdown-item edit_data" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-edit text-primary"></span> Edit</a>
+				                    <?php if(isset($leavers[(int)$row['id']])): ?>
+				                    <a class="dropdown-item switch_off_staff" href="javascript:void(0)" data-user="<?php echo (int)$leavers[(int)$row['id']]['user_id'] ?>"><span class="fa fa-user-lock text-danger"></span> Switch off staff login</a>
+				                    <?php endif; ?>
 				                    <?php if($can_users && isset($awaiting[(int)$row['id']])): ?>
 				                    <a class="dropdown-item resend_staff" href="javascript:void(0)" data-user="<?php echo (int)$awaiting[(int)$row['id']] ?>"><span class="fa fa-paper-plane text-info"></span> Resend sign-in link</a>
 				                    <?php elseif($can_users && !isset($staff_logins[(int)$row['id']])): ?>
@@ -216,6 +224,17 @@ try {
 				}, 'json').fail(function(){ end_loader(); alert_toast('An error occurred.', 'error'); });
 			});
 			$m.modal('show');
+		});
+		$('.switch_off_staff').click(function(){
+			var uid = $(this).attr('data-user');
+			nvConfirm('Switch off this person\'s staff login? They will no longer be able to sign in. Their records stay.', function(){
+				start_loader();
+				$.post(_base_url_+'classes/Master.php?f=disable_leaver_login', {user_id: uid}, function(r){
+					end_loader();
+					alert_toast(r.msg || 'Done', r.status === 'success' ? 'success' : 'error');
+					if(r.status === 'success'){ setTimeout(function(){ location.reload(); }, 1200); }
+				}, 'json').fail(function(){ end_loader(); alert_toast('An error occurred.', 'error'); });
+			});
 		});
 		$('.resend_staff').click(function(){
 			var uid = $(this).attr('data-user');

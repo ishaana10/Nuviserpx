@@ -87,6 +87,20 @@ final class StaffAccessService
         return ['ok' => true, 'msg' => 'New link ready.', 'token' => $token, 'email' => (string)$u['email'], 'name' => (string)$u['firstname']];
     }
 
+    /** Switch off the staff login of someone who has left. Refuses anyone still employed, another company's login, and developer accounts. @return array{ok:bool,msg:string} */
+    public function disableLeaverLogin(int $tenantId, int $userId): array
+    {
+        $leavers = EmployeeLink::leaversWithLogin($this->conn, $tenantId);
+        $match = array_filter($leavers, fn($l) => $l['user_id'] === $userId);
+        if (!$match) {
+            return $this->no('This login does not belong to someone who has left, so it was not switched off. Use Users & Staff to disable it.');
+        }
+        $up = $this->conn->prepare("UPDATE users SET status = 0 WHERE id = ? AND tenant_id = ?");
+        $up->bind_param('ii', $userId, $tenantId);
+        $up->execute();
+        return ['ok' => true, 'msg' => 'Staff login switched off.'];
+    }
+
     /** @return array{ok:bool,msg:string} */
     public function setPassword(string $token, string $password): array
     {

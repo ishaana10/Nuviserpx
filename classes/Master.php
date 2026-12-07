@@ -1280,6 +1280,17 @@ class Master extends DBConnection
         return json_encode($this->staff_invite_mail($email, (string)($_POST['name'] ?? $email), $r['token'], 'Staff login created.'));
     }
 
+    /** HR or an administrator switches off the staff login of someone who has left. */
+    public function disable_leaver_login()
+    {
+        $userId = (int)($_POST['user_id'] ?? 0);
+        $r = (new \App\Services\StaffAccessService($this->conn))->disableLeaverLogin((int)$this->settings->active_tenant_id(), $userId);
+        if ($r['ok']) {
+            $this->settings->log_audit('Staff login switched off', 'User Management', "Staff login #{$userId} switched off because the employee has left.");
+        }
+        return json_encode(['status' => $r['ok'] ? 'success' : 'failed', 'msg' => $r['msg']]);
+    }
+
     public function resend_staff_login()
     {
         $svc = new \App\Services\StaffAccessService($this->conn);
@@ -1669,7 +1680,7 @@ $allowed_actions = [
     'delete_journal', 'cancel_journal', 'save_employee', 'delete_employee',
     'save_public_holiday', 'delete_public_holiday', 'save_leave_entitlement', 'save_leave_policy',
     'save_leave_adjustment', 'leave_balance_info', 'leave_payout_suggestion', 'invite_employee_portal',
-    'revoke_employee_portal', 'grant_staff_login', 'resend_staff_login', 'staff_set_password', 'employee_portal_login', 'employee_portal_activate', 'employee_portal_leave_apply', 'employee_portal_leave_cancel', 'employee_portal_leave_preview', 'employee_portal_change_password', 'save_attendance',
+    'revoke_employee_portal', 'grant_staff_login', 'resend_staff_login', 'disable_leaver_login', 'staff_set_password', 'employee_portal_login', 'employee_portal_activate', 'employee_portal_leave_apply', 'employee_portal_leave_cancel', 'employee_portal_leave_preview', 'employee_portal_change_password', 'save_attendance',
     'delete_attendance', 'save_leave', 'update_leave_status', 'cancel_leave',
     'delete_leave', 'calculate_payroll_ajax', 'save_payroll_rules', 'delete_payroll_rules_version',
     'reset_payroll_rules', 'save_payroll', 'delete_payroll', 'save_party',
