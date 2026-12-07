@@ -13,7 +13,7 @@ if(isset($_GET['id']) && is_numeric($_GET['id']) && $_GET['id'] > 0){
     }
 }
 
-$permissions_list = isset($permissions) ? explode(',', $permissions) : ['*'];
+$permissions_list = isset($permissions) ? explode(',', $permissions) : [];
 ?>
 
 <div class="container-fluid">

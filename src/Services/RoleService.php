@@ -106,14 +106,13 @@ class RoleService
         $id = !empty($id) ? $this->conn->real_escape_string((string)$id) : '';
 
         $name = isset($name) ? $this->conn->real_escape_string((string)$name) : '';
-        // API keys may carry the wildcard only when a super administrator issues
-        // them; any other caller is reduced to valid registry permission keys.
-        $submitted_perms = $permissions ?? null;
-        if ($this->settings->is_super_admin() && ($submitted_perms === '*' || $submitted_perms === null || $submitted_perms === '')) {
-            $permissions = '*';
-        } else {
-            $permissions = implode(',', Permissions::sanitize($submitted_perms));
+        // A key carries exactly the scopes chosen for it. The wildcard (full access) is only for a super
+        // administrator, and a key with no usable scope is refused: an empty list used to be read as full access.
+        $scopes = \App\Support\ApiKey::cleanScopes($permissions, $this->settings->is_super_admin());
+        if (!$scopes) {
+            return json_encode(['status' => 'failed', 'msg' => 'Choose at least one permission for this key.' . ($this->settings->is_super_admin() ? '' : ' Full access can only be given by a super administrator.')]);
         }
+        $permissions = implode(',', $scopes);
         $status = isset($status) ? (int)$status : 1;
 
         if (empty($id)) {
@@ -143,7 +142,7 @@ class RoleService
         $keyId = empty($id) ? (int)$this->conn->insert_id : (int)$id;
         if ($save) {
             // The key and secret are never written to the log.
-            $scope = $permissions === '*' ? 'full access' : (substr_count($permissions, ',') + ($permissions === '' ? 0 : 1)) . ' permission(s)';
+            $scope = $permissions === '*' ? 'full access' : (substr_count($permissions, ',') + 1) . ' permission(s)';
             $this->settings->log_audit(empty($id) ? 'Created API Key' : 'Updated API Key', 'API & Integrations', "API key '" . ($post['name'] ?? '') . "' (#{$keyId}): {$scope}, " . ($status ? 'active' : 'disabled') . '.');
             $resp['status'] = 'success';
             $resp['msg'] = empty($id) ? " API Key generated successfully." : " API Key updated successfully.";

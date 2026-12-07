@@ -47,7 +47,11 @@
 								<code><?php echo htmlspecialchars(\App\Support\ApiKey::display($row)) ?></code>
 							</td>
 							<td>
-								<small class="badge badge-light border text-navy"><?php echo htmlspecialchars($row['permissions']) ?></small>
+								<?php if (trim((string)$row['permissions']) === ''): ?>
+									<small class="badge badge-warning border" title="This key was made before scopes were saved properly and currently has full access. Edit it and choose its permissions.">Full access (older key: edit to set scopes)</small>
+								<?php else: ?>
+									<small class="badge badge-light border text-navy"><?php echo htmlspecialchars($row['permissions']) ?></small>
+								<?php endif; ?>
 							</td>
 							<td>
 								<small class="text-muted"><?php echo !empty($row['last_used_at']) ? date("d M Y H:i", strtotime($row['last_used_at'])) : 'Never' ?></small>
