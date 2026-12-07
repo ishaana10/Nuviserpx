@@ -461,6 +461,7 @@ final class Permissions
         // Invoices
         'save_invoice'          => ['invoices', 'save'],
         'delete_invoice'        => ['invoices', 'delete'],
+        'cancel_invoice'        => ['invoices', 'delete'],
         'email_invoice'         => ['invoices', 'view'],
         'email_customer_statement'      => ['invoices', 'view'],
         'email_customer_statements_all' => ['invoices', 'edit'],

@@ -983,6 +983,11 @@ class Master extends DBConnection
         return json_encode(['status' => 'success', 'count' => $n, 'msg' => $n === 1 ? '1 invoice was posted to the ledger.' : "{$n} invoices were posted to the ledger."]);
     }
 
+    public function cancel_invoice()
+    {
+        return $this->container->make(InvoiceService::class)->cancel(intval($_POST['id'] ?? 0));
+    }
+
     public function delete_invoice()
     {
         return $this->container->make(InvoiceService::class)->deleteInvoice(intval($_POST['id'] ?? 0));
@@ -1685,7 +1690,7 @@ $allowed_actions = [
     'delete_leave', 'calculate_payroll_ajax', 'save_payroll_rules', 'delete_payroll_rules_version',
     'reset_payroll_rules', 'save_payroll', 'delete_payroll', 'save_party',
     'delete_party', 'log_js_error', 'clear_error_log', 'save_invoice', 'repost_invoices_to_ledger',
-    'delete_invoice', 'save_payment', 'delete_payment', 'save_product',
+    'delete_invoice', 'cancel_invoice', 'save_payment', 'delete_payment', 'save_product',
     'delete_product', 'save_sales_order', 'confirm_sales_order', 'delete_sales_order',
     'save_purchase_order', 'delete_purchase_order', 'receive_goods', 'save_vendor_bill',
     'pay_vendor_bills', 'void_bill_payment', 'cancel_vendor_bill', 'delete_vendor_bill',

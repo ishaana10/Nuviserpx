@@ -577,6 +577,20 @@ class InvoiceService
         }
     }
 
+    /** Cancel a posted invoice from its screen: reverses it in the ledger and returns its stock (see cancelInvoice). */
+    public function cancel(int $id): string
+    {
+        $tenant_id = (int)$this->settings->active_tenant_id();
+        $cur = $this->conn->query("SELECT currency, fx_rate, total_fc, paid_amount, credited_amount, status, invoice_no, journal_id, invoice_date FROM `invoice_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'")->fetch_assoc();
+        if (!$cur) {
+            return json_encode(['status' => 'failed', 'msg' => 'Invoice not found.']);
+        }
+        if ($cur['status'] === 'draft') {
+            return json_encode(['status' => 'failed', 'msg' => 'This invoice is still a draft, so it can simply be deleted.']);
+        }
+        return $this->cancelInvoice($id, $tenant_id, $cur);
+    }
+
     public function deleteInvoice(int $id): string
     {
         $tenant_id = $this->settings->active_tenant_id();

@@ -154,6 +154,11 @@ $status_class = [
                 <i class="fa fa-money-bill-wave"></i> Record Receipt
             </a>
             <?php endif; ?>
+            <?php if(!in_array($invoice['status'], ['cancelled', 'draft'], true)): ?>
+            <button type="button" id="btn_cancel_invoice" class="btn btn-sm btn-outline-danger" title="Reverse this invoice in the ledger">
+                <i class="fa fa-ban"></i> Cancel invoice
+            </button>
+            <?php endif; ?>
             <button type="button" id="btn_email_inv" class="btn btn-sm btn-warning">
                 <i class="fa fa-envelope"></i> Email Invoice
             </button>
@@ -347,6 +352,17 @@ $status_class = [
 
         <script>
         $(document).ready(function(){
+            $('#btn_cancel_invoice').click(function(){
+                nvConfirm("Cancel this invoice? It is reversed in the ledger, its stock is returned and nothing stays owing. The invoice stays on record as cancelled.", function(){
+                    start_loader();
+                    $.ajax({ url: _base_url_ + "classes/Master.php?f=cancel_invoice", method: "POST", data: {id: <?= (int)$invoice['id'] ?>}, dataType: "json",
+                        error: function(){ alert_toast("An error occurred.", "error"); end_loader(); },
+                        success: function(resp){
+                            if (resp && resp.status == 'success') { location.reload(); }
+                            else { alert_toast((resp && resp.msg) || "An error occurred.", "error"); end_loader(); }
+                        } });
+                });
+            });
             $('#btn_email_inv').click(function(){
                 nvPrompt("Enter customer email address:", "<?= htmlspecialchars($invoice['party_email'] ?? '') ?>", function(email){
                     if(email){
