@@ -382,7 +382,7 @@ while($ac = $accounts_qry->fetch_assoc()){
                 </div>
             </div>
 
-            <?php echo \App\Services\ExtrafieldService::formBlock('invoice', isset($id) ? (int)$id : 0); ?>
+            <?php echo \App\Services\ExtrafieldService::formBlock('invoice', isset($id) ? (int)$id : 0, $conn, $_settings); ?>
 
             <!-- Footer Save Actions Bar -->
             <div class="nv-save-bar">

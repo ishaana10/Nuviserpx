@@ -68,6 +68,14 @@ check('no fields for an entity gives nothing', $svc->inputsHtml('asset', []) ===
 $rows = $svc->displayRows('invoice', 5);
 check('the view lists label and value, in the order the fields were made, for fields that have a value', $rows === [['label' => 'Customer PO number', 'value' => 'PO-78'], ['label' => 'Region', 'value' => 'East'], ['label' => 'Boxes', 'value' => '3']]);
 
+// --- the helpers pages call, given the page's own connection and settings (no container set up)
+$st = new SystemSettings();
+$fb = \App\Services\ExtrafieldService::formBlock('invoice', 5, $c, $st);
+check('a page can build the form block from its own connection and settings', strpos($fb, 'name="extra[po_number]"') !== false && strpos($fb, 'value="PO-78"') !== false);
+$vb = \App\Services\ExtrafieldService::viewBlock('invoice', 5, $c, $st);
+check('a page can build the view block the same way', strpos($vb, 'Customer PO number') !== false && strpos($vb, 'PO-78') !== false);
+check('an entity with no fields gives an empty block', \App\Services\ExtrafieldService::formBlock('asset', 0, $c, $st) === '' && \App\Services\ExtrafieldService::viewBlock('asset', 1, $c, $st) === '');
+
 // --- wrapped around a save
 $_POST = [];
 $ran = 0;

@@ -72,7 +72,7 @@ if($id > 0){
             </div>
         </div>
 
-        <?= \App\Services\ExtrafieldService::formBlock('ticket', isset($id) ? (int)$id : 0) ?>
+        <?= \App\Services\ExtrafieldService::formBlock('ticket', isset($id) ? (int)$id : 0, $conn, $_settings) ?>
 
         <?php if(empty($id)): ?>
         <div class="form-group mb-3">

@@ -78,7 +78,7 @@ if(isset($_GET['id']) && is_numeric($_GET['id']) && $_GET['id'] > 0){
 			<label for="address" class="control-label">Address</label>
 			<textarea name="address" id="address" rows="2" class="form-control form-control-sm rounded-0"><?php echo isset($address) ? $address : ''; ?></textarea>
 		</div>
-	<?php echo \App\Services\ExtrafieldService::formBlock('party', isset($id) ? (int)$id : 0); ?>
+	<?php echo \App\Services\ExtrafieldService::formBlock('party', isset($id) ? (int)$id : 0, $conn, $_settings); ?>
 	</form>
 </div>
 <script>
