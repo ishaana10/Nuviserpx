@@ -27,6 +27,7 @@ $baseline = [
     'src/Services/PaymentReminderService.php' => 1,
     'src/Services/PaymentService.php' => 7,
     'src/Services/PayrollApprovalService.php' => 2,
+    'src/Services/ExternalPartyService.php' => 1, // directory(): tenant_id is in the $where built just above the query
     'src/Services/PayrollPaymentService.php' => 1,
     'src/Services/PayrollReconciliationService.php' => 1,
     'src/Services/PayrollService.php' => 2,
