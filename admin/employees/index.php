@@ -126,7 +126,7 @@ try {
 				                    <?php if(isset($leavers[(int)$row['id']])): ?>
 				                    <a class="dropdown-item switch_off_staff" href="javascript:void(0)" data-user="<?php echo (int)$leavers[(int)$row['id']]['user_id'] ?>"><span class="fa fa-user-lock text-danger"></span> Switch off staff login</a>
 				                    <?php endif; ?>
-				                    <?php if($can_users && isset($awaiting[(int)$row['id']])): ?>
+				                    <?php if($can_users && isset($awaiting[(int)$row['id']]) && !isset($leavers[(int)$row['id']])): ?>
 				                    <a class="dropdown-item resend_staff" href="javascript:void(0)" data-user="<?php echo (int)$awaiting[(int)$row['id']] ?>"><span class="fa fa-paper-plane text-info"></span> Resend sign-in link</a>
 				                    <?php elseif($can_users && !isset($staff_logins[(int)$row['id']])): ?>
 				                    <a class="dropdown-item give_staff" href="javascript:void(0)" data-id="<?php echo (int)$row['id'] ?>" data-email="<?php echo htmlspecialchars((string)($row['email'] ?? ''), ENT_QUOTES) ?>"><span class="fa fa-key text-primary"></span> Give staff login</a>
