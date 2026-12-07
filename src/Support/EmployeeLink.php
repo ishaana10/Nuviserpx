@@ -53,6 +53,26 @@ final class EmployeeLink
         return $out;
     }
 
+    /**
+     * Employees who have left (made inactive, or the leaving date has come) but whose staff login is still on.
+     * Nothing switches these off automatically: a person decides.
+     *
+     * @return array<int, array{user_id:int, username:string}> by employee id
+     */
+    public static function leaversWithLogin(mysqli $conn, int $tenantId): array
+    {
+        $out = [];
+        $q = $conn->prepare("SELECT u.id, u.username, u.employee_id FROM users u
+            INNER JOIN employee_list e ON e.id = u.employee_id AND e.tenant_id = u.tenant_id AND e.delete_flag = 0
+            WHERE u.tenant_id = ? AND u.status = 1 AND u.type <> 1 AND (e.status = 0 OR (e.termination_date IS NOT NULL AND e.termination_date <= CURDATE()))");
+        $q->bind_param('i', $tenantId);
+        $q->execute();
+        foreach ($q->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
+            $out[(int)$r['employee_id']] = ['user_id' => (int)$r['id'], 'username' => (string)$r['username']];
+        }
+        return $out;
+    }
+
     /** The employee (without a login yet) whose email matches this address, or null. */
     public static function suggestFor(mysqli $conn, int $tenantId, string $email): ?int
     {

@@ -540,6 +540,7 @@ final class Permissions
         'revoke_employee_portal' => ['employees', 'save'],
         'grant_staff_login'     => ['users_manage'],
         'resend_staff_login'    => ['users_manage'],
+        'disable_leaver_login'   => ['employees', 'edit'],
         'save_attendance'       => ['attendance', 'save'],
         'delete_attendance'     => ['attendance', 'delete'],
         'save_leave'            => ['leaves', 'save'],

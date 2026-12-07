@@ -12,7 +12,7 @@ check(strpos($f, "can_access('users_manage')") !== false, 'only people who manag
 check(strpos($f, 'grant_staff_login') !== false && strpos($f, 'invite_employee_portal') !== false, 'saving follows up with the chosen access');
 check(strpos($i, 'grant_staff_login') !== false && strpos($i, 'Give staff login') !== false, 'the Employees list can give an existing employee a staff login');
 check(strpos($i, 'resend_staff_login') !== false && strpos($i, 'EmployeeLink::awaitingPassword(') !== false, 'a pending sign-in link can be sent again');
-check(strpos($m, "'grant_staff_login', 'resend_staff_login', 'staff_set_password'") !== false, 'the actions are allowed in the dispatcher');
+check(strpos($m, "'grant_staff_login', 'resend_staff_login', 'disable_leaver_login', 'staff_set_password'") !== false, 'the actions are allowed in the dispatcher');
 check(strpos($p, "'grant_staff_login'     => ['users_manage']") !== false && strpos($p, "'resend_staff_login'    => ['users_manage']") !== false, 'granting a login needs the user-management permission');
 check(strpos($p, "'staff_set_password', 'employee_portal_login'") !== false, 'choosing a password from the emailed link is public (the link is the secret)');
 check(is_file("$root/set_password.php") && strpos((string)file_get_contents("$root/set_password.php"), 'staff_set_password') !== false, 'the set-password page exists');
@@ -27,4 +27,7 @@ check(substr_count($m, "(string)(\$p['kind'] ?? 'portal')") >= 1 && strpos($l, "
 check(strpos($m, "(string)(\$_SESSION['employee_portal']['kind'] ?? 'portal')") !== false, 'changing a password at the portal knows which kind of account it is');
 check(strpos($l, "'staff'") !== false && strpos($l, 'Change Password') !== false, 'the portal hides Change Password for a staff login');
 check(strpos($pl, 'staff username') !== false || strpos($pl, 'staff login') !== false, 'the portal sign-in page says a staff login works here');
+check(strpos($i, 'leaversWithLogin(') !== false && strpos($i, 'Left, still has a staff login') !== false, 'the Employees list flags leavers who still have a staff login');
+check(strpos($i, 'switch_off_staff') !== false && strpos($m, 'function disable_leaver_login') !== false, 'a leaver\'s login can be switched off from the list');
+check(strpos($p, "'disable_leaver_login'   => ['employees', 'edit']") !== false, 'HR (employee edit) or an administrator can switch it off');
 echo "All checks passed.\n";
