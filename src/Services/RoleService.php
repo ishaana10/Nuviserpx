@@ -105,7 +105,11 @@ class RoleService
         $user_id = $this->settings->userdata('id');
         $id = !empty($id) ? $this->conn->real_escape_string((string)$id) : '';
 
-        $name = isset($name) ? $this->conn->real_escape_string((string)$name) : '';
+        $name = trim((string)($name ?? ''));
+        if ($name === '') {
+            return json_encode(['status' => 'failed', 'msg' => 'Give the key an application name, so you can tell later which app it is for.']);
+        }
+        $name = $this->conn->real_escape_string($name);
         // A key carries exactly the scopes chosen for it. The wildcard (full access) is only for a super
         // administrator, and a key with no usable scope is refused: an empty list used to be read as full access.
         $scopes = \App\Support\ApiKey::cleanScopes($permissions, $this->settings->is_super_admin());
