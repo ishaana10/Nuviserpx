@@ -347,29 +347,30 @@ $status_class = [
         <script>
         $(document).ready(function(){
             $('#btn_email_inv').click(function(){
-                var email = prompt("Enter customer email address:", "<?= htmlspecialchars($invoice['party_email'] ?? '') ?>");
-                if(email){
-                    start_loader();
-                    $.ajax({
-                        url: _base_url_ + "classes/Master.php?f=email_invoice",
-                        method: "POST",
-                        data: { id: "<?= $invoice['id'] ?>", custom_email: email },
-                        dataType: "json",
-                        error: err => {
-                            console.log(err);
-                            alert_toast("An error occurred.", 'error');
-                            end_loader();
-                        },
-                        success: function(resp){
-                            end_loader();
-                            if(resp.status == 'success'){
-                                alert_toast(resp.msg, 'success');
-                            } else {
-                                alert_toast(resp.msg || "Failed to send email.", 'error');
+                nvPrompt("Enter customer email address:", "<?= htmlspecialchars($invoice['party_email'] ?? '') ?>", function(email){
+                    if(email){
+                        start_loader();
+                        $.ajax({
+                            url: _base_url_ + "classes/Master.php?f=email_invoice",
+                            method: "POST",
+                            data: { id: "<?= $invoice['id'] ?>", custom_email: email },
+                            dataType: "json",
+                            error: err => {
+                                console.log(err);
+                                alert_toast("An error occurred.", 'error');
+                                end_loader();
+                            },
+                            success: function(resp){
+                                end_loader();
+                                if(resp.status == 'success'){
+                                    alert_toast(resp.msg, 'success');
+                                } else {
+                                    alert_toast(resp.msg || "Failed to send email.", 'error');
+                                }
                             }
-                        }
-                    });
-                }
+                        });
+                    }
+                }.bind(this));
             });
         });
         </script>

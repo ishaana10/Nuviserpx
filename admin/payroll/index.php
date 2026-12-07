@@ -127,29 +127,30 @@
 		})
 		$('.email_payslip').click(function(){
 			var id = $(this).attr('data-id');
-			var email = prompt("Enter employee email address:");
-			if(email){
-				start_loader();
-				$.ajax({
-					url: _base_url_ + "classes/Master.php?f=email_payslip",
-					method: "POST",
-					data: { id: id, custom_email: email },
-					dataType: "json",
-					error: err => {
-						console.log(err);
-						alert_toast("An error occurred.", 'error');
-						end_loader();
-					},
-					success: function(resp){
-						end_loader();
-						if(resp.status == 'success'){
-							alert_toast(resp.msg, 'success');
-						} else {
-							alert_toast(resp.msg || "Failed to send email.", 'error');
-						}
-					}
-				});
-			}
+			nvPrompt("Enter employee email address:", '', function(email){
+    			if(email){
+    				start_loader();
+    				$.ajax({
+    					url: _base_url_ + "classes/Master.php?f=email_payslip",
+    					method: "POST",
+    					data: { id: id, custom_email: email },
+    					dataType: "json",
+    					error: err => {
+    						console.log(err);
+    						alert_toast("An error occurred.", 'error');
+    						end_loader();
+    					},
+    					success: function(resp){
+    						end_loader();
+    						if(resp.status == 'success'){
+    							alert_toast(resp.msg, 'success');
+    						} else {
+    							alert_toast(resp.msg || "Failed to send email.", 'error');
+    						}
+    					}
+    				});
+    			}
+		    }.bind(this));
 		});
 		$('#list').dataTable({
 			columnDefs: [

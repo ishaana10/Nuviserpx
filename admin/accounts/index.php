@@ -369,10 +369,11 @@ $(document).ready(function(){
     });
 
     $('#btn_bulk_tax').click(function(){
-        var rate = prompt("Enter new default tax rate (e.g. Tax on Sales (0%), VAT on Sales (15%)):", "Tax Exempt (0%)");
-        if (rate) {
-            submitBulk('change_tax_rate_bulk', { tax_rate: rate });
-        }
+        nvPrompt("Enter new default tax rate (e.g. Tax on Sales (0%), VAT on Sales (15%)):", "Tax Exempt (0%)", function(rate){
+            if (rate) {
+                submitBulk('change_tax_rate_bulk', { tax_rate: rate });
+            }
+        }.bind(this));
     });
 
     function submitBulk(action, extraData) {

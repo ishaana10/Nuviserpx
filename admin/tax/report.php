@@ -159,16 +159,17 @@ if ($ledger['output'] !== null || $ledger['input'] !== null):
 <?php if (!$filed && $_settings->can_access('tax_file') && $lock_date !== null && $lock_date >= $to && $to <= date('Y-m-d')): ?>
 <script>
 $('#file-return').on('click', function(){
-    var ref = prompt('Reference given by the tax authority (optional):', '');
-    if (ref === null) return;
-    nvConfirm('Record the return for <?= $from ?> to <?= $to ?> as filed? The figures shown are saved as filed.', function () {
-    start_loader();
-    $.post(_base_url_ + 'classes/Master.php?f=file_tax_return', {period_from: '<?= $from ?>', period_to: '<?= $to ?>', filed_date: '<?= date('Y-m-d') ?>', reference: ref}, function(r){
-        end_loader();
-        if (r && r.status === 'success') { alert_toast(r.msg, 'success'); setTimeout(function(){ location.reload(); }, 800); }
-        else { alert_toast((r && r.msg) || 'Failed', 'error'); }
-    }, 'json').fail(function(){ end_loader(); alert_toast('An error occurred.', 'error'); });
-}.bind(this));
+    nvPrompt('Reference given by the tax authority (optional):', '', function(ref){
+        if (ref === null) return;
+        nvConfirm('Record the return for <?= $from ?> to <?= $to ?> as filed? The figures shown are saved as filed.', function () {
+        start_loader();
+        $.post(_base_url_ + 'classes/Master.php?f=file_tax_return', {period_from: '<?= $from ?>', period_to: '<?= $to ?>', filed_date: '<?= date('Y-m-d') ?>', reference: ref}, function(r){
+            end_loader();
+            if (r && r.status === 'success') { alert_toast(r.msg, 'success'); setTimeout(function(){ location.reload(); }, 800); }
+            else { alert_toast((r && r.msg) || 'Failed', 'error'); }
+        }, 'json').fail(function(){ end_loader(); alert_toast('An error occurred.', 'error'); });
+    }.bind(this));
+    }.bind(this));
 });
 </script>
 <?php endif; ?>

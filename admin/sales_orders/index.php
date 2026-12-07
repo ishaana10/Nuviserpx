@@ -129,17 +129,21 @@
 		});
 		$('.copy_sign_link').click(function(){
 			$.post(_base_url_ + 'classes/Master.php?f=get_proposal_link', {id: $(this).data('id'), csrf_token: $('meta[name="csrf-token"]').attr('content')}, function(r){
-				if(r && r.status === 'success'){ window.prompt('Send this private link to the customer:', r.url); }
+				if(r && r.status === 'success'){ nvPrompt('Send this private link to the customer (select it and copy):', r.url, function(){}); }
 				else { alert_toast((r && r.msg) || 'Could not create the link.', 'error'); }
 			}, 'json').fail(function(){ alert_toast('An error occurred.', 'error'); });
 		});
 		$('.decline_quote').click(function(){
-			var id = $(this).data('id'), reason = window.prompt('Why was the quote declined?');
-			if(reason){ quoteAction('decline_quote', {id: id, reason: reason}); }
+			var id = $(this).data('id');
+			nvPrompt('Why was the quote declined?', '', function(reason){
+				if(reason){ quoteAction('decline_quote', {id: id, reason: reason}); }
+			});
 		});
 		$('.extend_quote').click(function(){
-			var id = $(this).data('id'), d = window.prompt('New valid-until date (YYYY-MM-DD):');
-			if(d){ quoteAction('extend_quote', {id: id, valid_until: d}); }
+			var id = $(this).data('id');
+			nvPrompt('New valid-until date (YYYY-MM-DD):', '', function(d){
+				if(d){ quoteAction('extend_quote', {id: id, valid_until: d}); }
+			});
 		});
 		window.confirm_for_delivery = function(id){
 			start_loader();
