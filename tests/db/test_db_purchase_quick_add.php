@@ -82,7 +82,15 @@ foreach (['manage_po.php', 'manage_bill.php'] as $f) {
     check("$f has no separate item-name box left visible", strpos($t, "placeholder=\"Item Name\" required") === false);
 }
 check('supplier payments uses the vendor combo', strpos(file_get_contents("$root/bill_payments.php"), 'NvQuick.vendor') !== false);
+// --- quick-add customer (sales invoice form): numbered like the full form's customers, never as a vendor
+$cu = $j($party->saveParty(['name' => 'Quick Customer', 'type' => 'customer']));
+check('a quick customer with no code is numbered CUST-YYYYMM-n, not VEN-', ($cu['status'] ?? '') === 'success' && preg_match('/^CUST-' . date('Ym') . '-\d+$/', (string)$cu['party_code']) === 1);
+$cu2 = $j($party->saveParty(['name' => 'Quick Customer 2', 'type' => 'customer']));
+check('the next quick customer gets a different code', ($cu2['status'] ?? '') === 'success' && $cu2['party_code'] !== $cu['party_code']);
+
 $q = file_get_contents("$root/_quick_add.php");
 check('the add options only appear for users who may add', strpos($q, "can_access('parties_create')") !== false && strpos($q, "can_access('products_create')") !== false);
 check('the item list in the combo is this company only', strpos($q, 'tenant_id = {$qa_tenant}') !== false);
+$mq = file_get_contents("$root/admin/invoices/manage_invoice.php");
+check('the quick-add customer form leaves the code to the server (no random code in the form)', strpos($mq, 'rand(100,999)') === false);
 nv_done();

@@ -68,6 +68,11 @@ check('no fields for an entity gives nothing', $svc->inputsHtml('asset', []) ===
 $rows = $svc->displayRows('invoice', 5);
 check('the view lists label and value, in the order the fields were made, for fields that have a value', $rows === [['label' => 'Customer PO number', 'value' => 'PO-78'], ['label' => 'Region', 'value' => 'East'], ['label' => 'Boxes', 'value' => '3']]);
 
+$svc->saveValues('invoice', 5, ['extra' => ['delivered_on' => '2026-12-05']]);
+$dr = array_column($svc->displayRows('invoice', 5), 'value', 'label');
+check('a date shows the way the rest of the app shows dates (05 Dec 2026)', ($dr['Delivered on'] ?? '') === '05 Dec 2026');
+check('the date is still stored as YYYY-MM-DD for the form', ($svc->valuesFor('invoice', 5)['delivered_on'] ?? '') === '2026-12-05');
+
 // --- the helpers pages call, given the page's own connection and settings (no container set up)
 $st = new SystemSettings();
 $fb = \App\Services\ExtrafieldService::formBlock('invoice', 5, $c, $st);

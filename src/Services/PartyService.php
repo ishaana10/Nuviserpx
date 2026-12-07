@@ -74,9 +74,12 @@ class PartyService
         $limitSql = $limit['value'] === null ? 'NULL' : "'" . number_format($limit['value'], 2, '.', '') . "'";
         $termsSql = $terms['value'] === null ? 'NULL' : (string)$terms['value'];
 
-        // Quick-add from a purchase form sends no code: number it automatically.
+        // Quick-add from a sales or purchase form sends no code: number it automatically (CUST-YYYYMM-n for customers, VEN-n for vendors).
         if ($party_code === '' && empty($id)) {
-            $party_code = $this->conn->real_escape_string(SequenceService::documentNo($this->conn, (int)$tenant_id, 'party_list', 'party_code', 'VEN-', 'party_code'));
+            $isCustomer = $type === 'customer';
+            $prefix = $isCustomer ? 'CUST-' . date('Ym') . '-' : 'VEN-';
+            $key = $isCustomer ? 'party_code_cust-' . date('Ym') : 'party_code';
+            $party_code = $this->conn->real_escape_string(SequenceService::documentNo($this->conn, (int)$tenant_id, 'party_list', 'party_code', $prefix, $key));
         }
         $check = $this->conn->query("SELECT * FROM `party_list` WHERE `party_code` = '{$party_code}' AND tenant_id = '{$tenant_id}' AND delete_flag = 0 " . (!empty($id) ? " AND id != '{$id}'" : ""))->num_rows;
         if ($check > 0) {
