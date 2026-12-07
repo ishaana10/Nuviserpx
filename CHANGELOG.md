@@ -7,6 +7,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 
 ### Demo walkthrough fixes
 
+- API keys: a key made with chosen permissions (for example read products only) was being saved with an empty list, and an empty list means full access, so every scoped key could read everything. Keys now keep exactly the scopes chosen, a key with none chosen is refused, and only a super administrator can issue full access. New keys start with nothing ticked. Older keys with no scopes are labelled "Full access (older key: edit to set scopes)" in the list; they keep working until someone edits them.
 - Dialogs that ask for a reason, email address or reference (return a journal or payroll run, reject or void a claim, void a VAT return, decline or extend a quote, email an invoice, receipt, payslip or statement, and the VAT filing reference) now use the app's own input box instead of the browser's pop-up. Some browsers drop the pop-up silently, which left the button doing nothing. A test now stops the browser pop-up creeping back.
 - Staff loans: paying out a loan or advance failed with "A journal needs at least two lines". The payout journal now posts (Dr Staff Loans Receivable, Cr Bank) and is covered by an end-to-end test.
 - Deleting an employee now also switches off their staff login (developer accounts are left alone), the same as it already did for the portal login.

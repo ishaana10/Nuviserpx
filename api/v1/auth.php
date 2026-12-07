@@ -81,7 +81,8 @@ $api_key_id = (int)$api_user['id'];
 // Update last used at
 $conn->query("UPDATE `api_keys` SET `last_used_at` = NOW() WHERE id = '{$api_user['id']}'");
 
-// Parse permissions
+// Parse permissions. An empty list can only come from older keys (saved before scopes were stored properly); they keep the
+// full access they have always had until someone edits them. New keys are never saved with an empty list.
 $api_permissions = !empty($api_user['permissions']) ? explode(',', $api_user['permissions']) : ['*'];
 
 function check_permission($required_perm) {

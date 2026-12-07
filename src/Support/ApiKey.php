@@ -11,6 +11,34 @@ final class ApiKey
 {
     public const MASK = '…';
 
+    /** Every scope an API key can carry: what the endpoints check, and what the key form offers. '*' is full access. */
+    public const SCOPES = [
+        'read_products', 'write_products', 'read_invoices', 'write_invoices', 'read_parties', 'write_parties',
+        'read_payments', 'write_payments', 'read_journals', 'write_journals', 'read_payroll', 'manage_webhooks',
+    ];
+
+    /**
+     * The scopes to store for a submitted list: only known scopes, and '*' only when the issuer may give full access.
+     * Full access wins over any other scope. An empty result means the submission was not usable.
+     * @param mixed $submitted
+     * @return string[]
+     */
+    public static function cleanScopes($submitted, bool $mayIssueFullAccess): array
+    {
+        $list = is_array($submitted) ? $submitted : (is_string($submitted) && $submitted !== '' ? explode(',', $submitted) : []);
+        $clean = [];
+        foreach ($list as $s) {
+            $s = is_string($s) ? trim($s) : '';
+            if ($s === '*' && $mayIssueFullAccess) {
+                return ['*'];
+            }
+            if (in_array($s, self::SCOPES, true) && !in_array($s, $clean, true)) {
+                $clean[] = $s;
+            }
+        }
+        return $clean;
+    }
+
     /** @return array{key:string,hash:string,prefix:string,display:string} */
     public static function generate(): array
     {
