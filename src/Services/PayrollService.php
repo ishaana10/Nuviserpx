@@ -734,11 +734,14 @@ class PayrollService
         if (($payroll['status'] ?? 'posted') !== 'posted') {
             return json_encode(['status' => 'failed', 'msg' => 'This payroll is not approved yet, so the payslip cannot be sent.']);
         }
-        $email_to = !empty($custom_email) ? $this->conn->real_escape_string($custom_email) : '';
-
-        if (empty($email_to)) {
+        $custom_email = trim((string)$custom_email);
+        if ($custom_email === '') {
             return json_encode(['status' => 'failed', 'msg' => 'Please enter the employee email address.']);
         }
+        if (strlen($custom_email) > 190 || !filter_var($custom_email, FILTER_VALIDATE_EMAIL) || strpos($custom_email, '.') === false) {
+            return json_encode(['status' => 'failed', 'msg' => 'Enter a valid email address, for example name@company.com.']);
+        }
+        $email_to = $custom_email;
 
         $sys_info = \App\Support\TenantDocFormat::emailInfo($this->settings->tenant_branding(), (string)$this->settings->base_currency(), (string)$this->settings->currency_tag());
 
