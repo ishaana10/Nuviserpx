@@ -114,7 +114,7 @@ class Master extends DBConnection
 
     public function save_asset()
     {
-        return $this->container->make(\App\Services\FixedAssetService::class)->save_asset();
+        return $this->container->make(\App\Services\ExtrafieldService::class)->around('asset', $_POST, fn () => $this->container->make(\App\Services\FixedAssetService::class)->save_asset());
     }
 
     public function issue_credit_note()
@@ -219,7 +219,7 @@ class Master extends DBConnection
     }
     public function save_ticket()
     {
-        return $this->container->make(\App\Services\HelpdeskService::class)->save_ticket();
+        return $this->container->make(\App\Services\ExtrafieldService::class)->around('ticket', $_POST, fn () => $this->container->make(\App\Services\HelpdeskService::class)->save_ticket());
     }
 
     public function reply_ticket()
@@ -971,7 +971,7 @@ class Master extends DBConnection
 
     public function save_invoice()
     {
-        return $this->container->make(InvoiceService::class)->saveInvoice($_POST);
+        return $this->container->make(\App\Services\ExtrafieldService::class)->around('invoice', $_POST, fn () => $this->container->make(InvoiceService::class)->saveInvoice($_POST));
     }
 
     public function repost_invoices_to_ledger()
@@ -1483,7 +1483,7 @@ class Master extends DBConnection
     /* Party / Tenant Actions */
     public function save_party()
     {
-        return $this->container->make(PartyService::class)->saveParty($_POST);
+        return $this->container->make(\App\Services\ExtrafieldService::class)->around('party', $_POST, fn () => $this->container->make(PartyService::class)->saveParty($_POST));
     }
 
     public function delete_party()

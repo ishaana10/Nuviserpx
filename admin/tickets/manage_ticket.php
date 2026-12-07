@@ -72,6 +72,8 @@ if($id > 0){
             </div>
         </div>
 
+        <?= \App\Services\ExtrafieldService::formBlock('ticket', isset($id) ? (int)$id : 0) ?>
+
         <?php if(empty($id)): ?>
         <div class="form-group mb-3">
             <label for="initial_message" class="font-weight-bold text-dark text-sm">Initial Problem Description <span class="text-danger">*</span></label>

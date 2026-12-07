@@ -218,6 +218,8 @@ if(empty($asset_number)){
             </div>
         </div>
 
+        <?= \App\Services\ExtrafieldService::formBlock('asset', isset($id) ? (int)$id : 0) ?>
+
         <!-- Action Footer -->
         <div class="d-flex align-items-center justify-content-end gap-2 pb-4">
             <button type="button" class="btn btn-outline-secondary btn-flat mr-2" id="btn-save-draft"><i class="fas fa-save mr-1"></i> Save as draft</button>

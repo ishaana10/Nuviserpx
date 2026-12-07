@@ -382,6 +382,8 @@ while($ac = $accounts_qry->fetch_assoc()){
                 </div>
             </div>
 
+            <?php echo \App\Services\ExtrafieldService::formBlock('invoice', isset($id) ? (int)$id : 0); ?>
+
             <!-- Footer Save Actions Bar -->
             <div class="nv-save-bar">
                 <a href="./?page=invoices" class="btn btn-sm btn-outline-secondary font-weight-bold px-4 nv-bar-back" aria-label="Back to Invoices List">

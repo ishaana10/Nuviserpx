@@ -37,7 +37,7 @@ $qry = $conn->query("SELECT * FROM `custom_extrafields` WHERE tenant_id = '{$ten
                     ?>
                     <tr>
                         <td class="text-center align-middle"><?= $i++; ?></td>
-                        <td class="align-middle font-weight-bold text-uppercase text-primary"><?= htmlspecialchars($row['element_type']) ?></td>
+                        <td class="align-middle font-weight-bold text-uppercase text-primary"><?= htmlspecialchars(\App\Services\ExtrafieldService::ELEMENTS[$row['element_type']] ?? $row['element_type']) ?></td>
                         <td class="align-middle font-weight-bold"><code><?= htmlspecialchars($row['field_code']) ?></code></td>
                         <td class="align-middle"><?= htmlspecialchars($row['field_label']) ?></td>
                         <td class="align-middle text-capitalize"><span class="badge badge-light border"><?= htmlspecialchars($row['field_type']) ?></span></td>
@@ -73,10 +73,7 @@ $qry = $conn->query("SELECT * FROM `custom_extrafields` WHERE tenant_id = '{$ten
                     <div class="form-group mb-3">
                         <label class="font-weight-bold text-sm">Target Entity <span class="text-danger">*</span></label>
                         <select name="element_type" class="form-control form-control-sm rounded-0" required>
-                            <option value="invoice">Sales Invoices & Bills</option>
-                            <option value="party">Customers & Contacts</option>
-                            <option value="asset">Fixed Assets</option>
-                            <option value="ticket">Support Tickets</option>
+                            <?php foreach (\App\Services\ExtrafieldService::ELEMENTS as $k => $lbl): ?><option value="<?= $k ?>"><?= htmlspecialchars($lbl) ?></option><?php endforeach; ?>
                         </select>
                     </div>
 
