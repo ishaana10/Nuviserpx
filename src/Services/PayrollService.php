@@ -128,7 +128,7 @@ class PayrollService
     {
         require_once(base_app . 'classes/PayrollEngine.php');
         $from = trim((string)($post['effective_from'] ?? ''));
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from) || !strtotime($from)) {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $from, $fm) !== 1 || !checkdate((int)$fm[2], (int)$fm[3], (int)$fm[1])) {
             return json_encode(['status' => 'failed', 'msg' => 'Enter the date these rules take effect from.']);
         }
         $rules = json_decode((string)($post['rules_json'] ?? ''), true);
@@ -192,8 +192,39 @@ class PayrollService
         return $up->execute();
     }
 
+    /** Message for the first bad run input (dates, pay frequency, amounts), or null when all are fine. */
+    public static function runInputError(array $post): ?string
+    {
+        $real = fn(string $d) => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+        foreach (['pay_date' => 'pay date', 'period_start' => 'period start', 'period_end' => 'period end'] as $k => $label) {
+            $v = trim((string)($post[$k] ?? ''));
+            if ($v !== '' && !$real($v)) {
+                return "Enter a real {$label} (YYYY-MM-DD).";
+            }
+        }
+        $a = trim((string)($post['period_start'] ?? ''));
+        $b = trim((string)($post['period_end'] ?? ''));
+        if ($a !== '' && $b !== '' && $b < $a) {
+            return 'The pay period cannot end before it starts.';
+        }
+        $f = trim((string)($post['pay_frequency'] ?? ''));
+        if ($f !== '' && !in_array(strtolower($f), ['monthly', 'fortnightly', 'weekly', 'bi-weekly', 'semi-monthly'], true)) {
+            return 'Choose a pay frequency from the list.';
+        }
+        foreach (['basic_salary', 'overtime', 'allowances', 'other_earnings', 'deductions', 'leave_payout', 'redundancy_pay', 'unpaid_days', 'overtime_1_5_hours', 'overtime_2_0_hours'] as $k) {
+            $v = $post[$k] ?? '';
+            if (is_array($v) || (trim((string)$v) !== '' && preg_match('/^(\d+\.?\d*|\.\d+)$/', trim((string)$v)) !== 1)) {
+                return 'Amounts and hours must be plain numbers of zero or more.';
+            }
+        }
+        return null;
+    }
+
     public function savePayroll(array $post): string
     {
+        if ($bad = self::runInputError($post)) {
+            return json_encode(['status' => 'failed', 'msg' => $bad]);
+        }
         require_once(base_app . 'classes/PayrollEngine.php');
         $post += ['id' => 0];
         $payroll_run_ref = $post['payroll_run_ref'] ?? null;
@@ -538,6 +569,9 @@ class PayrollService
             if (isset($post[$f])) {
                 $run[$f] = (string)$post[$f];
             }
+        }
+        if ($bad = self::runInputError($run)) {
+            return json_encode(['status' => 'failed', 'msg' => $bad]);
         }
         if (empty($run['payroll_run_ref'])) {
             try {
