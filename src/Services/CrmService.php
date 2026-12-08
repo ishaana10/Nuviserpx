@@ -97,8 +97,29 @@ class CrmService
         $tenant_id = $this->settings->active_tenant_id();
         $user_id = $this->settings->userdata('id');
 
-        if (empty($title)) {
+        $title = trim((string)$title);
+        if ($title === '') {
             return json_encode(['status' => 'failed', 'msg' => 'Opportunity title is required.']);
+        }
+        $amount_text = str_replace(',', '', trim((string)$amount));
+        if ($amount_text !== '' && !preg_match('/^(\d+\.?\d*|\.\d+)$/', $amount_text)) {
+            return json_encode(['status' => 'failed', 'msg' => 'The amount must be a number of zero or more.']);
+        }
+        $amount = $amount_text === '' ? '0' : $amount_text;
+        $close_text = trim((string)$expected_close_date);
+        if ($close_text !== '' && !(preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $close_text, $dm) && checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1]))) {
+            return json_encode(['status' => 'failed', 'msg' => 'Enter a valid expected close date.']);
+        }
+        $expected_close_date = $close_text;
+        if (!empty($party_id)) {
+            $pq = $this->conn->prepare("SELECT 1 FROM `party_list` WHERE id = ? AND tenant_id = ?");
+            $pid = (int)$party_id;
+            $ptid = (int)$this->settings->active_tenant_id();
+            $pq->bind_param('ii', $pid, $ptid);
+            $pq->execute();
+            if ($pq->get_result()->num_rows === 0) {
+                return json_encode(['status' => 'failed', 'msg' => 'That customer was not found.']);
+            }
         }
 
         $stage = in_array(($stage ?? ''), self::STAGES, true) ? $stage : 'qualification';
@@ -116,7 +137,7 @@ class CrmService
         }
         $title_e = $this->conn->real_escape_string((string)$title);
         $party = !empty($party_id) ? (int)$party_id : 'NULL';
-        $amount = !empty($amount) ? (float)$amount : 0.00;
+        $amount = (float)$amount;
         $probability = isset($probability) && $probability !== '' ? (int)$probability : self::STAGE_PROBABILITY[$stage];
         $probability = max(0, min(100, $probability));
         $close = !empty($expected_close_date) ? "'" . $this->conn->real_escape_string((string)$expected_close_date) . "'" : 'NULL';
