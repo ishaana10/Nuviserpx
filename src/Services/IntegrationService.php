@@ -33,7 +33,11 @@ class IntegrationService
         $url = trim((string)($post['target_url'] ?? ''));
         $secret = trim((string)($post['secret_token'] ?? ''));
         $status = isset($post['status']) ? (int)$post['status'] : 1;
-        $max_retries = isset($post['max_retries']) ? max(0, min(10, (int)$post['max_retries'])) : 5;
+        $retriesText = trim((string)($post['max_retries'] ?? ''));
+        if ($retriesText !== '' && (!ctype_digit($retriesText) || (int)$retriesText > 10)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Retries must be a whole number from 0 to 10.']);
+        }
+        $max_retries = $retriesText === '' ? 5 : (int)$retriesText;
 
         if (!IntegrationEvents::exists($event)) {
             return json_encode(['status' => 'failed', 'msg' => 'Please choose a valid event to subscribe to.']);
@@ -124,6 +128,13 @@ class IntegrationService
         // A "call a URL" action must point at a public address. One filled in at run time ({{...}}) is checked
         // again when it runs.
         foreach ($actions as $action) {
+            if (($action['type'] ?? '') === 'send_email') {
+                $to = trim((string)($action['to'] ?? ''));
+                if ($to !== '' && !str_contains($to, '{{') && !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+                    return json_encode(['status' => 'failed', 'msg' => 'The "send email" action needs a valid email address, or leave it blank to use the customer\'s.']);
+                }
+                continue;
+            }
             if (($action['type'] ?? '') !== 'call_webhook') {
                 continue;
             }

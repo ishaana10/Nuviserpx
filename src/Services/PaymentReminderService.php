@@ -87,6 +87,11 @@ class PaymentReminderService
     {
         $t = (int)$this->settings->active_tenant_id();
         $stages = self::parseStages((string)($p['stages'] ?? ''));
+        $tokens = preg_split('/[\s,;]+/', trim((string)($p['stages'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $distinct = count(array_unique($tokens));
+        if (count($stages) !== $distinct) {
+            return json_encode(['status' => 'failed', 'msg' => 'Reminder days must be whole numbers from 1 to 365, at most ' . self::MAX_STAGES . ' of them, for example 3, 10, 20.']);
+        }
         $enabled = !empty($p['enabled']) ? 1 : 0;
         if ($enabled && !$stages) {
             return json_encode(['status' => 'failed', 'msg' => 'Enter at least one reminder day, for example 3, 10, 20.']);
