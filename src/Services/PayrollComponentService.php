@@ -114,17 +114,64 @@ class PayrollComponentService
         return $q->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
+    /** Plain non-negative number such as 50 or 12.5 (no exponent or text). */
+    private static function plainAmount(string $v): bool
+    {
+        return preg_match('/^(\d+\.?\d*|\.\d+)$/', $v) === 1;
+    }
+
+    public function saveComponent(array $post): string
+    {
+        $t = (int)$this->settings->active_tenant_id();
+        $code = strtoupper(trim((string)($post['code'] ?? '')));
+        $name = trim((string)($post['name'] ?? ''));
+        if ($code === '' || $name === '') {
+            return $this->fail('Component Code and Name are required.');
+        }
+        if (mb_strlen($code) > 30 || mb_strlen($name) > 150) {
+            return $this->fail('The code can be up to 30 characters and the name up to 150.');
+        }
+        $type = (string)($post['type'] ?? 'earning');
+        if (!in_array($type, ['earning', 'deduction'], true)) {
+            return $this->fail('Choose Earning or Deduction.');
+        }
+        $amtRaw = trim((string)($post['default_amount'] ?? ''));
+        if ($amtRaw !== '' && !self::plainAmount($amtRaw)) {
+            return $this->fail('The default amount must be a number of zero or more.');
+        }
+        $amt = $amtRaw === '' ? 0.0 : round((float)$amtRaw, 2);
+        $dup = $this->conn->prepare("SELECT 1 FROM salary_components WHERE tenant_id = ? AND UPPER(TRIM(code)) = ? LIMIT 1");
+        $dup->bind_param('is', $t, $code);
+        $dup->execute();
+        if ($dup->get_result()->num_rows > 0) {
+            return $this->fail('A component with the code "' . $code . '" already exists.');
+        }
+        $tax = isset($post['is_taxable']) ? 1 : 0;
+        $fnpf = isset($post['is_fnpf_subject']) ? 1 : 0;
+        $desc = mb_substr(trim((string)($post['description'] ?? '')), 0, 255);
+        $i = $this->conn->prepare("INSERT INTO salary_components (tenant_id, code, name, type, is_taxable, is_fnpf_subject, default_amount, description, status) VALUES (?,?,?,?,?,?,?,?,1)");
+        $i->bind_param('isssiids', $t, $code, $name, $type, $tax, $fnpf, $amt, $desc);
+        if (!$i->execute()) {
+            return \App\Support\Db::fail($this->conn, 'Failed to save salary component.');
+        }
+        $this->settings->log_audit('Created Salary Component', 'Payroll', "Code: {$code}, Name: {$name}");
+        return json_encode(['status' => 'success', 'msg' => 'Salary component created successfully.']);
+    }
+
     public function assign(array $post): string
     {
         $t = (int)$this->settings->active_tenant_id();
         $emp = (int)($post['employee_id'] ?? 0);
         $comp = (int)($post['component_id'] ?? 0);
         $amountRaw = trim((string)($post['amount'] ?? ''));
+        if ($amountRaw !== '' && !preg_match('/^-?(\d+\.?\d*|\.\d+)$/', $amountRaw)) {
+            return $this->fail('The amount must be a number.');
+        }
         $amount = $amountRaw === '' ? null : round((float)$amountRaw, 2);
         $start = trim((string)($post['start_date'] ?? ''));
         $end = trim((string)($post['end_date'] ?? ''));
         foreach ([$start, $end] as $d) {
-            if ($d !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || !strtotime($d))) {
+            if ($d !== '' && (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $dm) !== 1 || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1]))) {
                 return $this->fail('Enter valid dates.');
             }
         }

@@ -24,8 +24,8 @@ check('assign() accepts a note', strpos($svc, "\$post['note']") !== false && str
 $mig = (string)@file_get_contents($root . '/database/migrations/042_component_descriptions.sql');
 check('migration + catch-up add the three description columns', substr_count($mig, 'ADD COLUMN IF NOT EXISTS') === 3 && strpos(file_get_contents($root . '/src/Database/LegacySchemaCatchup.php'), "'payroll_component_items', 'description'") !== false);
 
-$ms = file_get_contents($root . '/classes/Master.php');
-check('component save stores the description', strpos($ms, '`default_amount`, `description`, `status`') !== false);
+$ms = file_get_contents($root . '/src/Services/PayrollComponentService.php');
+check('component save stores the description', strpos($ms, 'default_amount, description, status') !== false);
 
 $sc = file_get_contents($root . '/admin/payroll/salary_components.php');
 check('component and assignment forms capture description/note', strpos($sc, 'name="description"') !== false && strpos($sc, 'name="note"') !== false);
