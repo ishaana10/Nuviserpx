@@ -15,6 +15,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 - Shift types: a second shift with the same name (in any letters) is refused, and the break must be whole minutes, not 1e1 or 5.7.
 - Salary components: a space-only code or name, an unlisted type, a default amount like 1e3 or text, and a repeated code are refused; assigning a component refuses amounts like 1e3 and dates that do not exist.
 - Staff loans: an amount like 1e3, an instalment that rounds to zero and a pay-out date that does not exist (31 April) are refused.
+- Payroll: a run with a pay date or period that does not exist, an unknown pay frequency, or amounts like 1e3, text or negative numbers is refused, and payroll rules refuse an effective date that does not exist.
 - Support tickets: a ticket needs a real subject and a priority and status from the lists, its customer and assignee must belong to your company, and editing a ticket that is not yours is refused.
 - CRM opportunities: a deal needs a real title, an amount that is a plain number of zero or more (text and negatives used to save as 0 or minus), a real close date, and a customer from your own company.
 - Invoice template: colours must be plain hex colours, fonts and layouts one of the listed ones (nothing else is saved or reaches the invoice page's styles, including the ?color= and ?view= links).
