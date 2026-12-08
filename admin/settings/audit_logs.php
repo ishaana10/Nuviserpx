@@ -10,8 +10,8 @@ if(!empty($module) && $module != 'all'){
     $where .= " AND al.module = '{$conn->real_escape_string($module)}'";
 }
 
-$start_date = isset($_GET['start_date']) ? $_GET['start_date'] : date('Y-m-01');
-$end_date = isset($_GET['end_date']) ? $_GET['end_date'] : date('Y-m-d');
+$start_date = \App\Support\AuditFilter::date($_GET['start_date'] ?? null, date('Y-m-01'));
+$end_date = \App\Support\AuditFilter::date($_GET['end_date'] ?? null, date('Y-m-d'));
 if(!empty($start_date) && !empty($end_date)){
     $where .= " AND DATE(al.date_created) BETWEEN '{$conn->real_escape_string($start_date)}' AND '{$conn->real_escape_string($end_date)}'";
 }
@@ -69,11 +69,11 @@ if($mq){ while($m = $mq->fetch_assoc()){ if($m['module'] !== '') $modules[] = $m
                 </div>
                 <div class="col-md-3 form-group mb-md-0">
                     <label class="font-weight-bold text-xs text-uppercase text-muted">From Date</label>
-                    <input type="date" name="start_date" class="form-control form-control-sm rounded-0" value="<?= $start_date ?>">
+                    <input type="date" name="start_date" class="form-control form-control-sm rounded-0" value="<?= htmlspecialchars($start_date) ?>">
                 </div>
                 <div class="col-md-3 form-group mb-md-0">
                     <label class="font-weight-bold text-xs text-uppercase text-muted">To Date</label>
-                    <input type="date" name="end_date" class="form-control form-control-sm rounded-0" value="<?= $end_date ?>">
+                    <input type="date" name="end_date" class="form-control form-control-sm rounded-0" value="<?= htmlspecialchars($end_date) ?>">
                 </div>
                 <div class="col-md-3 form-group mb-md-0">
                     <button type="submit" class="btn btn-sm btn-primary btn-flat w-100 font-weight-bold"><i class="fas fa-filter mr-1"></i> Apply Filters</button>
