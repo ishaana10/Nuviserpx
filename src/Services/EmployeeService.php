@@ -313,7 +313,7 @@ class EmployeeService
         if (isset($post['status']) && !in_array(strtolower((string)$post['status']), ['pending', 'approved', 'rejected', 'cancelled'], true)) {
             return json_encode(['status' => 'failed', 'msg' => 'Invalid status.']);
         }
-        $dateOk = fn($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$d) === 1 && strtotime((string)$d) !== false;
+        $dateOk = fn($d) => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)$d, $dm) === 1 && checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1]);
         if (!$dateOk($post['start_date'] ?? '') || !$dateOk($post['end_date'] ?? '') || $post['end_date'] < $post['start_date']) {
             return json_encode(['status' => 'failed', 'msg' => 'Enter a start date and an end date that is not before it.']);
         }
