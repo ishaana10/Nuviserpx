@@ -49,10 +49,11 @@ final class NotificationService
         $admin = (int)$isAdmin;
         $st = $this->conn->prepare(
             'SELECT id, type, severity, title, message, link, created_at, read_at FROM notifications
-             WHERE tenant_id = ? AND audience = \'staff\' AND (user_id = ? OR (user_id IS NULL AND ? = 1))
+             WHERE tenant_id = ? AND audience = \'staff\' AND (user_id = ? OR (user_id IS NULL AND ? = 1)) AND NOT (type = \'login_admin\' AND dedupe_key LIKE ?)
              ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?'
         );
-        $st->bind_param('iiiii', $tenantId, $userId, $admin, $limit, $offset);
+        $own = 'login:' . $userId . ':%';
+        $st->bind_param('iiisii', $tenantId, $userId, $admin, $own, $limit, $offset);
         $st->execute();
         $rows = $st->get_result()->fetch_all(MYSQLI_ASSOC);
         foreach ($rows as &$r) {
@@ -64,8 +65,9 @@ final class NotificationService
     public function total(int $tenantId, int $userId, bool $isAdmin): int
     {
         $admin = (int)$isAdmin;
-        $st = $this->conn->prepare('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND audience = \'staff\' AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
-        $st->bind_param('iii', $tenantId, $userId, $admin);
+        $st = $this->conn->prepare('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND audience = \'staff\' AND (user_id = ? OR (user_id IS NULL AND ? = 1)) AND NOT (type = \'login_admin\' AND dedupe_key LIKE ?)');
+        $own = 'login:' . $userId . ':%';
+        $st->bind_param('iiis', $tenantId, $userId, $admin, $own);
         $st->execute();
         return (int)$st->get_result()->fetch_row()[0];
     }
@@ -73,8 +75,9 @@ final class NotificationService
     public function unreadCount(int $tenantId, int $userId, bool $isAdmin): int
     {
         $admin = (int)$isAdmin;
-        $st = $this->conn->prepare('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND audience = \'staff\' AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
-        $st->bind_param('iii', $tenantId, $userId, $admin);
+        $st = $this->conn->prepare('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND audience = \'staff\' AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1)) AND NOT (type = \'login_admin\' AND dedupe_key LIKE ?)');
+        $own = 'login:' . $userId . ':%';
+        $st->bind_param('iiis', $tenantId, $userId, $admin, $own);
         $st->execute();
         return (int)$st->get_result()->fetch_row()[0];
     }
@@ -83,8 +86,9 @@ final class NotificationService
     public function markRead(int $tenantId, int $userId, bool $isAdmin, int $id): bool
     {
         $admin = (int)$isAdmin;
-        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE id = ? AND tenant_id = ? AND audience = \'staff\' AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
-        $st->bind_param('iiii', $id, $tenantId, $userId, $admin);
+        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE id = ? AND tenant_id = ? AND audience = \'staff\' AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1)) AND NOT (type = \'login_admin\' AND dedupe_key LIKE ?)');
+        $own = 'login:' . $userId . ':%';
+        $st->bind_param('iiiis', $id, $tenantId, $userId, $admin, $own);
         $st->execute();
         return $st->affected_rows === 1;
     }
@@ -93,8 +97,9 @@ final class NotificationService
     public function markAllRead(int $tenantId, int $userId, bool $isAdmin): int
     {
         $admin = (int)$isAdmin;
-        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE tenant_id = ? AND audience = \'staff\' AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1))');
-        $st->bind_param('iii', $tenantId, $userId, $admin);
+        $st = $this->conn->prepare('UPDATE notifications SET read_at = NOW() WHERE tenant_id = ? AND audience = \'staff\' AND read_at IS NULL AND (user_id = ? OR (user_id IS NULL AND ? = 1)) AND NOT (type = \'login_admin\' AND dedupe_key LIKE ?)');
+        $own = 'login:' . $userId . ':%';
+        $st->bind_param('iiis', $tenantId, $userId, $admin, $own);
         $st->execute();
         return max(0, $st->affected_rows);
     }
