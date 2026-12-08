@@ -87,13 +87,13 @@ if(isset($meta['employee_id']) && (int)$meta['employee_id'] > 0){
 					<div class="form-group col-md-6 col-12">
 						<label for="password" class="control-label font-weight-bold text-navy">Password</label>
 						<div class="input-group input-group-sm">
-							<input type="password" name="password" id="password" class="form-control rounded-0" value="" autocomplete="off" <?php echo isset($meta['id']) ? "": 'required' ?>>
+							<input type="password" name="password" id="password" class="form-control rounded-0" value="" autocomplete="off" maxlength="72" <?php echo isset($meta['id']) ? "": 'required' ?>>
 							<div class="input-group-append">
 								<button class="btn btn-outline-secondary btn-flat" type="button" id="toggle-pass"><i class="fas fa-eye"></i></button>
 							</div>
 						</div>
 						<?php if(isset($_GET['id'])): ?>
-							<small class="text-muted"><i>Leave blank if you do not want to change the password.</i></small>
+							<small class="text-muted"><i>Leave blank if you do not want to change the password. Otherwise use 8 to 72 characters.</i></small>
 						<?php endif; ?>
 					</div>
 				</div>

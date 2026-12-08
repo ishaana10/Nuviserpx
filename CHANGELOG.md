@@ -17,6 +17,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 - Staff loans: an amount like 1e3, an instalment that rounds to zero and a pay-out date that does not exist (31 April) are refused.
 - Payroll: a run with a pay date or period that does not exist, an unknown pay frequency, or amounts like 1e3, text or negative numbers is refused, and payroll rules refuse an effective date that does not exist.
 - Audit log: the From/To date filters printed whatever was in the web address straight into the page, so a crafted link could run script in an admin's session. They now accept only real dates and are escaped.
+- Passwords: changing your own password now needs 8 to 72 characters (it only asked for 6), refuses a blank or space-only password and one that matches the current one, and a user saved by an admin gets the same rule instead of accepting any password. Odd form data no longer crashes the change.
 - Support tickets: a ticket needs a real subject and a priority and status from the lists, its customer and assignee must belong to your company, and editing a ticket that is not yours is refused.
 - CRM opportunities: a deal needs a real title, an amount that is a plain number of zero or more (text and negatives used to save as 0 or minus), a real close date, and a customer from your own company.
 - Invoice template: colours must be plain hex colours, fonts and layouts one of the listed ones (nothing else is saved or reaches the invoice page's styles, including the ?color= and ?view= links).

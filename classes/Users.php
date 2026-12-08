@@ -53,7 +53,7 @@ Class Users extends DBConnection {
 		// Self password change: verify the current password first.
 		if(isset($_POST['oldpassword'])){
 			$curr_pass = $this->settings->userdata('password');
-			if (!password_verify($_POST['oldpassword'], $curr_pass)) {
+			if (!is_string($_POST['oldpassword']) || !password_verify($_POST['oldpassword'], (string)$curr_pass)) {
 				return 4;
 			}
 		}
@@ -181,8 +181,15 @@ Class Users extends DBConnection {
 			$data .= " `email_verified_at` = NULL , `email_verify_token` = '{$token_hash}' , `email_verify_expires` = DATE_ADD(NOW(), INTERVAL 48 HOUR) ";
 		}
 
-		$password = isset($_POST['password']) ? (string)$_POST['password'] : '';
+		$password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
+		if(isset($_POST['password']) && !is_string($_POST['password'])){
+			return json_encode(array('status' => 'failed', 'msg' => 'Enter a password that is not blank.'));
+		}
 		if($password !== ''){
+			$password_problem = \App\Support\PasswordRules::problem($password);
+			if($password_problem !== null){
+				return json_encode(array('status' => 'failed', 'msg' => $password_problem));
+			}
 			$password_hash = password_hash($password, PASSWORD_BCRYPT);
 			if(!empty($data)) $data .=" , ";
 			$data .= " `password` = '{$password_hash}' ";
@@ -527,6 +534,9 @@ Class Users extends DBConnection {
 		$current = $_POST['current_password'] ?? '';
 		$new     = $_POST['new_password'] ?? '';
 		$confirm = $_POST['confirm_password'] ?? '';
+		if(!is_string($current) || !is_string($new) || !is_string($confirm)){
+			return json_encode(['status' => 'failed', 'msg' => 'All fields are required.']);
+		}
 
 		if(empty($current) || empty($new) || empty($confirm)){
 			return json_encode(['status' => 'failed', 'msg' => 'All fields are required.']);
@@ -534,8 +544,9 @@ Class Users extends DBConnection {
 		if($new !== $confirm){
 			return json_encode(['status' => 'failed', 'msg' => 'New password and confirmation do not match.']);
 		}
-		if(strlen($new) < 6){
-			return json_encode(['status' => 'failed', 'msg' => 'Password must be at least 6 characters.']);
+		$new_problem = \App\Support\PasswordRules::problem($new, $current);
+		if($new_problem !== null){
+			return json_encode(['status' => 'failed', 'msg' => $new_problem]);
 		}
 
 		// Verify current password
