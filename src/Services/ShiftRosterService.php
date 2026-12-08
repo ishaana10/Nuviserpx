@@ -35,7 +35,7 @@ class ShiftRosterService
             return json_encode(['status' => 'failed', 'msg' => 'Enter a shift name and start and end times such as 08:00.']);
         }
         $breakMins = $break_duration_mins === null || $break_duration_mins === '' ? 30 : $break_duration_mins;
-        if (!is_numeric($breakMins) || (int)$breakMins < 0) {
+        if (preg_match('/^\d{1,4}$/', trim((string)$breakMins)) !== 1) {
             return json_encode(['status' => 'failed', 'msg' => 'Enter the break in minutes (zero or more).']);
         }
         // A shift may run past midnight, so its length wraps around the clock.
@@ -44,6 +44,13 @@ class ShiftRosterService
             return json_encode(['status' => 'failed', 'msg' => 'The start and end times must differ and the break must be shorter than the shift.']);
         }
         $break_duration_mins = (int)$breakMins;
+        $dup = $this->conn->prepare("SELECT 1 FROM `shift_types` WHERE tenant_id = ? AND LOWER(TRIM(`name`)) = LOWER(?) LIMIT 1");
+        $tidd = (int)$tenant_id;
+        $dup->bind_param('is', $tidd, $name);
+        $dup->execute();
+        if ($dup->get_result()->num_rows > 0) {
+            return json_encode(['status' => 'failed', 'msg' => 'A shift called "' . $name . '" already exists. Use a different name.']);
+        }
 
         $s_name = $this->conn->real_escape_string($name);
         $s_start = $this->conn->real_escape_string($start_time);
