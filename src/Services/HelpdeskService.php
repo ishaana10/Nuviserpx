@@ -30,11 +30,47 @@ class HelpdeskService
         $assigned_to = $_POST['assigned_to'] ?? null;
         $initial_message = $_POST['initial_message'] ?? null;
 
-        if (empty($subject)) {
+        $subject = trim((string)$subject);
+        if ($subject === '') {
             return json_encode(['status' => 'failed', 'msg' => 'Ticket Subject is required.']);
+        }
+        if ($priority !== null && $priority !== '' && !in_array((string)$priority, ['low', 'medium', 'high', 'urgent'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Choose a priority from the list.']);
+        }
+        if ($status !== null && $status !== '' && !in_array((string)$status, ['new', 'in_progress', 'waiting_client', 'resolved', 'closed'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Choose a status from the list.']);
+        }
+        $priority = $priority === '' ? null : $priority;
+        $status = $status === '' ? null : $status;
+        $tid = (int)$tenant_id;
+        if (!empty($party_id)) {
+            $pq = $this->conn->prepare("SELECT 1 FROM `party_list` WHERE id = ? AND tenant_id = ? AND delete_flag = 0");
+            $pid = (int)$party_id;
+            $pq->bind_param('ii', $pid, $tid);
+            $pq->execute();
+            if ($pq->get_result()->num_rows === 0) {
+                return json_encode(['status' => 'failed', 'msg' => 'That customer was not found.']);
+            }
+        }
+        if (!empty($assigned_to)) {
+            $uq = $this->conn->prepare("SELECT 1 FROM `users` WHERE id = ? AND (tenant_id = ? OR type = 1)");
+            $uid = (int)$assigned_to;
+            $uq->bind_param('ii', $uid, $tid);
+            $uq->execute();
+            if ($uq->get_result()->num_rows === 0) {
+                return json_encode(['status' => 'failed', 'msg' => 'That person was not found.']);
+            }
         }
 
         $target_id = !empty($id) ? intval($id) : 0;
+        if ($target_id > 0) {
+            $eq = $this->conn->prepare("SELECT 1 FROM `tickets` WHERE id = ? AND tenant_id = ?");
+            $eq->bind_param('ii', $target_id, $tid);
+            $eq->execute();
+            if ($eq->get_result()->num_rows === 0) {
+                return json_encode(['status' => 'failed', 'msg' => 'Ticket not found.']);
+            }
+        }
         if ($target_id <= 0) {
             $code = \App\Services\SequenceService::documentNo($this->conn, (int)$tenant_id, 'tickets', 'ticket_code', 'TCK-' . date('Ym') . '-', 'ticket-' . date('Ym'));
             $data = " `tenant_id` = '{$tenant_id}' ";
