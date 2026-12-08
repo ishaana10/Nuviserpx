@@ -33,26 +33,73 @@ class ContractService
         $tax_rate = $_POST['tax_rate'] ?? null;
         $tax_type = $_POST['tax_type'] ?? null;
 
-        if (empty($title) || empty($party_id) || empty($amount)) {
-            return json_encode(['status' => 'failed', 'msg' => 'Title, Customer, and Amount are required.']);
+        $fail = fn(string $m) => json_encode(['status' => 'failed', 'msg' => $m]);
+        $title = trim((string)(is_scalar($title) ? $title : ''));
+        $amountText = trim((string)(is_scalar($amount) ? $amount : ''));
+        $partyInt = (int)(is_scalar($party_id) ? $party_id : 0);
+        if ($title === '' || $partyInt <= 0 || $amountText === '') {
+            return $fail('Title, Customer, and Amount are required.');
         }
+        if (mb_strlen($title) > 250) {
+            return $fail('The title can be up to 250 characters.');
+        }
+        if (preg_match('/^(\d+\.?\d*|\.\d+)$/', $amountText) !== 1 || round((float)$amountText, 2) <= 0) {
+            return $fail('The amount must be a number above zero.');
+        }
+        $tid = (int)$tenant_id;
+        $pq = $this->conn->prepare("SELECT 1 FROM `party_list` WHERE id = ? AND tenant_id = ? AND delete_flag = 0");
+        $pq->bind_param('ii', $partyInt, $tid);
+        $pq->execute();
+        if ($pq->get_result()->num_rows === 0) {
+            return $fail('That customer was not found.');
+        }
+        $realDate = fn(string $d) => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+        $start_date = trim((string)(is_scalar($start_date) ? $start_date : ''));
+        $end_date = trim((string)(is_scalar($end_date) ? $end_date : ''));
+        if (!$realDate($start_date)) {
+            return $fail('Enter a real start date.');
+        }
+        if ($end_date !== '' && (!$realDate($end_date) || $end_date < $start_date)) {
+            return $fail('Enter a real end date that is not before the start date.');
+        }
+        $billing_frequency = is_scalar($billing_frequency) && $billing_frequency !== '' ? (string)$billing_frequency : 'monthly';
+        if (!in_array($billing_frequency, ['monthly', 'quarterly', 'annual'], true)) {
+            return $fail('Choose a billing frequency from the list.');
+        }
+        $status = is_scalar($status) && $status !== '' ? (string)$status : 'active';
+        if (!in_array($status, ['draft', 'active', 'expired', 'cancelled'], true)) {
+            return $fail('Choose a status from the list.');
+        }
+        $taxText = trim((string)(is_scalar($tax_rate) ? $tax_rate : ''));
+        if ($taxText !== '' && (preg_match('/^(\d+\.?\d*|\.\d+)$/', $taxText) !== 1 || (float)$taxText > 100)) {
+            return $fail('The tax rate must be a number from 0 to 100.');
+        }
+        $taxVal = $taxText === '' ? 0.0 : (float)$taxText;
+        $amountVal = round((float)$amountText, 2);
+        $notes = mb_substr(trim((string)(is_scalar($notes) ? $notes : '')), 0, 2000);
 
         $target_id = !empty($id) ? intval($id) : 0;
+        if ($target_id > 0) {
+            $ex = $this->conn->prepare("SELECT 1 FROM `contracts` WHERE id = ? AND tenant_id = ?");
+            $ex->bind_param('ii', $target_id, $tid);
+            $ex->execute();
+            if ($ex->get_result()->num_rows === 0) {
+                return $fail('Contract not found.');
+            }
+        }
+        $e = fn(string $v) => $this->conn->real_escape_string($v);
+        $common = ", `party_id` = '{$partyInt}' "
+            . ", `billing_frequency` = '{$e($billing_frequency)}' "
+            . ", `amount` = '{$amountVal}' "
+            . ", `start_date` = '{$e($start_date)}' "
+            . ", `end_date` = " . ($end_date !== '' ? "'{$e($end_date)}'" : 'NULL') . " "
+            . ", `status` = '{$e($status)}' "
+            . ", `notes` = '{$e($notes)}' "
+            . ", `tax_rate` = '{$taxVal}' "
+            . ", `tax_type` = '" . (in_array($tax_type ?? '', ['exclusive', 'inclusive'], true) ? $tax_type : 'exclusive') . "' ";
         if ($target_id <= 0) {
-            $c_no = \App\Services\SequenceService::documentNo($this->conn, (int)$tenant_id, 'contracts', 'contract_no', 'CTR-' . date('Ym') . '-', 'contract-' . date('Ym'));
-            $data = " `tenant_id` = '{$tenant_id}' ";
-            $data .= ", `contract_no` = '{$c_no}' ";
-            $data .= ", `title` = '{$this->conn->real_escape_string($title)}' ";
-            $data .= ", `party_id` = '" . intval($party_id) . "' ";
-            $data .= ", `billing_frequency` = '{$this->conn->real_escape_string($billing_frequency ?? 'monthly')}' ";
-            $data .= ", `amount` = '" . floatval($amount) . "' ";
-            $data .= ", `start_date` = '{$this->conn->real_escape_string($start_date)}' ";
-            $data .= ", `end_date` = " . (!empty($end_date) ? "'{$this->conn->real_escape_string($end_date)}'" : "NULL") . " ";
-            $data .= ", `status` = '{$this->conn->real_escape_string($status ?? 'active')}' ";
-            $data .= ", `notes` = '{$this->conn->real_escape_string($notes ?? '')}' ";
-            $data .= ", `tax_rate` = '" . max(0, min(100, floatval($tax_rate ?? 0))) . "' ";
-            $data .= ", `tax_type` = '" . (in_array($tax_type ?? '', ['exclusive', 'inclusive'], true) ? $tax_type : 'exclusive') . "' ";
-
+            $c_no = \App\Services\SequenceService::documentNo($this->conn, $tid, 'contracts', 'contract_no', 'CTR-' . date('Ym') . '-', 'contract-' . date('Ym'));
+            $data = " `tenant_id` = '{$tid}', `contract_no` = '{$e($c_no)}', `title` = '{$e($title)}' " . $common;
             $save = $this->conn->query("INSERT INTO `contracts` SET {$data}");
             if ($save) {
                 $contract_id = $this->conn->insert_id;
@@ -60,18 +107,8 @@ class ContractService
                 return json_encode(['status' => 'success', 'id' => $contract_id, 'msg' => 'Contract created successfully.']);
             }
         } else {
-            $data = " `title` = '{$this->conn->real_escape_string($title)}' ";
-            $data .= ", `party_id` = '" . intval($party_id) . "' ";
-            $data .= ", `billing_frequency` = '{$this->conn->real_escape_string($billing_frequency ?? 'monthly')}' ";
-            $data .= ", `amount` = '" . floatval($amount) . "' ";
-            $data .= ", `start_date` = '{$this->conn->real_escape_string($start_date)}' ";
-            $data .= ", `end_date` = " . (!empty($end_date) ? "'{$this->conn->real_escape_string($end_date)}'" : "NULL") . " ";
-            $data .= ", `status` = '{$this->conn->real_escape_string($status ?? 'active')}' ";
-            $data .= ", `notes` = '{$this->conn->real_escape_string($notes ?? '')}' ";
-            $data .= ", `tax_rate` = '" . max(0, min(100, floatval($tax_rate ?? 0))) . "' ";
-            $data .= ", `tax_type` = '" . (in_array($tax_type ?? '', ['exclusive', 'inclusive'], true) ? $tax_type : 'exclusive') . "' ";
-
-            $save = $this->conn->query("UPDATE `contracts` SET {$data} WHERE id = '{$target_id}' AND tenant_id = '{$tenant_id}'");
+            $data = " `title` = '{$e($title)}' " . $common;
+            $save = $this->conn->query("UPDATE `contracts` SET {$data} WHERE id = '{$target_id}' AND tenant_id = '{$tid}'");
             if ($save) {
                 return json_encode(['status' => 'success', 'id' => $target_id, 'msg' => 'Contract updated successfully.']);
             }
