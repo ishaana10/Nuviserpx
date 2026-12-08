@@ -24,11 +24,11 @@ $meta = $user ? $user->fetch_assoc() : [];
 				</div>
 				<div class="form-group">
 					<label for="new_password" class="control-label font-weight-bold text-navy">New Password</label>
-					<input type="password" name="new_password" id="new_password" class="form-control form-control-sm rounded-0" required autocomplete="new-password" minlength="6">
+					<input type="password" name="new_password" id="new_password" class="form-control form-control-sm rounded-0" required autocomplete="new-password" minlength="8" maxlength="72">
 				</div>
 				<div class="form-group">
 					<label for="confirm_password" class="control-label font-weight-bold text-navy">Confirm New Password</label>
-					<input type="password" name="confirm_password" id="confirm_password" class="form-control form-control-sm rounded-0" required autocomplete="new-password" minlength="6">
+					<input type="password" name="confirm_password" id="confirm_password" class="form-control form-control-sm rounded-0" required autocomplete="new-password" minlength="8" maxlength="72">
 				</div>
 			</form>
 		</div>
@@ -49,7 +49,7 @@ $('#change-password-form').submit(function(e){
 		return;
 	}
 	if(np.length < 6){
-		$('#cp-msg').html('<div class="alert alert-danger">Password must be at least 6 characters.</div>');
+		$('#cp-msg').html('<div class="alert alert-danger">Password must be 8 to 72 characters.</div>');
 		return;
 	}
 	start_loader();
