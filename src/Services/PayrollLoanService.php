@@ -53,11 +53,13 @@ class PayrollLoanService
     {
         $err = [];
         if (!in_array($p['kind'] ?? '', ['loan', 'advance'], true)) $err[] = 'Choose loan or advance.';
-        if (!is_numeric($p['principal'] ?? null) || (float)$p['principal'] <= 0) $err[] = 'Enter the amount lent.';
-        if (!is_numeric($p['installment'] ?? null) || (float)$p['installment'] <= 0) $err[] = 'Enter the amount to recover from each payroll.';
-        elseif (is_numeric($p['principal'] ?? null) && (float)$p['installment'] > (float)$p['principal']) $err[] = 'The instalment cannot be more than the amount lent.';
+        $plain = fn($v) => is_string($v) || is_int($v) || is_float($v) ? preg_match('/^(\d+\.?\d*|\.\d+)$/', trim((string)$v)) === 1 : false;
+        $principalOk = $plain($p['principal'] ?? null) && round((float)$p['principal'], 2) > 0;
+        if (!$principalOk) $err[] = 'Enter the amount lent.';
+        if (!$plain($p['installment'] ?? null) || round((float)$p['installment'], 2) <= 0) $err[] = 'Enter the amount to recover from each payroll.';
+        elseif ($principalOk && round((float)$p['installment'], 2) > round((float)$p['principal'], 2)) $err[] = 'The instalment cannot be more than the amount lent.';
         $d = (string)($p['start_date'] ?? '');
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || !strtotime($d)) $err[] = 'Enter the date the loan is paid out.';
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $dm) !== 1 || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) $err[] = 'Enter the date the loan is paid out.';
         return $err;
     }
 
