@@ -76,8 +76,13 @@ if ($tmpl_qry && $tmpl_qry->num_rows > 0) {
 }
 
 // Overrides via GET parameters
-if (isset($_GET['view'])) $tmpl['template_name'] = $_GET['view'];
-if (isset($_GET['color'])) $tmpl['label_color'] = $_GET['color'];
+if (isset($_GET['view'])) $tmpl['template_name'] = \App\Support\InvoiceStyle::layout($_GET['view']) ?? $tmpl['template_name'];
+if (isset($_GET['color'])) $tmpl['label_color'] = \App\Support\InvoiceStyle::colour($_GET['color']) ?? $tmpl['label_color'];
+// Anything stored that is not a plain colour / known font falls back to the default look.
+$tmpl['bg_color']    = \App\Support\InvoiceStyle::colour($tmpl['bg_color']) ?? '#ffffff';
+$tmpl['label_color'] = \App\Support\InvoiceStyle::colour($tmpl['label_color']) ?? '#0f172a';
+$tmpl['font_color']  = \App\Support\InvoiceStyle::colour($tmpl['font_color']) ?? '#334155';
+$tmpl['font_family'] = \App\Support\InvoiceStyle::family($tmpl['font_family']) ?? 'sans-serif';
 
 $status_class = [
     'draft'          => 'secondary',
