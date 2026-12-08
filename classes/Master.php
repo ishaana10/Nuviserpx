@@ -1582,11 +1582,14 @@ class Master extends DBConnection
     public function save_invoice_template()
     {
         $tenant_id     = $this->settings->active_tenant_id();
-        $template_name = $this->conn->real_escape_string($_POST['template_name'] ?? 'standard');
-        $bg_color      = $this->conn->real_escape_string($_POST['bg_color'] ?? '#ffffff');
-        $label_color   = $this->conn->real_escape_string($_POST['label_color'] ?? '#0f172a');
-        $font_color    = $this->conn->real_escape_string($_POST['font_color'] ?? '#334155');
-        $font_family   = $this->conn->real_escape_string($_POST['font_family'] ?? 'sans-serif');
+        $template_name = \App\Support\InvoiceStyle::layout($_POST['template_name'] ?? 'standard');
+        $bg_color      = \App\Support\InvoiceStyle::colour($_POST['bg_color'] ?? '#ffffff');
+        $label_color   = \App\Support\InvoiceStyle::colour($_POST['label_color'] ?? '#0f172a');
+        $font_color    = \App\Support\InvoiceStyle::colour($_POST['font_color'] ?? '#334155');
+        $font_family   = \App\Support\InvoiceStyle::family($_POST['font_family'] ?? 'sans-serif');
+        if ($template_name === null || $bg_color === null || $label_color === null || $font_color === null || $font_family === null) {
+            return json_encode(['status' => 'failed', 'msg' => 'Pick one of the listed layouts and fonts, and plain colours like #0f172a.']);
+        }
 
         $logo_path = null;
         if (isset($_FILES['logo']) && $_FILES['logo']['tmp_name'] != '') {
