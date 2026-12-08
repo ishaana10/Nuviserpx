@@ -192,7 +192,7 @@ class LeaveBalanceService
             return $this->fail('Choose a leave type.');
         }
         $tracked = !empty($post['tracked']) ? 1 : 0;
-        $num = fn($k, $max) => (isset($post[$k]) && $post[$k] !== '' && is_numeric($post[$k]) && $post[$k] >= 0 && $post[$k] <= $max) ? round((float)$post[$k], 2) : null;
+        $num = fn($k, $max) => (isset($post[$k]) && $post[$k] !== '' && self::plain($post[$k]) && $post[$k] >= 0 && $post[$k] <= $max) ? round((float)$post[$k], 2) : null;
         $annual = $num('annual_days', 366);
         if ($tracked && $annual === null) {
             return $this->fail('Enter the annual entitlement in days (0 to 366).');
@@ -226,12 +226,12 @@ class LeaveBalanceService
         $t = (int)$this->settings->active_tenant_id();
         $emp = (int)($post['employee_id'] ?? 0);
         $type = (string)($post['leave_type'] ?? '');
-        $days = isset($post['days']) && is_numeric($post['days']) ? round((float)$post['days'], 2) : 0.0;
+        $days = isset($post['days']) && self::plain($post['days']) ? round((float)$post['days'], 2) : 0.0;
         $date = (string)($post['effective_date'] ?? '');
         $reason = trim((string)($post['reason'] ?? ''));
         if (!isset(self::TYPES[$type])) return $this->fail('Choose a leave type.');
         if ($days == 0.0 || abs($days) > 366) return $this->fail('Enter the days to add (or a negative number to remove), up to 366.');
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) return $this->fail('Enter the effective date.');
+        if (!self::realDate($date)) return $this->fail('Enter the effective date.');
         if ($reason === '' || strlen($reason) > 255) return $this->fail('Enter a reason (up to 255 characters).');
         $e = $this->conn->prepare("SELECT id FROM employee_list WHERE id = ? AND tenant_id = ? AND delete_flag = 0");
         $e->bind_param('ii', $emp, $t);
@@ -283,7 +283,7 @@ class LeaveBalanceService
         $t = (int)$this->settings->active_tenant_id();
         $date = (string)($post['holiday_date'] ?? '');
         $name = trim((string)($post['name'] ?? ''));
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) return $this->fail('Enter the holiday date.');
+        if (!self::realDate($date)) return $this->fail('Enter the holiday date.');
         if ($name === '' || strlen($name) > 120) return $this->fail('Enter a name (up to 120 characters).');
         $s = $this->conn->prepare("INSERT INTO public_holidays (tenant_id, holiday_date, name) VALUES (?,?,?) ON DUPLICATE KEY UPDATE name = VALUES(name)");
         $s->bind_param('iss', $t, $date, $name);
@@ -322,7 +322,7 @@ class LeaveBalanceService
             $this->settings->log_audit('Cleared individual leave entitlement', 'Leave', "Employee #{$emp} {$type}");
             return json_encode(['status' => 'success', 'msg' => 'Back to the standard entitlement.']);
         }
-        if (!is_numeric($raw) || $raw < 0 || $raw > 366) return $this->fail('Enter days from 0 to 366, or leave blank to use the standard entitlement.');
+        if (!self::plain($raw) || $raw < 0 || $raw > 366) return $this->fail('Enter days from 0 to 366, or leave blank to use the standard entitlement.');
         $days = round((float)$raw, 2);
         $s = $this->conn->prepare("INSERT INTO employee_leave_entitlements (tenant_id, employee_id, leave_type, annual_days) VALUES (?,?,?,?)
             ON DUPLICATE KEY UPDATE annual_days = VALUES(annual_days)");
@@ -432,6 +432,18 @@ class LeaveBalanceService
         $q->bind_param('i', $t);
         $q->execute();
         return $q->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    /** A plain number such as 12 or -2.5 (no exponent, hex or stray spaces). */
+    private static function plain($v): bool
+    {
+        return is_string($v) || is_int($v) || is_float($v) ? preg_match('/^-?(\d+\.?\d*|\.\d+)$/', trim((string)$v)) === 1 : false;
+    }
+
+    /** A real calendar date written YYYY-MM-DD. */
+    private static function realDate(string $d): bool
+    {
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
     }
 
     private function fail(string $msg): string

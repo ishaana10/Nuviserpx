@@ -11,6 +11,7 @@ release build (see `src/Support/AppVersion.php`); dates are Fiji time.
 - Journal list: "Reverse" was offered on journals that had already been reversed (the server refused it with "already reversed by ..."). It is now hidden once a journal has a reversal.
 - Journal approvals: a held vendor bill, supplier payment, payroll run or payroll remittance also showed up in the "manual journals waiting for approval" list, so its journal could be approved or returned on its own and get out of step with the bill. The manual list now holds manual journals only.
 - Leave requests: a date that does not exist, like 31 April, is now refused instead of rolling into the next month.
+- Leave balances: policies, entitlements, adjustments and public holidays now refuse numbers like 1e2 and dates that do not exist (31 April), instead of saving them or failing with a vague message.
 - Support tickets: a ticket needs a real subject and a priority and status from the lists, its customer and assignee must belong to your company, and editing a ticket that is not yours is refused.
 - CRM opportunities: a deal needs a real title, an amount that is a plain number of zero or more (text and negatives used to save as 0 or minus), a real close date, and a customer from your own company.
 - Invoice template: colours must be plain hex colours, fonts and layouts one of the listed ones (nothing else is saved or reaches the invoice page's styles, including the ?color= and ?view= links).
