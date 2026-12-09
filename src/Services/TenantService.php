@@ -105,6 +105,38 @@ class TenantService
         if (!$this->settings->is_super_admin()) {
             return json_encode(['status' => 'failed', 'msg' => 'Only the developer can manage tenants.']);
         }
+        $fail = fn(string $m) => json_encode(['status' => 'failed', 'msg' => $m]);
+        $tid0 = intval($post['id'] ?? 0);
+        foreach (['tenant_code', 'name', 'email', 'phone', 'address'] as $k) {
+            if (isset($post[$k])) {
+                if (!is_scalar($post[$k])) {
+                    return $fail('Check the company details and try again.');
+                }
+                $post[$k] = trim((string)$post[$k]);
+            }
+        }
+        if ($tid0 === 0 || array_key_exists('name', $post)) {
+            if (trim((string)($post['name'] ?? '')) === '' || mb_strlen((string)$post['name']) > 150) {
+                return $fail('Enter the company name (up to 150 characters).');
+            }
+        }
+        if ($tid0 === 0 || array_key_exists('tenant_code', $post)) {
+            if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{1,29}$/', (string)($post['tenant_code'] ?? '')) !== 1) {
+                return $fail('The tenant code must be 2 to 30 letters, numbers, dots, dashes or underscores, with no spaces.');
+            }
+        }
+        if (!empty($post['email']) && !filter_var($post['email'], FILTER_VALIDATE_EMAIL)) {
+            return $fail('Enter a valid company email address, or leave it blank.');
+        }
+        if (isset($post['phone']) && mb_strlen((string)$post['phone']) > 50) {
+            return $fail('The phone number can be up to 50 characters.');
+        }
+        if (array_key_exists('status', $post) && !in_array((string)$post['status'], ['0', '1'], true)) {
+            return $fail('Choose Active or Inactive.');
+        }
+        if ($tid0 > 0 && $this->conn->query("SELECT 1 FROM `tenants` WHERE id = '{$tid0}' AND delete_flag = 0")->num_rows === 0) {
+            return $fail('That company was not found.');
+        }
         // Whitelist columns (never trust arbitrary POST keys as column names).
         $cols = ['tenant_code', 'name', 'email', 'phone', 'address', 'status'];
         $dataStr = "";
@@ -132,7 +164,7 @@ class TenantService
         }
         $before = $id > 0 ? ($this->conn->query("SELECT * FROM `tenants` WHERE id = '{$id}'")->fetch_assoc() ?: []) : [];
         $tenantCode = $this->conn->real_escape_string((string)$tenant_code);
-        $check = $this->conn->query("SELECT * FROM `tenants` where `tenant_code` = '{$tenantCode}' and delete_flag = 0 " . ($id > 0 ? " and id != '{$id}'" : ""))->num_rows;
+        $check = $this->conn->query("SELECT * FROM `tenants` where LOWER(TRIM(`tenant_code`)) = LOWER('{$tenantCode}') and delete_flag = 0 " . ($id > 0 ? " and id != '{$id}'" : ""))->num_rows;
         if ($check > 0) {
             $resp['status'] = 'failed';
             $resp['msg'] = " Tenant Code already exists.";
@@ -179,6 +211,9 @@ class TenantService
     public function deleteTenant(int $id): string
     {
         $was = $this->conn->query("SELECT name, tenant_code FROM `tenants` WHERE id = '{$id}'")->fetch_assoc() ?: [];
+        if (!$was) {
+            return json_encode(['status' => 'failed', 'msg' => 'That company was not found.']);
+        }
         $del = $this->conn->query("UPDATE `tenants` set delete_flag = 1 where id = '{$id}'");
         if ($del) {
             $this->settings->log_audit('Deleted Tenant', 'Tenants', "Deleted company '" . ($was['name'] ?? '') . "' (" . ($was['tenant_code'] ?? '') . ", #{$id}).");
