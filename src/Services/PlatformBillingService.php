@@ -126,26 +126,51 @@ class PlatformBillingService
             return $this->fail('That is the company that issues the invoices. Choose a customer tenant.');
         }
         $names = $qty = $price = $rate = $desc = $zero = [];
-        $rateIn = max(0.0, min(100.0, (float)($post['tax_rate'] ?? 0)));
+        $plain = fn($v) => is_scalar($v) && preg_match('/^(\d+\.?\d*|\.\d+)$/', trim((string)$v)) === 1;
+        $rateText = is_scalar($post['tax_rate'] ?? '') ? trim((string)($post['tax_rate'] ?? '')) : "x";
+        if ($rateText !== '' && (!$plain($rateText) || (float)$rateText > 100)) {
+            return $this->fail('The tax rate must be a number from 0 to 100.');
+        }
+        $rateIn = $rateText === '' ? 0.0 : (float)$rateText;
         foreach ((array)($post['description'] ?? []) as $i => $d) {
-            $d = trim((string)$d);
-            $q = (float)($post['qty'][$i] ?? 1);
-            if ($d === '' || $q <= 0) {
+            $d = is_scalar($d) ? trim((string)$d) : '';
+            if ($d === '') {
                 continue;
+            }
+            $qIn = $post['qty'][$i] ?? '1';
+            $pIn = $post['unit_price'][$i] ?? '';
+            if (!$plain($qIn) || (float)$qIn <= 0) {
+                return $this->fail('Line ' . ((int)$i + 1) . ': the quantity must be a number above zero.');
+            }
+            if (!$plain($pIn)) {
+                return $this->fail('Line ' . ((int)$i + 1) . ': the unit price must be a number of zero or more.');
             }
             $names[] = $d;
             $desc[] = '';
-            $qty[] = $q;
-            $price[] = (float)($post['unit_price'][$i] ?? 0);
+            $qty[] = (float)$qIn;
+            $price[] = (float)$pIn;
             $rate[] = $rateIn;
             $zero[] = 0;
         }
         if (!$names) {
             return $this->fail('Add at least one line with a description and quantity.');
         }
-        $product = isset(self::PRODUCTS[$post['product_code'] ?? '']) ? $post['product_code'] : 'erpx';
-        $issue = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($post['issue_date'] ?? '')) ? $post['issue_date'] : date('Y-m-d');
-        $due = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($post['due_date'] ?? '')) ? $post['due_date'] : date('Y-m-d', strtotime($issue . ' +14 days'));
+        $productIn = (string)(is_scalar($post['product_code'] ?? '') ? ($post['product_code'] ?? '') : 'x');
+        if ($productIn !== '' && !isset(self::PRODUCTS[$productIn])) {
+            return $this->fail('Choose a product from the list.');
+        }
+        $product = $productIn === '' ? 'erpx' : $productIn;
+        $real = fn(string $d) => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+        $issueIn = is_scalar($post['issue_date'] ?? '') ? trim((string)($post['issue_date'] ?? '')) : 'x';
+        $dueIn = is_scalar($post['due_date'] ?? '') ? trim((string)($post['due_date'] ?? '')) : 'x';
+        if (($issueIn !== '' && !$real($issueIn)) || ($dueIn !== '' && !$real($dueIn))) {
+            return $this->fail('Enter real dates for the invoice and due date.');
+        }
+        $issue = $issueIn === '' ? date('Y-m-d') : $issueIn;
+        $due = $dueIn === '' ? date('Y-m-d', strtotime($issue . ' +14 days')) : $dueIn;
+        if ($due < $issue) {
+            return $this->fail('The due date cannot be before the invoice date.');
+        }
         $rows = [];
         foreach ($names as $k => $_) {
             $rows[$k] = ['qty' => $qty[$k], 'price' => $price[$k], 'discount_pct' => 0, 'tax_rate' => $rate[$k]];
@@ -266,7 +291,15 @@ class PlatformBillingService
         if ($inv['status'] === 'cancelled') {
             return $this->fail('A void invoice cannot take payments.');
         }
-        $amount = round((float)($post['amount'] ?? 0), 2);
+        $amountText = is_scalar($post['amount'] ?? '') ? trim((string)($post['amount'] ?? '')) : 'x';
+        if (preg_match('/^(\d+\.?\d*|\.\d+)$/', $amountText) !== 1) {
+            return $this->fail('Enter the amount received as a number.');
+        }
+        $payDate = is_scalar($post['pay_date'] ?? '') ? trim((string)($post['pay_date'] ?? '')) : 'x';
+        if ($payDate !== '' && !(preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $payDate, $pm) === 1 && checkdate((int)$pm[2], (int)$pm[3], (int)$pm[1]))) {
+            return $this->fail('Enter a real payment date.');
+        }
+        $amount = round((float)$amountText, 2);
         $balance = round((float)$inv['total'] - (float)$inv['paid_amount'] - (float)$inv['credited_amount'], 2);
         if ($amount <= 0) {
             return $this->fail('Enter the amount received.');
@@ -278,10 +311,10 @@ class PlatformBillingService
         if ($bank <= 0) {
             return $this->fail('Choose the bank or cash account the money went into.');
         }
-        return $this->asOwner((int)$inv['tenant_id'], function () use ($inv, $amount, $bank, $post) {
+        return $this->asOwner((int)$inv['tenant_id'], function () use ($inv, $amount, $bank, $post, $payDate) {
             $resp = json_decode((new PaymentService($this->conn, $this->settings))->savePayment([
                 'type' => 'receipt', 'party_id' => (int)$inv['party_id'], 'bank_account_id' => $bank,
-                'payment_date' => (string)($post['pay_date'] ?? date('Y-m-d')), 'amount' => $amount,
+                'payment_date' => $payDate !== '' ? $payDate : date('Y-m-d'), 'amount' => $amount,
                 'method' => strtolower(trim((string)($post['method'] ?? 'bank transfer'))), 'reference' => trim((string)($post['reference'] ?? '')),
                 'notes' => 'Invoice ' . $inv['invoice_no'], 'status' => 'posted', 'invoice_alloc' => [(int)$inv['id'] => $amount],
             ]), true);
