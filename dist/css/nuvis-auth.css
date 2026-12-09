@@ -11,32 +11,47 @@ body.nv-login.login-page {
 .nv-brand {
   position: relative; overflow: hidden; color: #fff; padding: 3rem 3.25rem; display: flex; flex-direction: column;
   background:
-    radial-gradient(circle at 80% 90%, rgba(217, 178, 90, .22), transparent 52%),
-    linear-gradient(155deg, #06142e 0%, #0c2850 55%, #123b7a 100%);
+    radial-gradient(circle at 78% 88%, rgba(255, 224, 150, .30), transparent 50%),
+    linear-gradient(160deg, #193757 0%, #2a6fdb 58%, #6db3f2 100%);   /* starts in the logo's own navy, ends in light blue */
 }
 .nv-brand::after { /* thin gold edge between the two halves */
   content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 3px;
   background: linear-gradient(180deg, rgba(217, 178, 90, 0) 0%, #d9b25a 50%, rgba(217, 178, 90, 0) 100%);
 }
 .nv-brand-id { display: flex; align-items: center; gap: .85rem; position: relative; z-index: 2; }
-.nv-brand-id img { width: 48px; height: 48px; object-fit: contain; border-radius: 50%; }
+.nv-brand-id img { width: 52px; height: 52px; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(6, 20, 46, .35)); }   /* no circle crop: the logo's X reaches past the ring */
 .nv-brand-id span { font-size: 1.05rem; font-weight: 600; letter-spacing: .01em; }
 .nv-brand-copy { position: relative; z-index: 2; max-width: 30rem; margin-top: 4.5rem; }
-.nv-brand-copy h2 { font-size: 2.25rem; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; margin: 0 0 1rem; color: #fff; }
+.nv-brand-copy h2 { text-shadow: 0 2px 14px rgba(6, 20, 46, .25); font-size: 2.25rem; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; margin: 0 0 1rem; color: #fff; }
 .nv-brand-copy p { font-size: 1.05rem; line-height: 1.55; color: rgba(255, 255, 255, .8); margin: 0 0 2rem; }
 .nv-points { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
 .nv-points li { display: flex; align-items: flex-start; gap: .8rem; color: rgba(255, 255, 255, .9); font-size: .97rem; line-height: 1.45; }
 .nv-points i { color: #e6c36d; width: 1.25rem; text-align: center; margin-top: .2rem; }
 
-/* the logo's gold ring, echoed: one logo and thin rings bleeding off the corner (drawn once on load) */
-.nv-art { position: absolute; right: -170px; bottom: -190px; width: 560px; height: 560px; z-index: 1; pointer-events: none; }
-.nv-art img { position: absolute; inset: 70px; width: 420px; height: 420px; object-fit: contain; opacity: .95; }
-.nv-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.nv-art circle { fill: none; stroke: #d9b25a; stroke-width: 1; stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: nv-ring 2.6s cubic-bezier(.2, .7, .2, 1) forwards; }
-.nv-art circle:nth-child(1) { opacity: .55; }
-.nv-art circle:nth-child(2) { opacity: .35; animation-delay: .15s; }
-.nv-art circle:nth-child(3) { opacity: .2;  animation-delay: .3s; }
+/* the logo as a product mark: whole logo inside the panel, gold halo behind it, a slow float and an occasional shine */
+.nv-art { position: absolute; right: 2.75rem; bottom: 2.25rem; width: 280px; height: 280px; z-index: 1; pointer-events: none; }
+.nv-art::before { /* halo */
+  content: ''; position: absolute; inset: -55px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 226, 150, .55) 0%, rgba(255, 226, 150, .18) 45%, transparent 68%);
+  animation: nv-halo 5s ease-in-out infinite;
+}
+.nv-art svg { position: absolute; inset: -55px; width: calc(100% + 110px); height: calc(100% + 110px); }
+.nv-art circle { fill: none; stroke: #ffe6a3; stroke-width: 1; stroke-dasharray: 2000; stroke-dashoffset: 2000; animation: nv-ring 2.6s cubic-bezier(.2, .7, .2, 1) forwards; }
+.nv-art circle:nth-child(1) { opacity: .6; }
+.nv-art circle:nth-child(2) { opacity: .4; animation-delay: .15s; }
+.nv-art circle:nth-child(3) { opacity: .25; animation-delay: .3s; }
+.nv-mark { position: absolute; inset: 0; animation: nv-float 6s ease-in-out infinite; }
+.nv-mark img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 18px 22px rgba(6, 20, 46, .45)) drop-shadow(0 0 18px rgba(255, 214, 120, .45)); }
+.nv-shine { position: absolute; inset: 3%; border-radius: 50%; overflow: hidden; }
+.nv-shine::after { /* light sweeping across the badge */
+  content: ''; position: absolute; top: -10%; bottom: -10%; width: 32%; left: -45%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent);
+  animation: nv-sweep 6s ease-in-out 1.5s infinite;
+}
 @keyframes nv-ring { to { stroke-dashoffset: 0; } }
+@keyframes nv-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes nv-halo { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes nv-sweep { 0%, 55% { left: -45%; } 100% { left: 130%; } }
 
 /* ---- form side ---- */
 .nv-formside { background: #f6f8fb; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 3rem 1.5rem 4rem; position: relative; }
@@ -93,9 +108,11 @@ body.nv-login.login-page {
   .nv-formside { justify-content: flex-start; padding-top: 2rem; }
   .nv-form h1, .nv-form h2.nv-h { font-size: 1.6rem; }
 }
-@media (max-height: 820px) and (min-width: 861px) { .nv-art { display: none; } }   /* short screens: the copy needs the room */
+@media (max-height: 760px) and (min-width: 861px) { .nv-art { display: none; } }   /* short screens: the copy needs the room */
 @media (prefers-reduced-motion: reduce) {
   .nv-art circle { animation: none; stroke-dashoffset: 0; }
+  .nv-art::before, .nv-mark, .nv-shine::after { animation: none; }
+  .nv-shine { display: none; }
   .nv-btn, .nv-input { transition: none; }
   .nv-btn:hover { transform: none; }
 }
