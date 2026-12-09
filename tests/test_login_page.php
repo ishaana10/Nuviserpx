@@ -18,7 +18,19 @@ check('employee portal link kept', strpos($p, 'portal/employee_login.php') !== f
 // --- corporate look: navy panel, blue action, gold accent, logo from settings
 check('navy brand panel with a 3-stop gradient', (bool)preg_match('~linear-gradient\([^)]*#[0-9a-fA-F]{6}[^)]*#[0-9a-fA-F]{6}[^)]*#[0-9a-fA-F]{6}~', $p));
 check('corporate blue and gold are used', stripos($p, '#2563eb') !== false && (stripos($p, '#d9b25a') !== false || stripos($p, '#d4af37') !== false));
-check('company logo and name come from settings', strpos($p, "validate_image(\$_settings->info('logo'))") !== false && strpos($p, "\$_settings->info('name')") !== false);
+check('staff login shows the shipped NuvisERPX logo, and the name comes from settings', strpos($p, 'PortalBranding::DEFAULT_LOGO') !== false && strpos($p, "validate_image(\$_settings->info('logo'))") === false && strpos($p, "\$_settings->info('name')") !== false);
+
+// --- brand refresh: blue to light blue (no black), whole logo visible, SaaS wording
+$css = file_get_contents($root . '/dist/css/nuvis-auth.css');
+preg_match('~\.nv-brand\s*\{[^}]*\}~s', $css, $bm);
+preg_match_all('~#([0-9a-fA-F]{6})~', $bm[0] ?? '', $hx);
+$lum = fn($h) => (hexdec(substr($h, 0, 2)) * 299 + hexdec(substr($h, 2, 2)) * 587 + hexdec(substr($h, 4, 2)) * 114) / 1000;
+check('brand panel has no near-black colour', count($hx[1]) >= 3 && min(array_map($lum, $hx[1])) > 40);
+check('brand panel ends in a light blue', max(array_map($lum, $hx[1])) > 150);
+check('top logo is not clipped into a circle (the X would be trimmed)', !preg_match('~\.nv-brand-id img\s*\{[^}]*border-radius~', $css));
+check('bottom logo sits fully inside the panel (no negative offsets)', preg_match('~\.nv-art\s*\{[^}]*\}~', $css, $am) === 1 && !preg_match('~(right|bottom)\s*:\s*-~', $am[0]));
+check('bottom logo has a glow / shine effect', strpos($css, 'nv-shine') !== false && strpos($css, 'drop-shadow') !== false);
+check('company-isolation line replaced with a cloud (SaaS) line', strpos($p, "records stay separate") === false && strpos($p, 'fa-cloud') !== false && stripos($p, 'nothing to install') !== false);
 
 // --- accessibility
 check('every visible input has a label tied to it by for/id', preg_match_all('~<label[^>]+for="([^"]+)"~', $p, $m) >= 5 && count(array_filter($m[1], fn($id) => strpos($p, 'id="' . $id . '"') !== false)) === count($m[1]));

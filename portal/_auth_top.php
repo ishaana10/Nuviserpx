@@ -49,7 +49,7 @@ if ($nvPortal === 'employee') {
       </div>
       <div class="nv-art" aria-hidden="true">
         <svg viewBox="0 0 560 560"><circle cx="280" cy="280" r="215"/><circle cx="280" cy="280" r="248"/><circle cx="280" cy="280" r="278"/></svg>
-        <img src="<?php echo htmlspecialchars($nvLogo) ?>" alt="">
+        <div class="nv-mark"><img src="<?php echo htmlspecialchars($nvLogo) ?>" alt=""><span class="nv-shine"></span></div>
       </div>
     </aside>
 

@@ -9,21 +9,21 @@
   <div class="nv-shell">
     <aside class="nv-brand">
       <div class="nv-brand-id">
-        <img src="<?= validate_image($_settings->info('logo')) ?>" alt="">
+        <img src="<?= base_url . \App\Support\PortalBranding::DEFAULT_LOGO ?>" alt="">
         <span><?php echo htmlspecialchars((string)$_settings->info('name')) ?></span>
       </div>
       <div class="nv-brand-copy">
         <h2>One ledger for every company you run.</h2>
         <p>Sales, purchasing, inventory, payroll and accounting in a single system.</p>
         <ul class="nv-points">
-          <li><i class="fas fa-building" aria-hidden="true"></i><span>Each company's records stay separate from every other company's.</span></li>
+          <li><i class="fas fa-cloud" aria-hidden="true"></i><span>Cloud-based and always up to date: sign in from any device, with nothing to install.</span></li>
           <li><i class="fas fa-user-shield" aria-hidden="true"></i><span>Staff see only what their role allows.</span></li>
           <li><i class="fas fa-clipboard-list" aria-hidden="true"></i><span>Every sign-in and change is recorded in the audit log.</span></li>
         </ul>
       </div>
       <div class="nv-art" aria-hidden="true">
         <svg viewBox="0 0 560 560"><circle cx="280" cy="280" r="215"/><circle cx="280" cy="280" r="248"/><circle cx="280" cy="280" r="278"/></svg>
-        <img src="<?= validate_image($_settings->info('logo')) ?>" alt="">
+        <div class="nv-mark"><img src="<?= base_url . \App\Support\PortalBranding::DEFAULT_LOGO ?>" alt=""><span class="nv-shine"></span></div>
       </div>
     </aside>
 
