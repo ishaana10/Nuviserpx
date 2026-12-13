@@ -1,6 +1,6 @@
 <?php
 require_once('../config.php');
-$token = $_GET['token'] ?? '';
+$token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
 $user = null;
 
 if (!empty($token)) {

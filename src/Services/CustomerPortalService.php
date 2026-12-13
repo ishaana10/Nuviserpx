@@ -92,16 +92,23 @@ class CustomerPortalService
         return json_encode(['status' => 'failed', 'msg' => 'Failed to generate invitation token.']);
     }
 
+    /** A posted field as text; a list (field[]=x) or anything else that is not text counts as empty. */
+    private static function text(string $key): string
+    {
+        $v = $_POST[$key] ?? '';
+        return is_string($v) ? $v : '';
+    }
+
     public function customer_register()
     {
-        $token    = trim($_POST['token'] ?? '');
-        $password = $_POST['password'] ?? '';
+        $token    = trim(self::text('token'));
+        $password = self::text('password');
 
         if (empty($token) || empty($password)) {
             return json_encode(['status' => 'failed', 'msg' => 'Please fill in all required fields.']);
         }
 
-        if ((string)($_POST['confirm_password'] ?? $password) !== $password) {
+        if ((isset($_POST['confirm_password']) ? self::text('confirm_password') : $password) !== $password) {
             return json_encode(['status' => 'failed', 'msg' => 'The two passwords do not match.']);
         }
         $errs = \App\Support\CustomerPortal::passwordErrors($password);
@@ -151,8 +158,8 @@ class CustomerPortalService
 
     public function customer_login()
     {
-        $email    = trim($_POST['email'] ?? '');
-        $password = $_POST['password'] ?? '';
+        $email    = trim(self::text('email'));
+        $password = self::text('password');
 
         if (empty($email) || empty($password)) {
             return json_encode(['status' => 'failed', 'msg' => 'Please enter your email and password.']);
@@ -203,7 +210,7 @@ class CustomerPortalService
      */
     public function customer_forgot_password()
     {
-        $email = trim((string)($_POST['email'] ?? ''));
+        $email = trim(self::text('email'));
         if ($email === '' || strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return json_encode(['status' => 'failed', 'msg' => 'Enter the email address of your portal account.']);
         }
@@ -243,9 +250,9 @@ class CustomerPortalService
     /** Choose a new password with the emailed link. Does not sign the customer in. */
     public function customer_reset_password()
     {
-        $token = trim((string)($_POST['token'] ?? ''));
-        $new = (string)($_POST['password'] ?? '');
-        $confirm = (string)($_POST['confirm_password'] ?? '');
+        $token = trim(self::text('token'));
+        $new = self::text('password');
+        $confirm = self::text('confirm_password');
         if ($token === '' || $new === '') {
             return json_encode(['status' => 'failed', 'msg' => 'Please fill in all the fields.']);
         }
