@@ -1,6 +1,6 @@
 <?php
 require_once('../config.php');
-$token = (string)($_GET['token'] ?? '');
+$token = is_string($_GET['token'] ?? null) ? $_GET['token'] : '';
 $valid = false;
 if ($token !== '') {
     $hash = \App\Support\CustomerPortal::tokenHash($token);
