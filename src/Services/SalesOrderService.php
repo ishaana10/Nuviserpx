@@ -42,6 +42,98 @@ class SalesOrderService
         $item_tax_rate = $_POST['item_tax_rate'] ?? null;
         $tenant_id = $this->settings->active_tenant_id();
         $user_id = $this->settings->userdata('id');
+        $fail = static fn (string $msg): string => json_encode(['status' => 'failed', 'msg' => $msg]);
+        foreach (['id', 'order_no', 'party_id', 'order_date', 'type', 'warehouse_id', 'subtotal', 'tax_amount', 'discount', 'total', 'notes', 'status', 'valid_until'] as $k) {
+            if (isset($_POST[$k]) && !is_scalar($_POST[$k])) {
+                return $fail('Some of the details are not in a valid form. Check them and try again.');
+            }
+        }
+        foreach (['item_name', 'product_id', 'item_desc', 'item_qty', 'item_price', 'item_tax_rate'] as $k) {
+            if (!isset($_POST[$k])) continue;
+            if (!is_array($_POST[$k])) return $fail('The item lines are not in a valid form.');
+            foreach ($_POST[$k] as $cell) {
+                if (!is_scalar($cell) && $cell !== null) return $fail('The item lines are not in a valid form.');
+            }
+        }
+        $plain = static fn (string $v): bool => preg_match('/^(\d+\.?\d*|\.\d+)$/', $v) === 1 && (float)$v <= 9999999999.99;
+        $realDate = static fn (string $d): bool => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+
+        $id_raw = trim((string)($id ?? ''));
+        if ($id_raw !== '' && $id_raw !== '0' && !ctype_digit($id_raw)) {
+            return $fail('Order not found.');
+        }
+        $own = ['status' => '', 'type' => ''];
+        if ($id_raw !== '' && $id_raw !== '0') {
+            $own_id = (int)$id_raw;
+            $own = $this->conn->query("SELECT status, type FROM `sales_order_list` WHERE id = '{$own_id}' AND tenant_id = '{$tenant_id}'")->fetch_assoc();
+            if (!$own) {
+                return $fail('Order not found.');
+            }
+        }
+        $statusIn = trim((string)($status ?? ''));
+        if (!in_array($statusIn, ['', 'proforma', 'draft', 'confirmed', 'purchase_order', (string)$own['status']], true) || $statusIn === 'converted_to_invoice' && $own['status'] !== 'converted_to_invoice') {
+            return $fail('An order is saved as a proforma or quote, or confirmed.');
+        }
+        $typeIn = trim((string)($type ?? ''));
+        if (!in_array($typeIn, ['', 'proforma', 'quote', 'sales_order', 'purchase_order', 'po', (string)$own['type']], true)) {
+            return $fail('Choose a proforma invoice, sales quote or sales order.');
+        }
+        $orderDateIn = trim((string)($order_date ?? ''));
+        if ($orderDateIn !== '' && !$realDate($orderDateIn)) {
+            return $fail('The order date is not a real date.');
+        }
+        $validIn = trim((string)($valid_until ?? ''));
+        if ($validIn !== '' && !$realDate($validIn)) {
+            return $fail('The quote validity date is not a real date.');
+        }
+        if (mb_strlen(trim((string)($order_no ?? ''))) > 100) {
+            return $fail('The order number can be at most 100 characters.');
+        }
+        $party_raw = trim((string)($party_id ?? ''));
+        $party_check = ctype_digit($party_raw) ? (int)$party_raw : 0;
+        if ($party_check <= 0 || !$this->conn->query("SELECT 1 FROM `party_list` WHERE id = '{$party_check}' AND tenant_id = '{$tenant_id}'")->num_rows) {
+            return $fail('Selected customer not found.');
+        }
+        $wh_raw = trim((string)($warehouse_id ?? ''));
+        $wh_check = ctype_digit($wh_raw) ? (int)$wh_raw : 0;
+        if ($wh_raw !== '' && $wh_raw !== '0' && ($wh_check <= 0 || !$this->conn->query("SELECT 1 FROM `warehouses` WHERE id = '{$wh_check}' AND tenant_id = '{$tenant_id}'")->num_rows)) {
+            return $fail('Choose one of your own warehouses.');
+        }
+        // Lines: plain numbers, and the totals are worked out from them (the browser's totals are not trusted).
+        $good_lines = 0;
+        $calc_sub = 0.0;
+        $calc_tax = 0.0;
+        foreach ((array)($item_name ?? []) as $k => $nm) {
+            if (trim((string)$nm) === '') continue;
+            $good_lines++;
+            if (mb_strlen(trim((string)$nm)) > 250) return $fail("Line {$good_lines}: the item name can be at most 250 characters.");
+            $q = trim((string)($item_qty[$k] ?? '1'));
+            $pr = trim((string)($item_price[$k] ?? '0'));
+            $tx = trim((string)($item_tax_rate[$k] ?? '0'));
+            $pr = $pr === '' ? '0' : $pr;
+            $tx = $tx === '' ? '0' : $tx;
+            if (!$plain($q) || (float)$q <= 0 || (float)$q > 99999999.99) return $fail("Line {$good_lines}: the quantity must be a plain number above zero.");
+            if (!$plain($pr)) return $fail("Line {$good_lines}: the price must be a plain number of zero or more.");
+            if (!$plain($tx) || (float)$tx > 100) return $fail("Line {$good_lines}: the tax rate must be a plain number from 0 to 100.");
+            $calc_sub += (float)$q * (float)$pr;
+            $calc_tax += round(((float)$q * (float)$pr) * ((float)$tx / 100), 2);
+        }
+        if ($good_lines === 0) {
+            return $fail('Add at least one item to the order.');
+        }
+        $disc_raw = trim((string)($discount ?? ''));
+        if ($disc_raw !== '' && !$plain($disc_raw)) {
+            return $fail('The discount must be a plain number of zero or more.');
+        }
+        $calc_sub = round($calc_sub, 2);
+        $calc_tax = round($calc_tax, 2);
+        if ((float)$disc_raw > $calc_sub + $calc_tax + 0.00001) {
+            return $fail('The discount cannot be more than the order total.');
+        }
+        $subtotal = $calc_sub;
+        $tax_amount = $calc_tax;
+        $total = round($calc_sub + $calc_tax - (float)$disc_raw, 2);
+
         $id = !empty($id) ? $this->conn->real_escape_string((string)$id) : '';
         if ($id !== '' && $this->container->make(\App\Services\DeliveryService::class)->hasDeliveries((int)$id)) {
             return json_encode(['status' => 'failed', 'msg' => 'Deliveries have been recorded against this order, so it can no longer be edited. Cancel the deliveries first.']);
@@ -62,10 +154,7 @@ class SalesOrderService
         $order_date = !empty($order_date) ? $this->conn->real_escape_string((string)$order_date) : date('Y-m-d');
         $type = !empty($type) ? $this->conn->real_escape_string((string)$type) : 'proforma';
         $warehouse_id = isset($warehouse_id) ? max(0, (int)$warehouse_id) : 0;
-        $subtotal = isset($subtotal) ? (float)$subtotal : 0.0;
-        $tax_amount = isset($tax_amount) ? (float)$tax_amount : 0.0;
-        $discount = isset($discount) ? (float)$discount : 0.0;
-        $total = isset($total) ? (float)$total : 0.0;
+        $discount = (float)$disc_raw;
         $notes = isset($notes) ? $this->conn->real_escape_string((string)$notes) : '';
         $status = !empty($status) ? $this->conn->real_escape_string((string)$status) : 'proforma';
 
