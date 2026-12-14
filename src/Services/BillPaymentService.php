@@ -263,14 +263,40 @@ class BillPaymentService
     {
         $t = $this->tenantId();
         $userId = (int)$this->settings->userdata('id');
+        foreach (['vendor_id', 'payment_date', 'amount', 'bank_account_id', 'method', 'reference', 'notes', 'wht_amount'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return $this->fail('Some of the details are not in a valid form. Check them and try again.');
+            }
+        }
+        foreach ((array)($post['alloc'] ?? []) as $a) {
+            if (!is_scalar($a) && $a !== null) {
+                return $this->fail('The amounts paid to the bills are not in a valid form.');
+            }
+        }
+        $plain = static fn (string $v): bool => preg_match('/^(\d+\.?\d*|\.\d+)$/', $v) === 1 && (float)$v <= 9999999999.99;
         $vendorId = (int)($post['vendor_id'] ?? 0);
-        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($post['payment_date'] ?? '')) ? (string)$post['payment_date'] : date('Y-m-d');
-        $amount = round((float)($post['amount'] ?? 0), 2);
+        $dateRaw = trim((string)($post['payment_date'] ?? ''));
+        if ($dateRaw === '') {
+            $dateRaw = date('Y-m-d');
+        }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $dateRaw, $dm) !== 1 || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
+            return $this->fail('The payment date is not a real date.');
+        }
+        $date = $dateRaw;
+        $amountRaw = trim((string)($post['amount'] ?? ''));
+        if ($amountRaw === '' || !$plain($amountRaw)) {
+            return $this->fail('Enter the amount paid as a plain number.');
+        }
+        $amount = round((float)$amountRaw, 2);
         $bankAcc = (int)($post['bank_account_id'] ?? 0);
         $method = mb_substr(trim((string)($post['method'] ?? 'bank_transfer')), 0, 50) ?: 'bank_transfer';
         $reference = mb_substr(trim((string)($post['reference'] ?? '')), 0, 100);
         $notes = mb_substr(trim((string)($post['notes'] ?? '')), 0, 500);
-        $wht = round((float)($post['wht_amount'] ?? 0), 2);
+        $whtRaw = trim((string)($post['wht_amount'] ?? ''));
+        if ($whtRaw !== '' && !$plain($whtRaw)) {
+            return $this->fail('Tax withheld must be a plain number of zero or more.');
+        }
+        $wht = round((float)$whtRaw, 2);
         if ($err = self::whtError($amount, $wht)) {
             return $this->fail($err);
         }
@@ -306,6 +332,11 @@ class BillPaymentService
         }
         $allocs = [];
         foreach ((array)($post['alloc'] ?? []) as $billId => $a) {
+            $a = trim((string)$a);
+            if ($a === '' || $a === '0') continue;
+            if (!$plain($a)) {
+                return $this->fail('The amount paid to a bill must be a plain number.');
+            }
             if ((float)$a > 0) {
                 $allocs[(int)$billId] = round((float)$a, 2);
             }
