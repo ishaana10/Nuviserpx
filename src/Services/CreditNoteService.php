@@ -290,9 +290,36 @@ class CreditNoteService
     }
 
     /** Raise a note. $post: note_type, document_id, note_date, amount (before tax), tax_rate (%), reason. */
+    /** A date typed as YYYY-MM-DD that exists on the calendar (31 February is not rolled into March). */
+    private static function realDate(string $d): bool
+    {
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+    }
+
+    /** Message when a field that should be a single value (or a list of them) holds something else, else null. */
+    private static function nonScalar(array $post, array $single, array $lists): ?string
+    {
+        foreach ($single as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return 'Some of the details are not in a valid form. Check them and try again.';
+            }
+        }
+        foreach ($lists as $k) {
+            if (!isset($post[$k])) continue;
+            if (!is_array($post[$k])) return 'The lines are not in a valid form.';
+            foreach ($post[$k] as $cell) {
+                if (!is_scalar($cell) && $cell !== null) return 'The lines are not in a valid form.';
+            }
+        }
+        return null;
+    }
+
     public function issue(array $post): string
     {
         $t = $this->tenantId();
+        if ($bad = self::nonScalar($post, ['note_type', 'document_id', 'note_date', 'reason', 'amount', 'tax_rate'], ['line_desc', 'line_qty', 'line_price', 'line_tax', 'line_product', 'line_return'])) {
+            return $this->fail($bad);
+        }
         $kind = ($post['note_type'] ?? '') === self::DEBIT ? self::DEBIT : self::CREDIT;
         $need = $kind === self::CREDIT ? 'invoices_create' : 'purchases_create';
         if (!$this->settings->can_access($need)) {
@@ -303,7 +330,7 @@ class CreditNoteService
         $reason = mb_substr(trim((string)($post['reason'] ?? '')), 0, 500);
         $noteLines = [];
 
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) {
+        if (!self::realDate($date)) {
             return $this->fail('Enter the date of the note.');
         }
         if (isset($post['line_desc']) && is_array($post['line_desc'])) {
@@ -601,6 +628,9 @@ class CreditNoteService
     public function refund(array $post): string
     {
         $t = $this->tenantId();
+        if ($bad = self::nonScalar($post, ['note_id', 'refund_date', 'amount', 'bank_account_id', 'method', 'reference'], [])) {
+            return $this->fail($bad);
+        }
         $noteId = (int)($post['note_id'] ?? 0);
         $date = trim((string)($post['refund_date'] ?? ''));
         $amount = BudgetService::cleanAmount($post['amount'] ?? '');
@@ -620,7 +650,7 @@ class CreditNoteService
         if (!$this->settings->can_access($need)) {
             return $this->fail('You do not have permission to record refunds.');
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date) || $date < $n['note_date']) {
+        if (!self::realDate($date) || $date < $n['note_date']) {
             return $this->fail('Enter a refund date on or after the note (' . $n['note_date'] . ').');
         }
         if ($amount === null) {
