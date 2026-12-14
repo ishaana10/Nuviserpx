@@ -277,7 +277,7 @@ check('and the bill owes the full amount again', $near($q1("SELECT credited_amou
 $invariants('after voiding debit note');
 
 // Editing an invoice that has no money against it re-posts the ledger to the new amount
-$inv->saveInvoice(array_replace($base, $line(['Draft job'], [1], [100]), ['invoice_date' => '2026-04-14', 'subtotal' => 100, 'tax_amount' => 12.5, 'total' => 112.5]));
+$inv->saveInvoice(array_replace($base, $line(['Draft job'], [1], [100]), ['invoice_date' => '2026-04-14', 'due_date' => '2026-05-14', 'subtotal' => 100, 'tax_amount' => 12.5, 'total' => 112.5]));
 $iE = (int)$q1("SELECT id FROM invoice_list WHERE tenant_id = 1 ORDER BY id DESC LIMIT 1");
 $r = $inv->saveInvoice(array_replace($base, $line(['Edited'], [1], [80]), ['id' => $iE, 'invoice_date' => '2026-04-15', 'due_date' => '2026-05-15', 'subtotal' => 80, 'tax_amount' => 10, 'total' => 90]));
 check('an unpaid invoice can be edited (' . $why($r) . ')', $ok($r));

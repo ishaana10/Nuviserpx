@@ -39,7 +39,59 @@ class InvoiceService
         $item_tax_rate = $post['item_tax_rate'] ?? null;
         $tenant_id = $this->settings->active_tenant_id();
         $user_id = $this->settings->userdata('id');
+        $fail = static fn (string $msg): string => json_encode(['status' => 'failed', 'msg' => $msg]);
+        foreach (['id', 'invoice_no', 'party_id', 'invoice_date', 'due_date', 'subtotal', 'tax_amount', 'discount', 'total', 'notes', 'status', 'tax_type', 'currency'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return $fail('Some of the details are not in a valid form. Check them and try again.');
+            }
+        }
+        foreach (['item_name', 'item_desc', 'item_qty', 'item_price', 'item_discount_pct', 'item_tax_rate'] as $k) {
+            if (!isset($post[$k])) continue;
+            if (!is_array($post[$k])) return $fail('The item lines are not in a valid form.');
+            foreach ($post[$k] as $cell) {
+                if (!is_scalar($cell) && $cell !== null) return $fail('The item lines are not in a valid form.');
+            }
+        }
         $id = !empty($id) ? $this->conn->real_escape_string((string)$id) : '';
+        $realDate = static fn (string $d): bool => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+        $plain = static fn (string $v): bool => preg_match('/^(\d+\.?\d*|\.\d+)$/', $v) === 1 && (float)$v <= 9999999999.99;
+
+        // What a form can really send: a new invoice is a draft or issued; an edit may also keep a settled status
+        // (it is worked out again from the receipts) or cancel. Anything else is not a status.
+        $statusIn = trim((string)($post['status'] ?? ''));
+        $allowedStatus = $id === '' ? ['', 'draft', InvoiceStatus::UNPAID->value] : ['', 'draft', InvoiceStatus::UNPAID->value, InvoiceStatus::PARTIALLY_PAID->value, InvoiceStatus::PAID->value, InvoiceStatus::CANCELLED->value];
+        if (!in_array($statusIn, $allowedStatus, true)) {
+            return $fail('An invoice is saved as a draft or issued' . ($id !== '' ? ', or cancelled' : '') . '.');
+        }
+        $isCancel = $id !== '' && $statusIn === InvoiceStatus::CANCELLED->value;
+        if (!$isCancel) {
+            $d1 = trim((string)($post['invoice_date'] ?? ''));
+            $d2 = trim((string)($post['due_date'] ?? ''));
+            if ($d1 !== '' && !$realDate($d1)) return $fail('The invoice date is not a real date.');
+            if ($d2 !== '' && !$realDate($d2)) return $fail('The due date is not a real date.');
+            if ($d2 !== '' && $d2 < ($d1 !== '' ? $d1 : date('Y-m-d'))) return $fail('The due date cannot be before the invoice date.');
+            if (mb_strlen(trim((string)($post['invoice_no'] ?? ''))) > 100) return $fail('The invoice number can be at most 100 characters.');
+            if (mb_strlen((string)($post['notes'] ?? '')) > 5000) return $fail('The notes can be at most 5000 characters.');
+            $lineCount = 0;
+            foreach ((array)($post['item_name'] ?? []) as $k => $nm) {
+                if (trim((string)$nm) === '') continue;
+                $lineCount++;
+                if (mb_strlen(trim((string)$nm)) > 250) return $fail("Line {$lineCount}: the item name can be at most 250 characters.");
+                foreach (['item_qty' => 'quantity', 'item_price' => 'price', 'item_discount_pct' => 'discount', 'item_tax_rate' => 'tax rate'] as $f => $label) {
+                    if (!isset($post[$f][$k])) continue;
+                    $v = trim((string)$post[$f][$k]);
+                    if ($v === '' && $f !== 'item_qty') continue;
+                    if (!$plain($v)) return $fail("Line {$lineCount}: the {$label} must be a plain number of zero or more.");
+                }
+                if (isset($post['item_qty'][$k]) && (float)$post['item_qty'][$k] <= 0) return $fail("Line {$lineCount}: the quantity must be above zero.");
+            }
+            if ($lineCount === 0) {
+                return $fail('Add at least one item to the invoice.');
+            }
+            if (isset($post['discount']) && trim((string)$post['discount']) !== '' && !$plain(trim((string)$post['discount']))) {
+                return $fail('The discount must be a plain number of zero or more.');
+            }
+        }
 
         $invoice_no = !empty($invoice_no) ? $this->conn->real_escape_string(trim((string)$invoice_no)) : '';
         $party_id = isset($party_id) ? $this->conn->real_escape_string((string)$party_id) : '0';
