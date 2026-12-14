@@ -299,29 +299,58 @@ class PurchaseService
 
     public function receiveGoods(array $post): string
     {
-        $purchase_order_id = $post['purchase_order_id'] ?? null;
-        $receipt_date = $post['receipt_date'] ?? null;
-        $notes = $post['notes'] ?? null;
-        $po_item_id = $post['po_item_id'] ?? null;
-        $receive_qty = $post['receive_qty'] ?? null;
+        $fail = static fn (string $msg): string => json_encode(['status' => 'failed', 'msg' => $msg]);
         $tenant_id = $this->settings->active_tenant_id();
         $user_id = $this->settings->userdata('id');
 
-        $po_id = isset($purchase_order_id) ? (int)$purchase_order_id : 0;
-        $receipt_date = !empty($receipt_date) ? $this->conn->real_escape_string((string)$receipt_date) : date('Y-m-d');
-        $notes = isset($notes) ? $this->conn->real_escape_string((string)$notes) : '';
+        foreach (['purchase_order_id', 'receipt_date', 'notes'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return $fail('Some of the details are not in a valid form. Check them and try again.');
+            }
+        }
+        $po_item_id = $post['po_item_id'] ?? null;
+        $receive_qty = $post['receive_qty'] ?? null;
+        if (!isset($po_item_id) || !is_array($po_item_id)) {
+            return $fail('No lines to receive.');
+        }
+        foreach ([$po_item_id, is_array($receive_qty) ? $receive_qty : []] as $list) {
+            foreach ($list as $cell) {
+                if (!is_scalar($cell) && $cell !== null) return $fail('The lines are not in a valid form.');
+            }
+        }
+        $date_raw = trim((string)($post['receipt_date'] ?? ''));
+        if ($date_raw === '') $date_raw = date('Y-m-d');
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date_raw, $m) !== 1 || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+            return $fail('The receipt date is not a real date.');
+        }
+        $notes_raw = (string)($post['notes'] ?? '');
+        if (mb_strlen($notes_raw) > 1000) {
+            return $fail('The notes can be at most 1000 characters.');
+        }
+        $po_raw = trim((string)($post['purchase_order_id'] ?? ''));
+        $po_id = ctype_digit($po_raw) ? (int)$po_raw : 0;
+        $receipt_date = $this->conn->real_escape_string($date_raw);
+        $notes = $this->conn->real_escape_string($notes_raw);
 
         $po_qry = $this->conn->query("SELECT * FROM `purchase_order_list` WHERE id = '{$po_id}' AND tenant_id = '{$tenant_id}'");
         if (!$po_qry || $po_qry->num_rows == 0) {
-            return json_encode(['status' => 'failed', 'msg' => 'Purchase order not found.']);
+            return $fail('Purchase order not found.');
         }
         $po = $po_qry->fetch_assoc();
+        if (in_array($po['status'], ['received', 'billed', 'cancelled'], true)) {
+            return $fail('This purchase order is ' . str_replace('_', ' ', (string)$po['status']) . ' and cannot receive further goods.');
+        }
         $vendor_id = (int)$po['vendor_id'];
         $warehouse_id = !empty($po['warehouse_id']) ? (int)$po['warehouse_id'] : 'NULL';
 
-        // Nothing to receive?
-        if (!isset($po_item_id) || !is_array($po_item_id)) {
-            return json_encode(['status' => 'failed', 'msg' => 'No lines to receive.']);
+        // Quantities must be plain numbers; a bad one refuses the whole receipt before anything is booked.
+        foreach ($po_item_id as $k => $poi) {
+            if (!ctype_digit(trim((string)$poi)) || (int)$poi <= 0) continue;
+            $q = isset($receive_qty[$k]) ? trim((string)$receive_qty[$k]) : '';
+            if ($q === '' || $q === '0') continue; // an untouched line
+            if (preg_match('/^(\d+\.?\d*|\.\d+)$/', $q) !== 1 || (float)$q <= 0 || (float)$q > 99999999.99) {
+                return $fail('A quantity to receive must be a plain number above zero.');
+            }
         }
 
         $grn_no = $this->nextNumber('goods_receipt_list', 'grn_no', 'GRN', (int)$tenant_id);
