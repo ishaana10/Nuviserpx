@@ -32,6 +32,35 @@ class PaymentService
         $invoice_alloc = $post['invoice_alloc'] ?? null;
         $tenant_id = $this->settings->active_tenant_id();
         $user_id = $this->settings->userdata('id');
+        $fail = static fn (string $msg): string => json_encode(['status' => 'failed', 'msg' => $msg]);
+        foreach (['id', 'type', 'party_id', 'bank_account_id', 'payment_date', 'amount', 'method', 'reference', 'notes', 'status', 'currency', 'payment_no', 'fx_rate', 'amount_fc'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return $fail('Some of the details are not in a valid form. Check them and try again.');
+            }
+        }
+        foreach ((array)($invoice_alloc ?? []) as $cell) {
+            if (!is_scalar($cell) && $cell !== null) {
+                return $fail('The amounts received against the invoices are not in a valid form.');
+            }
+        }
+        $plain = static fn (string $v): bool => preg_match('/^(\d+\.?\d*|\.\d+)$/', $v) === 1 && (float)$v <= 9999999999.99;
+        $dateIn = trim((string)($post['payment_date'] ?? ''));
+        if ($dateIn !== '' && (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $dateIn, $dm) !== 1 || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1]))) {
+            return $fail('The receipt date is not a real date.');
+        }
+        $amountIn = trim((string)($post['amount'] ?? ''));
+        if ($amountIn !== '' && !$plain($amountIn)) {
+            return $fail('Enter the amount received as a plain number.');
+        }
+        foreach ((array)($invoice_alloc ?? []) as $a) {
+            $a = trim((string)$a);
+            if ($a !== '' && !$plain($a)) {
+                return $fail('The amount received against an invoice must be a plain number.');
+            }
+        }
+        if (mb_strlen((string)($post['method'] ?? '')) > 50) return $fail('The payment method can be at most 50 characters.');
+        if (mb_strlen((string)($post['reference'] ?? '')) > 100) return $fail('The reference can be at most 100 characters.');
+        if (mb_strlen((string)($post['notes'] ?? '')) > 1000) return $fail('The notes can be at most 1000 characters.');
         $id = !empty($id) ? $this->conn->real_escape_string((string)$id) : '';
 
         $payment_no = '';
