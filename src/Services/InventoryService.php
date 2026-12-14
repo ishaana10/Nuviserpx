@@ -16,30 +16,65 @@ class InventoryService
 
     public function saveProduct(array $post): string
     {
-        $id = $post['id'] ?? null;
-        $product_code = $post['product_code'] ?? null;
-        $name = $post['name'] ?? null;
-        $category = $post['category'] ?? null;
-        $unit = $post['unit'] ?? null;
-        $cost_price = $post['cost_price'] ?? null;
-        $selling_price = $post['selling_price'] ?? null;
-        $stock_quantity = $post['stock_quantity'] ?? null;
-        $reorder_level = $post['reorder_level'] ?? null;
-        $description = $post['description'] ?? null;
-        $status = $post['status'] ?? null;
+        $fail = static fn (string $msg): string => json_encode(['status' => 'failed', 'msg' => $msg]);
         $tenant_id = $this->settings->active_tenant_id();
-        $id = !empty($id) ? $this->conn->real_escape_string((string)$id) : '';
 
-        $product_code = isset($product_code) ? $this->conn->real_escape_string((string)$product_code) : '';
-        $name = isset($name) ? $this->conn->real_escape_string((string)$name) : '';
-        $category = isset($category) ? $this->conn->real_escape_string((string)$category) : '';
-        $unit = !empty($unit) ? $this->conn->real_escape_string((string)$unit) : 'pcs';
-        $cost_price = isset($cost_price) ? (float)$cost_price : 0.0;
-        $selling_price = isset($selling_price) ? (float)$selling_price : 0.0;
-        $stock_quantity = isset($stock_quantity) ? (float)$stock_quantity : 0.0;
-        $reorder_level = isset($reorder_level) ? (float)$reorder_level : 10.0;
-        $description = isset($description) ? $this->conn->real_escape_string((string)$description) : '';
-        $status = isset($status) ? (int)$status : 1;
+        // Text fields must be text (a list such as name[]=x is refused), and spaces around them do not count.
+        foreach (['id', 'product_code', 'name', 'category', 'unit', 'description', 'cost_price', 'selling_price', 'stock_quantity', 'reorder_level', 'status'] as $k) {
+            if (isset($post[$k]) && !is_string($post[$k]) && !is_int($post[$k]) && !is_float($post[$k])) {
+                return $fail('Some of the details are not in a valid form. Check them and try again.');
+            }
+        }
+        $raw = static fn (string $k): string => trim((string)($post[$k] ?? ''));
+        $id_raw = $raw('id');
+        if ($id_raw !== '' && $id_raw !== '0' && !ctype_digit($id_raw)) {
+            return $fail('That item could not be found.');
+        }
+        $editing = $id_raw !== '' && $id_raw !== '0';
+        $code_raw = $raw('product_code');
+        $name_raw = $raw('name');
+        $category_raw = $raw('category');
+        $unit_raw = $raw('unit');
+
+        if ($name_raw === '') {
+            return $fail('Enter the item name.');
+        }
+        if ($editing && $code_raw === '') {
+            return $fail('Enter the product code.');
+        }
+        foreach ([['Product code', $code_raw, 50], ['Name', $name_raw, 250], ['Category', $category_raw, 100], ['Unit', $unit_raw, 50]] as [$label, $val, $max]) {
+            if (mb_strlen($val) > $max) {
+                return $fail("{$label} can be at most {$max} characters.");
+            }
+        }
+        // Prices, stock and reorder level: plain non-negative numbers that fit the column (1e3, text and minus signs are refused).
+        $num = [];
+        foreach (['cost_price' => 'Cost price', 'selling_price' => 'Selling price', 'stock_quantity' => 'Stock quantity', 'reorder_level' => 'Reorder level'] as $k => $label) {
+            $v = $raw($k);
+            if ($v !== '' && (preg_match('/^(\d+\.?\d*|\.\d+)$/', $v) !== 1 || (float)$v > 9999999999.99)) {
+                return $fail("{$label} must be a plain number of zero or more, such as 12 or 12.50.");
+            }
+            $num[$k] = $v === '' ? null : (float)$v;
+        }
+        if (isset($post['status']) && !in_array($raw('status'), ['0', '1'], true)) {
+            return $fail('Status must be Active or Inactive.');
+        }
+
+        $id = $editing ? $this->conn->real_escape_string($id_raw) : '';
+        if ($editing && !$this->conn->query("SELECT 1 FROM `product_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}' AND delete_flag = 0")->num_rows) {
+            return $fail('That item could not be found.');
+        }
+
+        $product_code = $this->conn->real_escape_string($code_raw);
+        $name = $this->conn->real_escape_string($name_raw);
+        $category = $this->conn->real_escape_string($category_raw);
+        $unit = $unit_raw !== '' ? $this->conn->real_escape_string($unit_raw) : 'pcs';
+        $cost_price = $num['cost_price'] ?? 0.0;
+        $selling_price = $num['selling_price'] ?? 0.0;
+        $stock_quantity = $num['stock_quantity'] ?? 0.0;
+        $reorder_level = array_key_exists('reorder_level', $post) ? ($num['reorder_level'] ?? 0.0) : 10.0;
+        $description = $this->conn->real_escape_string((string)($post['description'] ?? ''));
+        $status = isset($post['status']) ? (int)$raw('status') : 1;
         $track_batches = !empty($post['track_batches']) ? 1 : 0;
         // Services and other non-stock items: a form that does not send a flag leaves it as it was (new items: stock, sold and bought).
         $flag = static fn (string $k): ?int => array_key_exists($k, $post) ? (empty($post[$k]) ? 0 : 1) : null;
@@ -61,7 +96,7 @@ class InventoryService
         if ($product_code === '' && empty($id)) {
             $product_code = $this->conn->real_escape_string(SequenceService::documentNo($this->conn, (int)$tenant_id, 'product_list', 'product_code', 'ITEM-', 'product_code'));
         }
-        $check = $this->conn->query("SELECT * FROM `product_list` WHERE `product_code` = '{$product_code}' AND tenant_id = '{$tenant_id}' AND delete_flag = 0 " . (!empty($id) ? " AND id != '{$id}'" : ""))->num_rows;
+        $check = $this->conn->query("SELECT * FROM `product_list` WHERE LOWER(TRIM(`product_code`)) = LOWER('{$product_code}') AND tenant_id = '{$tenant_id}' AND delete_flag = 0 " . (!empty($id) ? " AND id != '{$id}'" : ""))->num_rows;
         if ($check > 0) {
             return json_encode(['status' => 'failed', 'msg' => 'Product Code already exists.']);
         }
@@ -120,7 +155,6 @@ class InventoryService
         }
 
         if ($save) {
-            $name_raw = (string)($post['name'] ?? '');
             if (empty($id)) {
                 $this->settings->log_audit('Created Product', 'Inventory', "Created product '{$name_raw}' (#{$product_id}), opening stock {$stock_quantity} at cost {$cost_price}.");
             } else {
@@ -145,7 +179,10 @@ class InventoryService
     public function deleteProduct(int $id): string
     {
         $tenant_id = $this->settings->active_tenant_id();
-        $was = $this->conn->query("SELECT name, product_code, stock_quantity FROM `product_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'")->fetch_assoc() ?: [];
+        $was = $this->conn->query("SELECT name, product_code, stock_quantity FROM `product_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}' AND delete_flag = 0")->fetch_assoc();
+        if (!$was) {
+            return json_encode(['status' => 'failed', 'msg' => 'That item could not be found.']);
+        }
         $del = $this->conn->query("UPDATE `product_list` SET `delete_flag` = 1 WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
         if ($del) {
             $this->settings->log_audit('Deleted Product', 'Inventory', "Deleted '{$was['name']}' ({$was['product_code']}), #{$id}, with {$was['stock_quantity']} in stock.");
