@@ -13,7 +13,7 @@ if(isset($_GET['export_csv']) && $_GET['export_csv'] == 1){
 
     while (ob_get_level()) { ob_end_clean(); }   // drop the buffered layout: this response is the CSV file
     header('Content-Type: text/csv');
-    header('Content-Disposition: attachment; filename="frcs_tpos_ems_export_' . strtolower(str_replace(' ', '_', $month)) . '.csv"');
+    header('Content-Disposition: attachment; filename="frcs_tpos_ems_export_' . strtolower(preg_replace('/[^A-Za-z0-9_.-]/', '_', str_replace(' ', '_', $month))) . '.csv"');
 
     $output = fopen('php://output', 'w');
     fputcsv($output, [

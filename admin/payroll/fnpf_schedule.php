@@ -13,7 +13,7 @@ if(isset($_GET['export_csv']) && $_GET['export_csv'] == 1){
 
     while (ob_get_level()) { ob_end_clean(); }   // drop the buffered layout: this response is the CSV file
     header('Content-Type: text/csv');
-    header('Content-Disposition: attachment; filename="fnpf_cs3_schedule_' . strtolower(str_replace(' ', '_', $month)) . '.csv"');
+    header('Content-Disposition: attachment; filename="fnpf_cs3_schedule_' . strtolower(preg_replace('/[^A-Za-z0-9_.-]/', '_', str_replace(' ', '_', $month))) . '.csv"');
 
     $output = fopen('php://output', 'w');
     fputcsv($output, ['FNPF_MEMBER_NO', 'EMPLOYEE_NAME', 'TIN_NUMBER', 'GROSS_WAGES', 'EMPLOYEE_CONTRIB', 'EMPLOYER_CONTRIB', 'TOTAL_CONTRIB']);
