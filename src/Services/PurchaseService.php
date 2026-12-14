@@ -33,51 +33,136 @@ class PurchaseService
 
     public function savePurchaseOrder(array $post): string
     {
-        $id = $post['id'] ?? null;
-        $po_no = $post['po_no'] ?? null;
-        $vendor_id = $post['vendor_id'] ?? null;
-        $order_date = $post['order_date'] ?? null;
-        $expected_date = $post['expected_date'] ?? null;
-        $warehouse_id = $post['warehouse_id'] ?? null;
-        $subtotal = $post['subtotal'] ?? null;
-        $tax_amount = $post['tax_amount'] ?? null;
-        $discount = $post['discount'] ?? null;
-        $total = $post['total'] ?? null;
-        $notes = $post['notes'] ?? null;
-        $status = $post['status'] ?? null;
-        $item_name = $post['item_name'] ?? null;
-        $product_id = $post['product_id'] ?? null;
-        $item_desc = $post['item_desc'] ?? null;
-        $item_qty = $post['item_qty'] ?? null;
-        $item_price = $post['item_price'] ?? null;
-        $item_tax_rate = $post['item_tax_rate'] ?? null;
+        $fail = static fn (string $msg): string => json_encode(['status' => 'failed', 'msg' => $msg]);
         $tenant_id = $this->settings->active_tenant_id();
         $user_id = $this->settings->userdata('id');
-        $id = !empty($id) ? $this->conn->real_escape_string((string)$id) : '';
 
-        $po_no = trim((string)($po_no ?? ''));
+        // Single values must be text or numbers, and the line columns must be lists of them (a list where text belongs is refused).
+        foreach (['id', 'po_no', 'vendor_id', 'order_date', 'expected_date', 'warehouse_id', 'discount', 'notes', 'status'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return $fail('Some of the details are not in a valid form. Check them and try again.');
+            }
+        }
+        foreach (['item_name', 'product_id', 'item_desc', 'item_qty', 'item_price', 'item_tax_rate'] as $k) {
+            if (!isset($post[$k])) continue;
+            if (!is_array($post[$k])) return $fail('The item lines are not in a valid form.');
+            foreach ($post[$k] as $cell) {
+                if (!is_scalar($cell) && $cell !== null) return $fail('The item lines are not in a valid form.');
+            }
+        }
+        $raw = static fn (string $k): string => trim((string)($post[$k] ?? ''));
+        $plain = static fn (string $v): bool => preg_match('/^(\d+\.?\d*|\.\d+)$/', $v) === 1;
+        $realDate = static function (string $d): bool {
+            return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+        };
+
+        $id_raw = $raw('id');
+        if ($id_raw !== '' && $id_raw !== '0' && !ctype_digit($id_raw)) {
+            return $fail('Purchase order not found.');
+        }
+        $id = ($id_raw !== '' && $id_raw !== '0') ? $this->conn->real_escape_string($id_raw) : '';
+        if ($id !== '') {
+            $cur = $this->conn->query("SELECT status FROM `purchase_order_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'")->fetch_assoc();
+            if (!$cur) {
+                return $fail('Purchase order not found.');
+            }
+            if (in_array($cur['status'], ['partially_received', 'received', 'billed', 'cancelled'], true)) {
+                return $fail('This purchase order is ' . str_replace('_', ' ', $cur['status']) . ' and can no longer be edited.');
+            }
+        }
+
+        $po_no = $raw('po_no');
+        if (strlen($po_no) > 100) {
+            return $fail('The purchase order number can be at most 100 characters.');
+        }
+        $vendor_raw = $raw('vendor_id');
+        if (!ctype_digit($vendor_raw) || (int)$vendor_raw <= 0) {
+            return $fail('Selected vendor not found.');
+        }
+        $order_date_raw = $raw('order_date') !== '' ? $raw('order_date') : date('Y-m-d');
+        if (!$realDate($order_date_raw)) {
+            return $fail('The order date is not a real date.');
+        }
+        $expected_raw = $raw('expected_date');
+        if ($expected_raw !== '' && !$realDate($expected_raw)) {
+            return $fail('The expected date is not a real date.');
+        }
+        if ($expected_raw !== '' && $expected_raw < $order_date_raw) {
+            return $fail('The expected date cannot be before the order date.');
+        }
+        $wh_raw = $raw('warehouse_id');
+        if ($wh_raw !== '' && $wh_raw !== '0') {
+            if (!ctype_digit($wh_raw) || !$this->conn->query("SELECT 1 FROM `warehouses` WHERE id = " . (int)$wh_raw . " AND tenant_id = '{$tenant_id}'")->num_rows) {
+                return $fail('Selected warehouse not found.');
+            }
+        }
+        $discount = 0.0;
+        if ($raw('discount') !== '') {
+            if (!$plain($raw('discount')) || (float)$raw('discount') > 9999999999.99) {
+                return $fail('The discount must be a plain number of zero or more.');
+            }
+            $discount = (float)$raw('discount');
+        }
+        $status = $raw('status') !== '' ? $raw('status') : 'draft';
+        if (!in_array($status, ['draft', 'confirmed'], true)) {
+            return $fail('A purchase order is saved as Draft or Confirmed. Other statuses follow from receiving and billing.');
+        }
+
+        // The lines decide the totals; the totals sent by the browser are ignored.
+        $lines = [];
+        $names = (array)($post['item_name'] ?? []);
+        foreach ($names as $k => $nm) {
+            $i_name = trim((string)$nm);
+            if ($i_name === '') continue;
+            $n = count($lines) + 1;
+            if (mb_strlen($i_name) > 250) return $fail("Line {$n}: the item name can be at most 250 characters.");
+            $q = isset($post['item_qty'][$k]) ? trim((string)$post['item_qty'][$k]) : '1';
+            $pr = isset($post['item_price'][$k]) ? trim((string)$post['item_price'][$k]) : '0';
+            $tx = isset($post['item_tax_rate'][$k]) ? trim((string)$post['item_tax_rate'][$k]) : '0';
+            $pr = $pr === '' ? '0' : $pr;
+            $tx = $tx === '' ? '0' : $tx;
+            if (!$plain($q) || (float)$q <= 0 || (float)$q > 99999999.99) return $fail("Line {$n}: the quantity must be a plain number above zero.");
+            if (!$plain($pr) || (float)$pr > 9999999999.99) return $fail("Line {$n}: the price must be a plain number of zero or more.");
+            if (!$plain($tx) || (float)$tx > 100) return $fail("Line {$n}: the tax rate must be a plain number from 0 to 100.");
+            $lines[] = ['k' => $k, 'name' => $i_name, 'qty' => (float)$q, 'price' => (float)$pr, 'tax' => (float)$tx];
+        }
+        if ($lines === []) {
+            return $fail('Add at least one item to the purchase order.');
+        }
+        $subtotal = 0.0;
+        $tax_amount = 0.0;
+        foreach ($lines as $i => $ln) {
+            $tx_amt = round(($ln['qty'] * $ln['price']) * ($ln['tax'] / 100), 2);
+            $lines[$i]['tax_amt'] = $tx_amt;
+            $lines[$i]['amount'] = round(($ln['qty'] * $ln['price']) + $tx_amt, 2);
+            $subtotal += $ln['qty'] * $ln['price'];
+            $tax_amount += $tx_amt;
+        }
+        $subtotal = round($subtotal, 2);
+        $tax_amount = round($tax_amount, 2);
+        if ($discount > $subtotal + $tax_amount + 0.00001) {
+            return $fail('The discount cannot be more than the order total.');
+        }
+        $total = round($subtotal + $tax_amount - $discount, 2);
+
         if ($po_no === '' && $id !== '') {
             $po_no = (string)($this->conn->query("SELECT po_no FROM `purchase_order_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'")->fetch_assoc()['po_no'] ?? '');
         }
         if ($po_no !== '' && SequenceService::numberTaken($this->conn, (int)$tenant_id, 'purchase_order_list', 'po_no', $po_no, (int)$id)) {
-            return json_encode(['status' => 'failed', 'msg' => "Purchase order number {$po_no} is already used. Leave it blank to number it automatically."]);
+            return $fail("Purchase order number {$po_no} is already used. Leave it blank to number it automatically.");
         }
         $po_no = $po_no !== '' ? $this->conn->real_escape_string($po_no) : $this->nextNumber('purchase_order_list', 'po_no', 'PO', (int)$tenant_id);
-        $vendor_id = $this->conn->real_escape_string((string)($vendor_id ?? 0));
-        $order_date = !empty($order_date) ? $this->conn->real_escape_string((string)$order_date) : date('Y-m-d');
-        $expected_date = !empty($expected_date) ? "'" . $this->conn->real_escape_string((string)$expected_date) . "'" : 'NULL';
-        $warehouse_id = !empty($warehouse_id) ? (int)$warehouse_id : 'NULL';
-        $subtotal = isset($subtotal) ? (float)$subtotal : 0.0;
-        $tax_amount = isset($tax_amount) ? (float)$tax_amount : 0.0;
-        $discount = isset($discount) ? (float)$discount : 0.0;
-        $total = isset($total) ? (float)$total : 0.0;
-        $notes = isset($notes) ? $this->conn->real_escape_string((string)$notes) : '';
-        $status = !empty($status) ? $this->conn->real_escape_string((string)$status) : 'draft';
+        $vendor_id = $this->conn->real_escape_string($vendor_raw);
+        $order_date = $this->conn->real_escape_string($order_date_raw);
+        $expected_date = $expected_raw !== '' ? "'" . $this->conn->real_escape_string($expected_raw) . "'" : 'NULL';
+        $warehouse_id = ($wh_raw !== '' && $wh_raw !== '0') ? (int)$wh_raw : 'NULL';
+        $notes = $this->conn->real_escape_string((string)($post['notes'] ?? ''));
+        $status = $this->conn->real_escape_string($status);
 
         // Validate vendor
         $v = $this->conn->query("SELECT * FROM `party_list` WHERE id = '{$vendor_id}' AND tenant_id = '{$tenant_id}' AND delete_flag = 0");
         if (!$v || $v->num_rows == 0) {
-            return json_encode(['status' => 'failed', 'msg' => 'Selected vendor not found.']);
+            return $fail('Selected vendor not found.');
         }
         $vendor = $v->fetch_assoc();
 
@@ -122,30 +207,20 @@ class PurchaseService
 
         // Replace line items
         $this->conn->query("DELETE FROM `purchase_order_items` WHERE purchase_order_id = '{$po_id}'");
-        if (isset($item_name) && is_array($item_name)) {
-            foreach ($item_name as $k => $v2) {
-                $i_name = $this->conn->real_escape_string((string)$v2);
-                if (empty($i_name)) continue;
-
-                $p_id = $this->ownProductId($product_id[$k] ?? null, (int)$tenant_id);
-                $i_desc = isset($item_desc[$k]) ? $this->conn->real_escape_string((string)$item_desc[$k]) : '';
-                $i_qty = isset($item_qty[$k]) ? (float)$item_qty[$k] : 1.0;
-                $i_price = isset($item_price[$k]) ? (float)$item_price[$k] : 0.0;
-                $i_tax_rate = isset($item_tax_rate[$k]) ? (float)$item_tax_rate[$k] : 0.0;
-                $i_tax_amt = round(($i_qty * $i_price) * ($i_tax_rate / 100), 2);
-                $i_amount = round(($i_qty * $i_price) + $i_tax_amt, 2);
-
-                $this->conn->query("INSERT INTO `purchase_order_items` SET
-					`purchase_order_id` = '{$po_id}',
-					`product_id` = {$p_id},
-					`item_name` = '{$i_name}',
-					`description` = '{$i_desc}',
-					`qty` = '{$i_qty}',
-					`unit_price` = '{$i_price}',
-					`tax_rate` = '{$i_tax_rate}',
-					`tax_amount` = '{$i_tax_amt}',
-					`amount` = '{$i_amount}'");
-            }
+        foreach ($lines as $ln) {
+            $i_name = $this->conn->real_escape_string($ln['name']);
+            $p_id = $this->ownProductId($post['product_id'][$ln['k']] ?? null, (int)$tenant_id);
+            $i_desc = isset($post['item_desc'][$ln['k']]) ? $this->conn->real_escape_string((string)$post['item_desc'][$ln['k']]) : '';
+            $this->conn->query("INSERT INTO `purchase_order_items` SET
+				`purchase_order_id` = '{$po_id}',
+				`product_id` = {$p_id},
+				`item_name` = '{$i_name}',
+				`description` = '{$i_desc}',
+				`qty` = '{$ln['qty']}',
+				`unit_price` = '{$ln['price']}',
+				`tax_rate` = '{$ln['tax']}',
+				`tax_amount` = '{$ln['tax_amt']}',
+				`amount` = '{$ln['amount']}'");
         }
 
         $this->settings->set_flashdata('success', empty($id) ? ' Purchase order created successfully.' : ' Purchase order updated successfully.');
