@@ -480,51 +480,138 @@ class PurchaseService
 
     public function saveVendorBill(array $post): string
     {
-        $id = $post['id'] ?? null;
-        $bill_no = $post['bill_no'] ?? null;
-        $vendor_ref = $post['vendor_ref'] ?? null;
-        $purchase_order_id = $post['purchase_order_id'] ?? null;
-        $vendor_id = $post['vendor_id'] ?? null;
-        $bill_date = $post['bill_date'] ?? null;
-        $due_date = $post['due_date'] ?? null;
-        $subtotal = $post['subtotal'] ?? null;
-        $tax_amount = $post['tax_amount'] ?? null;
-        $discount = $post['discount'] ?? null;
-        $total = $post['total'] ?? null;
-        $notes = $post['notes'] ?? null;
-        $status = $post['status'] ?? null;
-        $item_name = $post['item_name'] ?? null;
+        $fail = static fn (string $msg): string => json_encode(['status' => 'failed', 'msg' => $msg]);
+        $tenant_id = $this->settings->active_tenant_id();
+        $user_id = $this->settings->userdata('id');
+
+        // A bill books a journal entry, so everything is checked before anything is booked.
+        foreach (['id', 'bill_no', 'vendor_ref', 'purchase_order_id', 'vendor_id', 'bill_date', 'due_date', 'discount', 'notes', 'status'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return $fail('Some of the details are not in a valid form. Check them and try again.');
+            }
+        }
+        foreach (['item_name', 'product_id', 'item_desc', 'item_qty', 'item_price', 'item_tax_rate'] as $k) {
+            if (!isset($post[$k])) continue;
+            if (!is_array($post[$k])) return $fail('The item lines are not in a valid form.');
+            foreach ($post[$k] as $cell) {
+                if (!is_scalar($cell) && $cell !== null) return $fail('The item lines are not in a valid form.');
+            }
+        }
+        $raw = static fn (string $k): string => trim((string)($post[$k] ?? ''));
+        $plain = static fn (string $v): bool => preg_match('/^(\d+\.?\d*|\.\d+)$/', $v) === 1;
+        $realDate = static function (string $d): bool {
+            return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+        };
+
+        $id_raw = $raw('id');
+        if ($id_raw !== '' && $id_raw !== '0' && !ctype_digit($id_raw)) {
+            return $fail('Vendor bill not found.');
+        }
+        $id = ($id_raw !== '' && $id_raw !== '0') ? $this->conn->real_escape_string($id_raw) : '';
+        if ($id !== '' && !$this->conn->query("SELECT 1 FROM `vendor_bill_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'")->num_rows) {
+            return $fail('Vendor bill not found.');
+        }
+
+        $bill_no = $raw('bill_no');
+        if (strlen($bill_no) > 100) {
+            return $fail('The bill number can be at most 100 characters.');
+        }
+        if (mb_strlen($raw('vendor_ref')) > 100) {
+            return $fail("The supplier's reference can be at most 100 characters.");
+        }
+        $vendor_raw = $raw('vendor_id');
+        if (!ctype_digit($vendor_raw) || (int)$vendor_raw <= 0) {
+            return $fail('Selected vendor not found.');
+        }
+        $bill_date_raw = $raw('bill_date') !== '' ? $raw('bill_date') : date('Y-m-d');
+        if (!$realDate($bill_date_raw)) {
+            return $fail('The bill date is not a real date.');
+        }
+        $due_raw = $raw('due_date') !== '' ? $raw('due_date') : date('Y-m-d', strtotime('+30 days'));
+        if (!$realDate($due_raw)) {
+            return $fail('The due date is not a real date.');
+        }
+        if ($due_raw < $bill_date_raw) {
+            return $fail('The due date cannot be before the bill date.');
+        }
+        $discount = 0.0;
+        if ($raw('discount') !== '') {
+            if (!$plain($raw('discount')) || (float)$raw('discount') > 9999999999.99) {
+                return $fail('The discount must be a plain number of zero or more.');
+            }
+            $discount = (float)$raw('discount');
+        }
+        $status = $raw('status') !== '' ? $raw('status') : 'unpaid';
+        $allowed = ['draft', 'unpaid', 'partially_paid', 'paid'];
+        if ($id !== '') {
+            $allowed = array_merge($allowed, ['cancelled', ApprovalService::PENDING]);
+        }
+        if (!in_array($status, $allowed, true)) {
+            return $fail('A bill is saved as Draft or Posted' . ($id !== '' ? ', or cancelled' : '') . '.');
+        }
+
+        // The lines decide the totals; the totals sent by the browser are ignored.
+        $lines = [];
+        foreach ((array)($post['item_name'] ?? []) as $k => $nm) {
+            $i_name = trim((string)$nm);
+            if ($i_name === '') continue;
+            $n = count($lines) + 1;
+            if (mb_strlen($i_name) > 250) return $fail("Line {$n}: the item name can be at most 250 characters.");
+            $q = isset($post['item_qty'][$k]) ? trim((string)$post['item_qty'][$k]) : '1';
+            $pr = isset($post['item_price'][$k]) ? trim((string)$post['item_price'][$k]) : '0';
+            $tx = isset($post['item_tax_rate'][$k]) ? trim((string)$post['item_tax_rate'][$k]) : '0';
+            $pr = $pr === '' ? '0' : $pr;
+            $tx = $tx === '' ? '0' : $tx;
+            if (!$plain($q) || (float)$q <= 0 || (float)$q > 99999999.99) return $fail("Line {$n}: the quantity must be a plain number above zero.");
+            if (!$plain($pr) || (float)$pr > 9999999999.99) return $fail("Line {$n}: the price must be a plain number of zero or more.");
+            if (!$plain($tx) || (float)$tx > 100) return $fail("Line {$n}: the tax rate must be a plain number from 0 to 100.");
+            $lines[] = ['k' => $k, 'name' => $i_name, 'qty' => (float)$q, 'price' => (float)$pr, 'tax' => (float)$tx];
+        }
+        if ($lines === []) {
+            return $fail('Add at least one item to the bill.');
+        }
+        $subtotal = 0.0;
+        $tax_amount = 0.0;
+        foreach ($lines as $i => $ln) {
+            $tx_amt = round(($ln['qty'] * $ln['price']) * ($ln['tax'] / 100), 2);
+            $lines[$i]['tax_amt'] = $tx_amt;
+            $lines[$i]['amount'] = round(($ln['qty'] * $ln['price']) + $tx_amt, 2);
+            $subtotal += $ln['qty'] * $ln['price'];
+            $tax_amount += $tx_amt;
+        }
+        $subtotal = round($subtotal, 2);
+        $tax_amount = round($tax_amount, 2);
+        if ($discount > $subtotal + $tax_amount + 0.00001) {
+            return $fail('The discount cannot be more than the bill total.');
+        }
+        $total = round($subtotal + $tax_amount - $discount, 2);
+
+        // Values used below (the same names the rest of the method has always used).
+        $item_name = (array)($post['item_name'] ?? []);
         $product_id = $post['product_id'] ?? null;
         $item_desc = $post['item_desc'] ?? null;
         $item_qty = $post['item_qty'] ?? null;
         $item_price = $post['item_price'] ?? null;
         $item_tax_rate = $post['item_tax_rate'] ?? null;
-        $tenant_id = $this->settings->active_tenant_id();
-        $user_id = $this->settings->userdata('id');
-        $id = !empty($id) ? $this->conn->real_escape_string((string)$id) : '';
+        $purchase_order_id = $post['purchase_order_id'] ?? null;
 
-        $bill_no = trim((string)($bill_no ?? ''));
         if ($bill_no === '' && $id !== '') {
             $bill_no = (string)($this->conn->query("SELECT bill_no FROM `vendor_bill_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'")->fetch_assoc()['bill_no'] ?? '');
         }
         if ($bill_no !== '' && SequenceService::numberTaken($this->conn, (int)$tenant_id, 'vendor_bill_list', 'bill_no', $bill_no, (int)$id)) {
-            return json_encode(['status' => 'failed', 'msg' => "Bill number {$bill_no} is already used. Leave it blank to number it automatically."]);
+            return $fail("Bill number {$bill_no} is already used. Leave it blank to number it automatically.");
         }
         $bill_no = $bill_no !== '' ? $this->conn->real_escape_string($bill_no) : $this->nextNumber('vendor_bill_list', 'bill_no', 'BILL', (int)$tenant_id);
-        $vendor_ref = isset($vendor_ref) ? $this->conn->real_escape_string((string)$vendor_ref) : '';
+        $vendor_ref = $this->conn->real_escape_string($raw('vendor_ref'));
         $po_id = !empty($purchase_order_id) ? (int)$purchase_order_id : 'NULL';
         if (is_int($po_id) && !$this->conn->query("SELECT 1 FROM `purchase_order_list` WHERE id = {$po_id} AND tenant_id = " . (int)$tenant_id)->num_rows) {
             $po_id = 'NULL'; // another company's order (or none): never link a bill to it
         }
-        $vendor_id = $this->conn->real_escape_string((string)($vendor_id ?? 0));
-        $bill_date = !empty($bill_date) ? $this->conn->real_escape_string((string)$bill_date) : date('Y-m-d');
-        $due_date = !empty($due_date) ? $this->conn->real_escape_string((string)$due_date) : date('Y-m-d', strtotime('+30 days'));
-        $subtotal = isset($subtotal) ? (float)$subtotal : 0.0;
-        $tax_amount = isset($tax_amount) ? (float)$tax_amount : 0.0;
-        $discount = isset($discount) ? (float)$discount : 0.0;
-        $total = isset($total) ? (float)$total : 0.0;
-        $notes = isset($notes) ? $this->conn->real_escape_string((string)$notes) : '';
-        $status = !empty($status) ? $this->conn->real_escape_string((string)$status) : 'unpaid';
+        $vendor_id = $this->conn->real_escape_string($vendor_raw);
+        $bill_date = $this->conn->real_escape_string($bill_date_raw);
+        $due_date = $this->conn->real_escape_string($due_raw);
+        $notes = $this->conn->real_escape_string((string)($post['notes'] ?? ''));
+        $status = $this->conn->real_escape_string($status);
 
         $v = $this->conn->query("SELECT * FROM `party_list` WHERE id = '{$vendor_id}' AND tenant_id = '{$tenant_id}'");
         if (!$v || $v->num_rows == 0) {
@@ -609,7 +696,7 @@ class PurchaseService
         // Stock this bill brings in (inventory accounting on, bill posted, no purchase order): worked out now so a change that
         // would take back stock already sold is refused before anything is booked.
         $stockLines = [];
-        foreach ((array)($item_name ?? []) as $k => $nm) {
+        foreach ($item_name as $k => $nm) {
             if (trim((string)$nm) === '') {
                 continue;
             }
@@ -661,7 +748,7 @@ class PurchaseService
                 $this->conn->query("UPDATE `vendor_bill_list` SET `submitted_by` = '{$user_id}' WHERE id = '{$bill_id}'");
             }
         } else {
-            $existing = $this->conn->query("SELECT journal_id FROM `vendor_bill_list` WHERE id = '{$id}'")->fetch_assoc();
+            $existing = $this->conn->query("SELECT journal_id FROM `vendor_bill_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'")->fetch_assoc();
             $journal_id = $existing['journal_id'] ?? null;
             if ($isCancelling && $journal_id) {
                 // Cancelling keeps the bill and its journal as the record and undoes the ledger effect with a reversal.
@@ -715,29 +802,20 @@ class PurchaseService
 
         // Line items
         $this->conn->query("DELETE FROM `vendor_bill_items` WHERE vendor_bill_id = '{$bill_id}'");
-        if (isset($item_name) && is_array($item_name)) {
-            foreach ($item_name as $k => $v2) {
-                $i_name = $this->conn->real_escape_string((string)$v2);
-                if (empty($i_name)) continue;
-                $p_id = $this->ownProductId($product_id[$k] ?? null, (int)$tenant_id);
-                $i_desc = isset($item_desc[$k]) ? $this->conn->real_escape_string((string)$item_desc[$k]) : '';
-                $i_qty = isset($item_qty[$k]) ? (float)$item_qty[$k] : 1.0;
-                $i_price = isset($item_price[$k]) ? (float)$item_price[$k] : 0.0;
-                $i_tax_rate = isset($item_tax_rate[$k]) ? (float)$item_tax_rate[$k] : 0.0;
-                $i_tax_amt = round(($i_qty * $i_price) * ($i_tax_rate / 100), 2);
-                $i_amount = round(($i_qty * $i_price) + $i_tax_amt, 2);
-
-                $this->conn->query("INSERT INTO `vendor_bill_items` SET
-					`vendor_bill_id` = '{$bill_id}',
-					`product_id` = {$p_id},
-					`item_name` = '{$i_name}',
-					`description` = '{$i_desc}',
-					`qty` = '{$i_qty}',
-					`unit_price` = '{$i_price}',
-					`tax_rate` = '{$i_tax_rate}',
-					`tax_amount` = '{$i_tax_amt}',
-					`amount` = '{$i_amount}'");
-            }
+        foreach ($lines as $ln) {
+            $i_name = $this->conn->real_escape_string($ln['name']);
+            $p_id = $this->ownProductId($product_id[$ln['k']] ?? null, (int)$tenant_id);
+            $i_desc = isset($item_desc[$ln['k']]) ? $this->conn->real_escape_string((string)$item_desc[$ln['k']]) : '';
+            $this->conn->query("INSERT INTO `vendor_bill_items` SET
+				`vendor_bill_id` = '{$bill_id}',
+				`product_id` = {$p_id},
+				`item_name` = '{$i_name}',
+				`description` = '{$i_desc}',
+				`qty` = '{$ln['qty']}',
+				`unit_price` = '{$ln['price']}',
+				`tax_rate` = '{$ln['tax']}',
+				`tax_amount` = '{$ln['tax_amt']}',
+				`amount` = '{$ln['amount']}'");
         }
 
         $this->applyBillStock((int)$bill_id, $stockWanted, 'Bill ' . $bill_no, (int)$tenant_id, (int)$user_id);
