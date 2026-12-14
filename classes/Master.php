@@ -52,7 +52,7 @@ class Master extends DBConnection
 
     public function delete_group()
     {
-        return $this->container->make(AccountService::class)->deleteGroup(intval($_POST['id'] ?? 0));
+        return $this->container->make(AccountService::class)->deleteGroup(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_account()
@@ -62,7 +62,7 @@ class Master extends DBConnection
 
     public function delete_account()
     {
-        return $this->container->make(AccountService::class)->deleteAccount(intval($_POST['id'] ?? 0));
+        return $this->container->make(AccountService::class)->deleteAccount(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function delete_accounts_bulk()
@@ -129,12 +129,12 @@ class Master extends DBConnection
 
     public function void_note_refund()
     {
-        return $this->container->make(\App\Services\CreditNoteService::class)->voidRefund(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\CreditNoteService::class)->voidRefund(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function void_credit_note()
     {
-        return $this->container->make(\App\Services\CreditNoteService::class)->void(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\CreditNoteService::class)->void(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function run_depreciation()
@@ -163,7 +163,7 @@ class Master extends DBConnection
 
     public function move_opportunity_stage()
     {
-        return $this->container->make(CrmService::class)->moveStage(intval($_POST['id'] ?? 0), (string)($_POST['stage'] ?? ''), (string)($_POST['lost_reason'] ?? ''));
+        return $this->container->make(CrmService::class)->moveStage(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['stage'] ?? ''), (string)($_POST['lost_reason'] ?? ''));
     }
 
     public function save_crm_contact()
@@ -173,12 +173,12 @@ class Master extends DBConnection
 
     public function delete_crm_contact()
     {
-        return $this->container->make(CrmService::class)->deleteContact(intval($_POST['id'] ?? 0));
+        return $this->container->make(CrmService::class)->deleteContact(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function convert_opportunity()
     {
-        return $this->container->make(CrmService::class)->convertToInvoice(intval($_POST['id'] ?? 0));
+        return $this->container->make(CrmService::class)->convertToInvoice(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_crm_activity()
@@ -188,18 +188,18 @@ class Master extends DBConnection
 
     public function toggle_crm_activity()
     {
-        return $this->container->make(CrmService::class)->toggleActivity(intval($_POST['id'] ?? 0));
+        return $this->container->make(CrmService::class)->toggleActivity(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function delete_crm_activity()
     {
-        return $this->container->make(CrmService::class)->deleteActivity(intval($_POST['id'] ?? 0));
+        return $this->container->make(CrmService::class)->deleteActivity(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function delete_opportunity()
     {
         $tenant_id = $this->settings->active_tenant_id();
-        $id = intval($_POST['id'] ?? 0);
+        $id = \App\Support\Input::int($_POST['id'] ?? 0);
 
         $del = $this->conn->query("DELETE FROM `crm_opportunities` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
         if ($del) {
@@ -320,7 +320,7 @@ class Master extends DBConnection
 
     public function generate_contract_invoices()
     {
-        $id = intval($_POST['id'] ?? 0);
+        $id = \App\Support\Input::int($_POST['id'] ?? 0);
         $res = $this->container->make(\App\Services\ContractBillingService::class)->run(date('Y-m-d'), $id > 0 ? $id : null);
         $made = count($res['made']);
         $msg = $made ? "{$made} invoice(s) raised." : 'Nothing is due to be billed.';
@@ -345,9 +345,9 @@ class Master extends DBConnection
     public function transfer_stock()
     {
         return $this->container->make(\App\Services\WarehouseStockService::class)->transfer(
-            intval($_POST['product_id'] ?? 0),
-            intval($_POST['from_warehouse_id'] ?? 0),
-            intval($_POST['to_warehouse_id'] ?? 0),
+            \App\Support\Input::int($_POST['product_id'] ?? 0),
+            \App\Support\Input::int($_POST['from_warehouse_id'] ?? 0),
+            \App\Support\Input::int($_POST['to_warehouse_id'] ?? 0),
             floatval($_POST['qty'] ?? 0),
             (string)($_POST['notes'] ?? '')
         );
@@ -463,7 +463,7 @@ class Master extends DBConnection
 
     public function unassign_salary_component()
     {
-        return $this->container->make(PayrollComponentService::class)->unassign(intval($_POST['id'] ?? 0));
+        return $this->container->make(PayrollComponentService::class)->unassign(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function issue_staff_loan()
@@ -473,13 +473,13 @@ class Master extends DBConnection
 
     public function cancel_staff_loan()
     {
-        return $this->container->make(PayrollLoanService::class)->cancel(intval($_POST['id'] ?? 0));
+        return $this->container->make(PayrollLoanService::class)->cancel(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function delete_salary_component()
     {
         $tenant_id = $this->settings->active_tenant_id();
-        $id = intval($_POST['id'] ?? 0);
+        $id = \App\Support\Input::int($_POST['id'] ?? 0);
         $this->conn->query("DELETE FROM `employee_salary_components` WHERE component_id = '{$id}' AND tenant_id = '{$tenant_id}'");
 
         $del = $this->conn->query("DELETE FROM `salary_components` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
@@ -497,7 +497,7 @@ class Master extends DBConnection
         }
 
         $tenant_id = $this->settings->active_tenant_id();
-        $u_id = intval($_POST['user_id'] ?? 0);
+        $u_id = \App\Support\Input::int($_POST['user_id'] ?? 0);
 
         if ($u_id <= 0 || $u_id == $this->settings->userdata('id')) {
             return json_encode(['status' => 'failed', 'msg' => 'Cannot terminate your own current session.']);
@@ -524,12 +524,12 @@ class Master extends DBConnection
 
     public function approve_payroll_remittance()
     {
-        return $this->container->make(\App\Services\PayrollApprovalService::class)->approveRemittance(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\PayrollApprovalService::class)->approveRemittance(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function reject_payroll_remittance()
     {
-        return $this->container->make(\App\Services\PayrollApprovalService::class)->rejectRemittance(intval($_POST['id'] ?? 0), (string)($_POST['note'] ?? ''));
+        return $this->container->make(\App\Services\PayrollApprovalService::class)->rejectRemittance(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['note'] ?? ''));
     }
 
     public function pay_payroll_salaries()
@@ -539,7 +539,7 @@ class Master extends DBConnection
 
     public function reverse_payroll_payment()
     {
-        return $this->container->make(\App\Services\PayrollPaymentService::class)->reverse(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\PayrollPaymentService::class)->reverse(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function remit_payroll_liability()
@@ -549,12 +549,12 @@ class Master extends DBConnection
 
     public function reverse_payroll_remittance()
     {
-        return $this->container->make(\App\Services\PayrollRemittanceService::class)->reverse(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\PayrollRemittanceService::class)->reverse(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function cancel_retro_pay()
     {
-        return $this->container->make(\App\Services\PayrollAdjustmentService::class)->cancel(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\PayrollAdjustmentService::class)->cancel(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_tenant_vms_settings()
@@ -625,32 +625,32 @@ class Master extends DBConnection
 
     public function approve_bill_payment()
     {
-        return $this->container->make(\App\Services\BillPaymentService::class)->approve(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\BillPaymentService::class)->approve(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function reject_bill_payment()
     {
-        return $this->container->make(\App\Services\BillPaymentService::class)->reject(intval($_POST['id'] ?? 0), (string)($_POST['note'] ?? ''));
+        return $this->container->make(\App\Services\BillPaymentService::class)->reject(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['note'] ?? ''));
     }
 
     public function approve_bill()
     {
-        return $this->container->make(\App\Services\ApprovalService::class)->approveBill(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\ApprovalService::class)->approveBill(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function reject_bill()
     {
-        return $this->container->make(\App\Services\ApprovalService::class)->rejectBill(intval($_POST['id'] ?? 0), (string)($_POST['note'] ?? ''));
+        return $this->container->make(\App\Services\ApprovalService::class)->rejectBill(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['note'] ?? ''));
     }
 
     public function approve_journal()
     {
-        return $this->container->make(\App\Services\ApprovalService::class)->approve(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\ApprovalService::class)->approve(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function reject_journal()
     {
-        return $this->container->make(\App\Services\ApprovalService::class)->reject(intval($_POST['id'] ?? 0), (string)($_POST['note'] ?? ''));
+        return $this->container->make(\App\Services\ApprovalService::class)->reject(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['note'] ?? ''));
     }
 
     public function save_approval_policy()
@@ -780,7 +780,7 @@ class Master extends DBConnection
 
     public function void_tax_return()
     {
-        return $this->container->make(\App\Services\TaxReturnService::class)->void(intval($_POST['id'] ?? 0), (string)($_POST['reason'] ?? ''));
+        return $this->container->make(\App\Services\TaxReturnService::class)->void(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['reason'] ?? ''));
     }
 
     public function save_tax_code()
@@ -790,12 +790,12 @@ class Master extends DBConnection
 
     public function delete_tax_code()
     {
-        return $this->container->make(\App\Services\TaxService::class)->deleteCode(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\TaxService::class)->deleteCode(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function reverse_journal()
     {
-        return $this->container->make(JournalService::class)->reverseJournal(intval($_POST['id'] ?? 0), (string)($_POST['date'] ?? ''));
+        return $this->container->make(JournalService::class)->reverseJournal(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['date'] ?? ''));
     }
 
     public function set_period_lock()
@@ -810,12 +810,12 @@ class Master extends DBConnection
 
     public function delete_journal()
     {
-        return $this->container->make(JournalService::class)->deleteJournal(intval($_POST['id'] ?? 0));
+        return $this->container->make(JournalService::class)->deleteJournal(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function cancel_journal()
     {
-        return $this->container->make(JournalService::class)->cancelJournal(intval($_POST['id'] ?? 0));
+        return $this->container->make(JournalService::class)->cancelJournal(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     /* Role / API Key Actions */
@@ -826,7 +826,7 @@ class Master extends DBConnection
 
     public function delete_role()
     {
-        return $this->container->make(RoleService::class)->deleteRole(intval($_POST['id'] ?? 0));
+        return $this->container->make(RoleService::class)->deleteRole(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_api_key()
@@ -836,7 +836,7 @@ class Master extends DBConnection
 
     public function delete_api_key()
     {
-        return $this->container->make(RoleService::class)->deleteApiKey(intval($_POST['id'] ?? 0));
+        return $this->container->make(RoleService::class)->deleteApiKey(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     /* Webhook Actions */
@@ -847,12 +847,12 @@ class Master extends DBConnection
 
     public function delete_webhook()
     {
-        return $this->container->make(IntegrationService::class)->deleteWebhook(intval($_POST['id'] ?? 0));
+        return $this->container->make(IntegrationService::class)->deleteWebhook(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function test_webhook()
     {
-        return $this->container->make(IntegrationService::class)->testWebhook(intval($_POST['id'] ?? 0));
+        return $this->container->make(IntegrationService::class)->testWebhook(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     /* Workflow Automation Actions */
@@ -863,12 +863,12 @@ class Master extends DBConnection
 
     public function delete_workflow()
     {
-        return $this->container->make(IntegrationService::class)->deleteWorkflow(intval($_POST['id'] ?? 0));
+        return $this->container->make(IntegrationService::class)->deleteWorkflow(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function toggle_workflow()
     {
-        return $this->container->make(IntegrationService::class)->toggleWorkflow(intval($_POST['id'] ?? 0));
+        return $this->container->make(IntegrationService::class)->toggleWorkflow(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     /* Platform Plan Actions (super-admin — enforced by the central gate) */
@@ -879,7 +879,7 @@ class Master extends DBConnection
 
     public function delete_plan()
     {
-        return $this->container->make(PlanService::class)->deletePlan(intval($_POST['id'] ?? 0));
+        return $this->container->make(PlanService::class)->deletePlan(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function assign_plan()
@@ -899,7 +899,7 @@ class Master extends DBConnection
 
     public function void_platform_invoice()
     {
-        return $this->container->make(\App\Services\PlatformBillingService::class)->voidInvoice(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\PlatformBillingService::class)->voidInvoice(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     /* Invoice Actions */
@@ -910,7 +910,7 @@ class Master extends DBConnection
             'time' => date('Y-m-d H:i:s'),
             'message' => substr(trim((string)($_POST['message'] ?? '')), 0, 600),
             'source' => substr((string)($_POST['source'] ?? ''), 0, 300),
-            'line' => intval($_POST['line'] ?? 0),
+            'line' => \App\Support\Input::int($_POST['line'] ?? 0),
             'stack' => substr((string)($_POST['stack'] ?? ''), 0, 3000),
             'page' => substr((string)($_POST['page'] ?? ''), 0, 300),
             'user' => (string)($this->settings->userdata('username') ?? ''),
@@ -947,22 +947,22 @@ class Master extends DBConnection
 
     public function cancel_invoice()
     {
-        return $this->container->make(InvoiceService::class)->cancel(intval($_POST['id'] ?? 0));
+        return $this->container->make(InvoiceService::class)->cancel(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function delete_invoice()
     {
-        return $this->container->make(InvoiceService::class)->deleteInvoice(intval($_POST['id'] ?? 0));
+        return $this->container->make(InvoiceService::class)->deleteInvoice(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function email_invoice()
     {
-        return $this->container->make(InvoiceService::class)->emailInvoice(intval($_POST['id'] ?? 0), $_POST['custom_email'] ?? null);
+        return $this->container->make(InvoiceService::class)->emailInvoice(\App\Support\Input::int($_POST['id'] ?? 0), $_POST['custom_email'] ?? null);
     }
 
     public function email_customer_statement()
     {
-        return $this->container->make(CustomerStatementService::class)->emailOne(intval($_POST['party_id'] ?? 0), (string)($_POST['as_of'] ?? ''), (string)($_POST['note'] ?? ''), isset($_POST['custom_email']) ? (string)$_POST['custom_email'] : null);
+        return $this->container->make(CustomerStatementService::class)->emailOne(\App\Support\Input::int($_POST['party_id'] ?? 0), (string)($_POST['as_of'] ?? ''), (string)($_POST['note'] ?? ''), isset($_POST['custom_email']) ? (string)$_POST['custom_email'] : null);
     }
 
     public function email_customer_statements_all()
@@ -978,12 +978,12 @@ class Master extends DBConnection
 
     public function delete_payment()
     {
-        return $this->container->make(PaymentService::class)->deletePayment(intval($_POST['id'] ?? 0));
+        return $this->container->make(PaymentService::class)->deletePayment(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function email_payment_receipt()
     {
-        return $this->container->make(PaymentService::class)->emailPaymentReceipt(intval($_POST['id'] ?? 0), $_POST['custom_email'] ?? null);
+        return $this->container->make(PaymentService::class)->emailPaymentReceipt(\App\Support\Input::int($_POST['id'] ?? 0), $_POST['custom_email'] ?? null);
     }
 
     /* Inventory / Product / Sales Order Actions */
@@ -994,7 +994,7 @@ class Master extends DBConnection
 
     public function delete_product()
     {
-        return $this->container->make(InventoryService::class)->deleteProduct(intval($_POST['id'] ?? 0));
+        return $this->container->make(InventoryService::class)->deleteProduct(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_stock_adjustment()
@@ -1024,7 +1024,7 @@ class Master extends DBConnection
 
     public function delete_purchase_order()
     {
-        return $this->container->make(PurchaseService::class)->deletePurchaseOrder(intval($_POST['id'] ?? 0));
+        return $this->container->make(PurchaseService::class)->deletePurchaseOrder(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function receive_goods()
@@ -1044,17 +1044,17 @@ class Master extends DBConnection
 
     public function void_bill_payment()
     {
-        return $this->container->make(\App\Services\BillPaymentService::class)->void(intval($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\BillPaymentService::class)->void(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function cancel_vendor_bill()
     {
-        return $this->container->make(PurchaseService::class)->cancelVendorBill(intval($_POST['id'] ?? 0));
+        return $this->container->make(PurchaseService::class)->cancelVendorBill(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function delete_vendor_bill()
     {
-        return $this->container->make(PurchaseService::class)->deleteVendorBill(intval($_POST['id'] ?? 0));
+        return $this->container->make(PurchaseService::class)->deleteVendorBill(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     /* Bank Reconciliation Actions */
@@ -1070,7 +1070,7 @@ class Master extends DBConnection
 
     public function delete_reconciliation()
     {
-        return $this->container->make(BankReconciliationService::class)->deleteReconciliation(intval($_POST['id'] ?? 0));
+        return $this->container->make(BankReconciliationService::class)->deleteReconciliation(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function add_statement_lines()
@@ -1080,7 +1080,7 @@ class Master extends DBConnection
 
     public function delete_statement_line()
     {
-        return $this->container->make(BankReconciliationService::class)->deleteStatementLine(intval($_POST['id'] ?? 0));
+        return $this->container->make(BankReconciliationService::class)->deleteStatementLine(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function match_statement_line()
@@ -1090,17 +1090,17 @@ class Master extends DBConnection
 
     public function unmatch_statement_line()
     {
-        return $this->container->make(BankReconciliationService::class)->unmatchLine(intval($_POST['statement_line_id'] ?? 0));
+        return $this->container->make(BankReconciliationService::class)->unmatchLine(\App\Support\Input::int($_POST['statement_line_id'] ?? 0));
     }
 
     public function finalize_reconciliation()
     {
-        return $this->container->make(BankReconciliationService::class)->finalize(intval($_POST['id'] ?? 0));
+        return $this->container->make(BankReconciliationService::class)->finalize(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function reopen_reconciliation()
     {
-        return $this->container->make(BankReconciliationService::class)->reopen(intval($_POST['id'] ?? 0));
+        return $this->container->make(BankReconciliationService::class)->reopen(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     /* Payroll Actions */
@@ -1131,7 +1131,7 @@ class Master extends DBConnection
 
     public function delete_payroll()
     {
-        return $this->container->make(PayrollService::class)->deletePayroll(intval($_POST['id'] ?? 0));
+        return $this->container->make(PayrollService::class)->deletePayroll(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_batch_payroll()
@@ -1143,13 +1143,13 @@ class Master extends DBConnection
     {
         $scope = $this->settings->employee_scope('payroll');
         if ($scope !== null) {
-            $pid = intval($_POST['id'] ?? 0);
+            $pid = \App\Support\Input::int($_POST['id'] ?? 0);
             $own = $scope > 0 ? $this->conn->query("SELECT id FROM `payroll_list` WHERE id = '{$pid}' AND employee_id = '{$scope}'") : false;
             if (!$own || $own->num_rows === 0) {
                 return json_encode(['status' => 'failed', 'msg' => 'You can only email your own payslips.']);
             }
         }
-        return $this->container->make(PayrollService::class)->emailPayslip(intval($_POST['id'] ?? 0), $_POST['custom_email'] ?? null);
+        return $this->container->make(PayrollService::class)->emailPayslip(\App\Support\Input::int($_POST['id'] ?? 0), $_POST['custom_email'] ?? null);
     }
 
     /* Employee / Attendance / Leave Actions */
@@ -1414,7 +1414,7 @@ class Master extends DBConnection
 
     public function delete_employee()
     {
-        return $this->container->make(EmployeeService::class)->deleteEmployee(intval($_POST['id'] ?? 0));
+        return $this->container->make(EmployeeService::class)->deleteEmployee(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_attendance()
@@ -1424,7 +1424,7 @@ class Master extends DBConnection
 
     public function delete_attendance()
     {
-        return $this->container->make(EmployeeService::class)->deleteAttendance(intval($_POST['id'] ?? 0));
+        return $this->container->make(EmployeeService::class)->deleteAttendance(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_leave()
@@ -1434,17 +1434,17 @@ class Master extends DBConnection
 
     public function update_leave_status()
     {
-        return $this->container->make(EmployeeService::class)->updateLeaveStatus(intval($_POST['id'] ?? 0), $_POST['status'] ?? 'Pending');
+        return $this->container->make(EmployeeService::class)->updateLeaveStatus(\App\Support\Input::int($_POST['id'] ?? 0), $_POST['status'] ?? 'Pending');
     }
 
     public function cancel_leave()
     {
-        return $this->container->make(EmployeeService::class)->cancelLeave(intval($_POST['id'] ?? 0));
+        return $this->container->make(EmployeeService::class)->cancelLeave(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function delete_leave()
     {
-        return $this->container->make(EmployeeService::class)->deleteLeave(intval($_POST['id'] ?? 0));
+        return $this->container->make(EmployeeService::class)->deleteLeave(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     /* Party / Tenant Actions */
@@ -1455,7 +1455,7 @@ class Master extends DBConnection
 
     public function delete_party()
     {
-        return $this->container->make(PartyService::class)->deleteParty(intval($_POST['id'] ?? 0));
+        return $this->container->make(PartyService::class)->deleteParty(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_tenant()
@@ -1465,7 +1465,7 @@ class Master extends DBConnection
 
     public function delete_tenant()
     {
-        return $this->container->make(TenantService::class)->deleteTenant(intval($_POST['id'] ?? 0));
+        return $this->container->make(TenantService::class)->deleteTenant(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function git_pull()

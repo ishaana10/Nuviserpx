@@ -19,7 +19,7 @@ Class Users extends DBConnection {
 		$is_super      = $this->settings->is_super_admin();
 		$active_tenant = (int)$this->settings->active_tenant_id();
 
-		$id      = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+		$id      = isset($_POST['id']) ? \App\Support\Input::int($_POST['id'] ?? 0) : 0;
 		$is_self = ($id > 0 && $id === $self_id);
 		$is_new  = ($id === 0);
 
@@ -110,7 +110,7 @@ Class Users extends DBConnection {
 
 		// Resolve the tenant this user will belong to.
 		if($is_super && $can_admin_fields && !empty($_POST['tenant_id'])){
-			$target_tenant = (int)$_POST['tenant_id'];
+			$target_tenant = \App\Support\Input::int($_POST['tenant_id'] ?? 0);
 		}elseif(!$is_new){
 			$target_tenant = (int)$target['tenant_id'];
 		}else{
@@ -119,7 +119,7 @@ Class Users extends DBConnection {
 
 		// Normalise privilege level: only a super admin may grant type 1.
 		if($can_admin_fields){
-			$req_type = isset($_POST['type']) ? (int)$_POST['type'] : 2;
+			$req_type = isset($_POST['type']) ? \App\Support\Input::int($_POST['type'] ?? 0) : 2;
 			$_POST['type'] = ($is_super && $req_type === 1) ? 1 : 2;
 			$_POST['tenant_id'] = $target_tenant;
 
@@ -129,8 +129,8 @@ Class Users extends DBConnection {
 			}
 
 			// Validate role_id belongs to the resolved tenant, else clear it.
-			if(!empty($_POST['role_id']) && (int)$_POST['role_id'] > 0){
-				$rid = (int)$_POST['role_id'];
+			if(!empty($_POST['role_id']) && \App\Support\Input::int($_POST['role_id'] ?? 0) > 0){
+				$rid = \App\Support\Input::int($_POST['role_id'] ?? 0);
 				$r_ok = $this->conn->query("SELECT id FROM `roles` WHERE id = {$rid} AND tenant_id = {$target_tenant} AND delete_flag = 0");
 				if(!$r_ok || $r_ok->num_rows === 0){ $_POST['role_id'] = 0; }
 				elseif(!$is_super && $rid !== (int)($target['role_id'] ?? 0)){
@@ -142,8 +142,8 @@ Class Users extends DBConnection {
 				}
 			}
 			// Validate employee_id belongs to the resolved tenant, else clear it.
-			if(!empty($_POST['employee_id']) && (int)$_POST['employee_id'] > 0){
-				$eid = (int)$_POST['employee_id'];
+			if(!empty($_POST['employee_id']) && \App\Support\Input::int($_POST['employee_id'] ?? 0) > 0){
+				$eid = \App\Support\Input::int($_POST['employee_id'] ?? 0);
 				$e_ok = $this->conn->query("SELECT id FROM `employee_list` WHERE id = {$eid} AND tenant_id = {$target_tenant} AND delete_flag = 0");
 				if(!$e_ok || $e_ok->num_rows === 0){ $_POST['employee_id'] = 0; }
 				elseif(($taken_by = \App\Support\EmployeeLink::linkedTo($this->conn, (int)$target_tenant, $eid, $is_new ? 0 : (int)$target['id'])) !== null){
@@ -151,7 +151,7 @@ Class Users extends DBConnection {
 				}
 			}
 			// A super admin (type 1) has no scoped role.
-			if((int)$_POST['type'] === 1){ $_POST['role_id'] = 0; }
+			if(\App\Support\Input::int($_POST['type'] ?? 0) === 1){ $_POST['role_id'] = 0; }
 		}
 
 		$data = '';
@@ -257,9 +257,9 @@ Class Users extends DBConnection {
 		// Only user administrators may set it, and only when a linked employee
 		// exists. Blank = administrator approves by default (NULL).
 		if($can_admin_fields && (isset($resp['status']) && $resp['status'] == 1)){
-			$linked_emp = isset($_POST['employee_id']) ? (int)$_POST['employee_id'] : 0;
+			$linked_emp = isset($_POST['employee_id']) ? \App\Support\Input::int($_POST['employee_id'] ?? 0) : 0;
 			if($linked_emp > 0){
-				$approver = isset($_POST['approver_id']) ? (int)$_POST['approver_id'] : 0;
+				$approver = isset($_POST['approver_id']) ? \App\Support\Input::int($_POST['approver_id'] ?? 0) : 0;
 				// An employee cannot be their own approver, and the approver must
 				// belong to the same tenant.
 				if($approver > 0 && $approver !== $linked_emp){
@@ -315,7 +315,7 @@ Class Users extends DBConnection {
 		$this->settings->require_permission('users_manage');
 		$this->settings->require_csrf();
 
-		$id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+		$id = isset($_POST['id']) ? \App\Support\Input::int($_POST['id'] ?? 0) : 0;
 		$self_id = (int)$this->settings->userdata('id');
 		$is_super = $this->settings->is_super_admin();
 		$active_tenant = (int)$this->settings->active_tenant_id();
@@ -365,7 +365,7 @@ Class Users extends DBConnection {
 	public function save_client(){
 		$this->settings->require_csrf();
 		$oldpassword = $_POST['oldpassword'] ?? null;
-		$id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+		$id = isset($_POST['id']) ? \App\Support\Input::int($_POST['id'] ?? 0) : 0;
 		$this->guardClient($id);
 		$email = $_POST['email'] ?? null;
 		$password = $_POST['password'] ?? null;
@@ -465,7 +465,7 @@ Class Users extends DBConnection {
 		return  json_encode($resp);
 	}
 	public function delete_client(){
-		$id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+		$id = isset($_POST['id']) ? \App\Support\Input::int($_POST['id'] ?? 0) : 0;
 		$this->settings->require_permission('users_manage');
 		$this->settings->require_csrf();
 		$avatar = $this->conn->query("SELECT avatar FROM client_list where id = {$id}")->fetch_array()['avatar'];
@@ -482,7 +482,7 @@ Class Users extends DBConnection {
 		return json_encode($resp);
 	}
 	public function verify_client(){
-		$id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+		$id = isset($_POST['id']) ? \App\Support\Input::int($_POST['id'] ?? 0) : 0;
 		$this->settings->require_permission('users_manage');
 		$this->settings->require_csrf();
 		$update = $this->conn->query("UPDATE `client_list` set `status` = 1 where id = {$id}");
@@ -505,7 +505,7 @@ Class Users extends DBConnection {
 
 		$is_super  = $this->settings->is_super_admin();
 		$tenant_id = ($is_super && !empty($_POST['tenant_id']))
-			? (int)$_POST['tenant_id']
+			? \App\Support\Input::int($_POST['tenant_id'] ?? 0)
 			: (int)$this->settings->active_tenant_id();
 
 		// Every company has a Company Administrator role to give its administrator (older companies get it here).
@@ -574,7 +574,7 @@ Class Users extends DBConnection {
 	public function resend_verification(){
 		$this->settings->require_login();
 		$this->settings->require_csrf();
-		$id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+		$id = isset($_POST['id']) ? \App\Support\Input::int($_POST['id'] ?? 0) : 0;
 		$self_id = (int)$this->settings->userdata('id');
 		if($id <= 0) $id = $self_id;
 		if($id !== $self_id && !$this->settings->can_access('users_manage')){
@@ -609,7 +609,7 @@ Class Users extends DBConnection {
 		$this->settings->require_permission('users_manage');
 		$this->settings->require_csrf();
 
-		$id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
+		$id = isset($_POST['id']) ? \App\Support\Input::int($_POST['id'] ?? 0) : 0;
 		$is_super = $this->settings->is_super_admin();
 		$active_tenant = (int)$this->settings->active_tenant_id();
 
