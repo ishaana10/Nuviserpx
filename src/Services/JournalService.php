@@ -34,20 +34,82 @@ class JournalService
      * Save a manual journal. Lines must balance (debits = credits) and use this
      * company's accounts; the header and lines are written in one transaction.
      */
+    private static function realDate(string $d): bool
+    {
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+    }
+
+    private static function plainNumber(string $v): bool
+    {
+        return preg_match('/^(\d+\.?\d*|\.\d+)$/', $v) === 1 && (float)$v <= 9999999999.99;
+    }
+
+    /** Message when the journal form holds a list where a single value belongs, or an amount that is not a plain number. */
+    private static function formProblem(array $post): ?string
+    {
+        foreach (['id', 'journal_date', 'description', 'status', 'auto_reversing_date', 'tax_mode', 'default_narration', 'show_cash_basis', 'as_at'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return 'Some of the details are not in a valid form. Check them and try again.';
+            }
+        }
+        foreach (['account_id', 'debit', 'credit', 'amount', 'group_id', 'line_description', 'tax_rate', 'currency', 'fx_rate'] as $k) {
+            if (!isset($post[$k])) continue;
+            if (!is_array($post[$k])) return 'The journal lines are not in a valid form.';
+            foreach ($post[$k] as $cell) {
+                if (!is_scalar($cell) && $cell !== null) return 'The journal lines are not in a valid form.';
+            }
+        }
+        foreach ((array)($post['account_id'] ?? []) as $acc) {
+            $acc = trim((string)$acc);
+            if ($acc !== '' && !ctype_digit($acc)) return 'The journal lines are not in a valid form.';
+        }
+        foreach (['debit' => 'debit', 'credit' => 'credit', 'amount' => 'amount'] as $k => $label) {
+            foreach ((array)($post[$k] ?? []) as $i => $v) {
+                $v = trim((string)$v);
+                if ($v !== '' && !self::plainNumber($v)) {
+                    return 'Line ' . ((int)$i + 1) . ": the {$label} must be a plain number of zero or more.";
+                }
+            }
+        }
+        foreach ((array)($post['line_description'] ?? []) as $i => $v) {
+            if (mb_strlen((string)$v) > 500) return 'Line ' . ((int)$i + 1) . ': the description can be at most 500 characters.';
+        }
+        foreach ((array)($post['tax_rate'] ?? []) as $i => $v) {
+            if (mb_strlen((string)$v) > 100) return 'Line ' . ((int)$i + 1) . ': the tax rate can be at most 100 characters.';
+        }
+        return null;
+    }
+
     public function saveJournal(array $post): string
     {
         $tenant_id = (int)$this->settings->active_tenant_id();
+        if ($bad = self::formProblem($post)) {
+            return $this->fail($bad);
+        }
         $id = isset($post['id']) ? (int)$post['id'] : 0;
 
         $date = trim((string)($post['journal_date'] ?? ''));
         $description = trim((string)($post['description'] ?? ''));
-        $status = in_array($post['status'] ?? 'posted', ['draft', 'posted'], true) ? (string)$post['status'] : 'posted';
+        $statusIn = trim((string)($post['status'] ?? ''));
+        if (!in_array($statusIn, ['', 'draft', 'posted'], true)) {
+            return $this->fail('A journal is saved as a draft or posted.');
+        }
+        $status = $statusIn === 'draft' ? 'draft' : 'posted';
 
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) {
+        if (!self::realDate($date)) {
             return $this->fail('Enter a valid journal date.');
         }
         if ($description === '') {
             return $this->fail('Enter a narration for this journal.');
+        }
+        if (mb_strlen($description) > 1000) {
+            return $this->fail('The narration can be at most 1000 characters.');
+        }
+        if (mb_strlen(trim((string)($post['tax_mode'] ?? ''))) > 50) {
+            return $this->fail('The tax mode can be at most 50 characters.');
+        }
+        if (trim((string)($post['auto_reversing_date'] ?? '')) !== '' && !self::realDate(trim((string)$post['auto_reversing_date']))) {
+            return $this->fail('The auto-reversing date is not a real date.');
         }
 
         $lines = $this->collectLines($post);
@@ -190,8 +252,11 @@ class JournalService
     public function postOpeningBalances(array $post): string
     {
         $tenant_id = (int)$this->settings->active_tenant_id();
+        if ($bad = self::formProblem($post)) {
+            return $this->fail($bad);
+        }
         $asAt = trim((string)($post['as_at'] ?? ''));
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $asAt) || !strtotime($asAt)) {
+        if (!self::realDate($asAt)) {
             return $this->fail('Enter the date the opening balances are as at.');
         }
 
@@ -411,7 +476,7 @@ class JournalService
         }
 
         $date = trim((string)$date) === '' ? date('Y-m-d') : trim((string)$date);
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) {
+        if (!self::realDate($date)) {
             return $this->fail('Enter a valid reversal date.');
         }
         if ($date < (string)$orig['journal_date']) {
