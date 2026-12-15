@@ -266,7 +266,7 @@ class Master extends DBConnection
     public function preview_landed_cost()
     {
         $svc = $this->container->make(\App\Services\LandedCostService::class);
-        $grnId = (int)($_POST['grn_id'] ?? 0);
+        $grnId = \App\Support\Input::int($_POST['grn_id'] ?? 0);
         if (!$svc->receipt($grnId)) {
             return json_encode(['status' => 'failed', 'msg' => 'That goods receipt was not found.']);
         }
@@ -285,13 +285,13 @@ class Master extends DBConnection
 
     public function write_off_expired()
     {
-        return $this->container->make(\App\Services\BatchService::class)->writeOffExpired((int)($_POST['product_id'] ?? 0), (int)($_POST['warehouse_id'] ?? 0));
+        return $this->container->make(\App\Services\BatchService::class)->writeOffExpired(\App\Support\Input::int($_POST['product_id'] ?? 0), \App\Support\Input::int($_POST['warehouse_id'] ?? 0));
     }
 
     public function create_stock_count()
     {
         return $this->container->make(\App\Services\StockTakeService::class)->create(
-            (int)($_POST['warehouse_id'] ?? 0),
+            \App\Support\Input::int($_POST['warehouse_id'] ?? 0),
             (string)($_POST['count_date'] ?? ''),
             (string)($_POST['scope'] ?? 'stocked'),
             (string)($_POST['notes'] ?? '')
@@ -301,13 +301,13 @@ class Master extends DBConnection
     public function save_stock_counts()
     {
         $counts = isset($_POST['counted']) && is_array($_POST['counted']) ? $_POST['counted'] : [];
-        return $this->container->make(\App\Services\StockTakeService::class)->saveCounts((int)($_POST['id'] ?? 0), $counts);
+        return $this->container->make(\App\Services\StockTakeService::class)->saveCounts(\App\Support\Input::int($_POST['id'] ?? 0), $counts);
     }
 
     public function post_stock_count()
     {
         $svc = $this->container->make(\App\Services\StockTakeService::class);
-        $id = (int)($_POST['id'] ?? 0);
+        $id = \App\Support\Input::int($_POST['id'] ?? 0);
         if (isset($_POST['counted']) && is_array($_POST['counted'])) {
             $saved = json_decode($svc->saveCounts($id, $_POST['counted']), true);
             if (($saved['status'] ?? '') !== 'success') {
@@ -319,7 +319,7 @@ class Master extends DBConnection
 
     public function cancel_stock_count()
     {
-        return $this->container->make(\App\Services\StockTakeService::class)->cancel((int)($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\StockTakeService::class)->cancel(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function import_parties() { return $this->container->make(\App\Services\MaintenanceService::class)->import_csv('parties'); }
@@ -362,6 +362,17 @@ class Master extends DBConnection
     }
 
     /* Dolibarr Inspired Employee Expense Claim Methods */
+    /** A failure message when any of these posted fields is a list instead of a single value, else null. */
+    private function listInPost(array $keys): ?string
+    {
+        foreach ($keys as $k) {
+            if (isset($_POST[$k]) && !is_scalar($_POST[$k])) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
+        return null;
+    }
+
     private function expenses(): \App\Services\ExpenseClaimService
     {
         return new \App\Services\ExpenseClaimService($this->conn, $this->settings);
@@ -385,32 +396,44 @@ class Master extends DBConnection
 
     public function approve_expense_claim()
     {
-        return $this->expenses()->approve((int)($_POST['id'] ?? 0), (int)($_POST['account_id'] ?? 0), (string)($_POST['note'] ?? ''));
+        if ($bad = $this->listInPost(['note'])) {
+            return $bad;
+        }
+        return $this->expenses()->approve(\App\Support\Input::int($_POST['id'] ?? 0), \App\Support\Input::int($_POST['account_id'] ?? 0), (string)($_POST['note'] ?? ''));
     }
 
     public function reject_expense_claim()
     {
-        return $this->expenses()->reject((int)($_POST['id'] ?? 0), (string)($_POST['reason'] ?? ''));
+        if ($bad = $this->listInPost(['reason'])) {
+            return $bad;
+        }
+        return $this->expenses()->reject(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['reason'] ?? ''));
     }
 
     public function cancel_expense_claim()
     {
-        return $this->expenses()->cancel((int)($_POST['id'] ?? 0));
+        return $this->expenses()->cancel(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function void_expense_claim()
     {
-        return $this->expenses()->void((int)($_POST['id'] ?? 0), (string)($_POST['reason'] ?? ''));
+        if ($bad = $this->listInPost(['reason'])) {
+            return $bad;
+        }
+        return $this->expenses()->void(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['reason'] ?? ''));
     }
 
     public function reimburse_expense_claims()
     {
-        return $this->expenses()->reimburse((array)($_POST['ids'] ?? []), (int)($_POST['bank_account_id'] ?? 0), (string)($_POST['pay_date'] ?? ''), (string)($_POST['reference'] ?? ''));
+        if ($bad = $this->listInPost(['pay_date', 'reference', 'bank_account_id'])) {
+            return $bad;
+        }
+        return $this->expenses()->reimburse((array)($_POST['ids'] ?? []), \App\Support\Input::int($_POST['bank_account_id'] ?? 0), (string)($_POST['pay_date'] ?? ''), (string)($_POST['reference'] ?? ''));
     }
 
     public function reverse_expense_reimbursement()
     {
-        return $this->expenses()->reversePayment((int)($_POST['id'] ?? 0));
+        return $this->expenses()->reversePayment(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_expense_category()
@@ -673,7 +696,7 @@ class Master extends DBConnection
 
     public function delete_price_list()
     {
-        return $this->container->make(\App\Services\PriceListService::class)->deleteList((int)($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\PriceListService::class)->deleteList(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_price_list_item()
@@ -683,12 +706,12 @@ class Master extends DBConnection
 
     public function delete_price_list_item()
     {
-        return $this->container->make(\App\Services\PriceListService::class)->deleteItem((int)($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\PriceListService::class)->deleteItem(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function assign_price_list()
     {
-        return $this->container->make(\App\Services\PriceListService::class)->assign((int)($_POST['id'] ?? 0), (array)($_POST['party_ids'] ?? []));
+        return $this->container->make(\App\Services\PriceListService::class)->assign(\App\Support\Input::int($_POST['id'] ?? 0), (array)($_POST['party_ids'] ?? []));
     }
 
     public function lookup_prices()
@@ -698,21 +721,21 @@ class Master extends DBConnection
 
     public function revise_quote()
     {
-        return $this->container->make(\App\Services\QuotationService::class)->revise((int)($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\QuotationService::class)->revise(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function decline_quote()
     {
-        return $this->container->make(\App\Services\QuotationService::class)->decline((int)($_POST['id'] ?? 0), (string)($_POST['reason'] ?? ''));
+        return $this->container->make(\App\Services\QuotationService::class)->decline(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['reason'] ?? ''));
     }
 
     public function extend_quote()
     {
-        return $this->container->make(\App\Services\QuotationService::class)->extend((int)($_POST['id'] ?? 0), (string)($_POST['valid_until'] ?? ''));
+        return $this->container->make(\App\Services\QuotationService::class)->extend(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['valid_until'] ?? ''));
     }
     public function confirm_for_delivery()
     {
-        return $this->container->make(\App\Services\DeliveryService::class)->confirmForDelivery((int)($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\DeliveryService::class)->confirmForDelivery(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_delivery_note()
@@ -723,7 +746,7 @@ class Master extends DBConnection
     public function sign_delivery_note()
     {
         return $this->container->make(\App\Services\DeliveryService::class)->signNote(
-            (int)($_POST['id'] ?? 0),
+            \App\Support\Input::int($_POST['id'] ?? 0),
             (string)($_POST['received_by'] ?? ''),
             (string)($_POST['signature'] ?? ''),
             (int)$this->settings->userdata('id')
@@ -732,17 +755,17 @@ class Master extends DBConnection
 
     public function email_delivery_note()
     {
-        return $this->container->make(\App\Services\DeliveryService::class)->emailNote((int)($_POST['id'] ?? 0), (string)($_POST['email'] ?? ''));
+        return $this->container->make(\App\Services\DeliveryService::class)->emailNote(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['email'] ?? ''));
     }
 
     public function cancel_delivery_note()
     {
-        return $this->container->make(\App\Services\DeliveryService::class)->cancelDelivery((int)($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\DeliveryService::class)->cancelDelivery(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function invoice_delivered()
     {
-        return $this->container->make(\App\Services\DeliveryService::class)->invoiceDelivered((int)($_POST['id'] ?? 0));
+        return $this->container->make(\App\Services\DeliveryService::class)->invoiceDelivered(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_company_profile()
@@ -1183,7 +1206,7 @@ class Master extends DBConnection
 
     public function delete_public_holiday()
     {
-        return (new \App\Services\LeaveBalanceService($this->conn, $this->settings))->deleteHoliday((int)($_POST['id'] ?? 0));
+        return (new \App\Services\LeaveBalanceService($this->conn, $this->settings))->deleteHoliday(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function save_leave_entitlement()
@@ -1196,12 +1219,12 @@ class Master extends DBConnection
     {
         $svc = new \App\Services\LeaveBalanceService($this->conn, $this->settings);
         $scope = $this->settings->employee_scope('leaves');
-        $emp = $scope === null ? (int)($_POST['employee_id'] ?? 0) : (int)$scope;
+        $emp = $scope === null ? \App\Support\Input::int($_POST['employee_id'] ?? 0) : (int)$scope;
         $type = (string)($_POST['leave_type'] ?? '');
         $start = (string)($_POST['start_date'] ?? '');
         $end = (string)($_POST['end_date'] ?? '');
         $ok = fn($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) === 1;
-        $bal = $emp > 0 && $ok($end) ? ($svc->forEmployee($emp, $end, (int)($_POST['id'] ?? 0))[$type] ?? null) : null;
+        $bal = $emp > 0 && $ok($end) ? ($svc->forEmployee($emp, $end, \App\Support\Input::int($_POST['id'] ?? 0))[$type] ?? null) : null;
         return json_encode(['status' => 'success', 'tracked' => $bal !== null,
             'balance' => $bal['balance'] ?? null,
             'days' => ($ok($start) && $ok($end) && $end >= $start) ? $svc->requestDays($start, $end, $_POST['day_fraction'] ?? 1) : null]);
@@ -1211,7 +1234,7 @@ class Master extends DBConnection
     public function leave_payout_suggestion()
     {
         require_once(base_app . 'classes/PayrollEngine.php');
-        $emp = (int)($_POST['employee_id'] ?? 0);
+        $emp = \App\Support\Input::int($_POST['employee_id'] ?? 0);
         $asOf = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_POST['as_of'] ?? '')) ? (string)$_POST['as_of'] : date('Y-m-d');
         $basic = max(0.0, (float)($_POST['basic_salary'] ?? 0));
         $freq = (string)($_POST['pay_frequency'] ?? 'Monthly');
@@ -1224,14 +1247,14 @@ class Master extends DBConnection
 
     public function invite_employee_portal()
     {
-        return $this->container->make(\App\Services\EmployeePortalService::class)->invite((int)($_POST['employee_id'] ?? 0));
+        return $this->container->make(\App\Services\EmployeePortalService::class)->invite(\App\Support\Input::int($_POST['employee_id'] ?? 0));
     }
 
     /** Creates the staff login for an employee and emails the link where they choose their own password. */
     public function grant_staff_login()
     {
         $tenant = (int)$this->settings->active_tenant_id();
-        $roleId = (int)($_POST['role_id'] ?? 0);
+        $roleId = \App\Support\Input::int($_POST['role_id'] ?? 0);
         // A person managing users can only give a login the access they hold themselves (the developer is not limited).
         $can = fn(string $k): bool => $this->settings->can_access($k);
         if (!$this->settings->is_super_admin()) {
@@ -1247,18 +1270,18 @@ class Master extends DBConnection
         }
         $svc = new \App\Services\StaffAccessService($this->conn);
         $email = trim((string)($_POST['email'] ?? ''));
-        $r = $svc->grant($tenant, (int)($_POST['employee_id'] ?? 0), $email, $roleId);
+        $r = $svc->grant($tenant, \App\Support\Input::int($_POST['employee_id'] ?? 0), $email, $roleId);
         if (!$r['ok']) {
             return json_encode(['status' => 'failed', 'msg' => $r['msg']]);
         }
-        $this->settings->log_audit('Staff login created', 'User Management', "Staff login #{$r['user_id']} created for employee #" . (int)($_POST['employee_id'] ?? 0) . " with role #{$roleId}.");
+        $this->settings->log_audit('Staff login created', 'User Management', "Staff login #{$r['user_id']} created for employee #" . \App\Support\Input::int($_POST['employee_id'] ?? 0) . " with role #{$roleId}.");
         return json_encode($this->staff_invite_mail($email, (string)($_POST['name'] ?? $email), $r['token'], 'Staff login created.'));
     }
 
     /** HR or an administrator switches off the staff login of someone who has left. */
     public function disable_leaver_login()
     {
-        $userId = (int)($_POST['user_id'] ?? 0);
+        $userId = \App\Support\Input::int($_POST['user_id'] ?? 0);
         $r = (new \App\Services\StaffAccessService($this->conn))->disableLeaverLogin((int)$this->settings->active_tenant_id(), $userId);
         if ($r['ok']) {
             $this->settings->log_audit('Staff login switched off', 'User Management', "Staff login #{$userId} switched off because the employee has left.");
@@ -1269,7 +1292,7 @@ class Master extends DBConnection
     public function resend_staff_login()
     {
         $svc = new \App\Services\StaffAccessService($this->conn);
-        $r = $svc->resend((int)$this->settings->active_tenant_id(), (int)($_POST['user_id'] ?? 0));
+        $r = $svc->resend((int)$this->settings->active_tenant_id(), \App\Support\Input::int($_POST['user_id'] ?? 0));
         if (!$r['ok']) {
             return json_encode(['status' => 'failed', 'msg' => $r['msg']]);
         }
@@ -1303,7 +1326,7 @@ class Master extends DBConnection
 
     public function revoke_employee_portal()
     {
-        return $this->container->make(\App\Services\EmployeePortalService::class)->revoke((int)($_POST['employee_id'] ?? 0));
+        return $this->container->make(\App\Services\EmployeePortalService::class)->revoke(\App\Support\Input::int($_POST['employee_id'] ?? 0));
     }
 
     private function employee_portal_start(array $r): string
@@ -1416,7 +1439,7 @@ class Master extends DBConnection
                 return json_encode(['status' => 'failed', 'msg' => 'Please sign in again.']);
             }
             $svc = new \App\Services\PortalLeaveService($this->conn, $who[1], $who[2]);
-            return $svc->cancel((int)($_POST['id'] ?? 0));
+            return $svc->cancel(\App\Support\Input::int($_POST['id'] ?? 0));
         });
     }
 
