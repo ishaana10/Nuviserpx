@@ -147,7 +147,7 @@ class Master extends DBConnection
 
     public function run_depreciation()
     {
-        return $this->container->make(\App\Services\AssetService::class)->run((string)($_POST['through'] ?? ''));
+        return $this->container->make(\App\Services\AssetService::class)->run(is_scalar($_POST['through'] ?? '') ? (string)($_POST['through'] ?? '') : '');
     }
 
     public function dispose_asset()
