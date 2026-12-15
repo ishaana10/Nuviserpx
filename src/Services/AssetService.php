@@ -142,7 +142,7 @@ class AssetService
     /** Post depreciation through the end of the month containing $through, one journal per month, oldest first. */
     public function run(string $through): string
     {
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $through) || !strtotime($through)) {
+        if (!self::realDate($through)) {
             return $this->fail('Enter a valid date.');
         }
         $through = DepreciationCalc::monthEnd($through);
@@ -214,11 +214,16 @@ class AssetService
     public function dispose(array $post): string
     {
         $t = $this->tenantId();
-        $id = (int)($post['id'] ?? 0);
+        foreach (['id', 'disposal_date', 'proceeds', 'proceeds_account_id', 'cost_account_id'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return $this->fail('Some of the details are not in a valid form. Check them and try again.');
+            }
+        }
+        $id = \App\Support\Input::int($post['id'] ?? 0);
         $date = trim((string)($post['disposal_date'] ?? ''));
         $proceeds = BudgetService::cleanAmount($post['proceeds'] ?? '');
-        $proceedsAcc = (int)($post['proceeds_account_id'] ?? 0);
-        $costAcc = (int)($post['cost_account_id'] ?? 0);
+        $proceedsAcc = \App\Support\Input::int($post['proceeds_account_id'] ?? 0);
+        $costAcc = \App\Support\Input::int($post['cost_account_id'] ?? 0);
 
         $stmt = $this->conn->prepare("SELECT * FROM fixed_assets WHERE id = ? AND tenant_id = ?");
         $stmt->bind_param('ii', $id, $t);
@@ -230,7 +235,7 @@ class AssetService
         if ($a['status'] !== 'registered') {
             return $this->fail($a['status'] === 'disposed' ? 'This asset has already been disposed of.' : 'Only registered assets can be disposed of.');
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) {
+        if (!self::realDate($date)) {
             return $this->fail('Enter the disposal date.');
         }
         if (!empty($a['purchase_date']) && $date < $a['purchase_date']) {
@@ -287,6 +292,11 @@ class AssetService
         $msg = "Asset {$a['asset_number']} disposed of with a " . ($calc['gain'] == 0.0 ? 'no gain or loss' : $word . ' of ' . number_format(abs($calc['gain']), 2)) . '.';
         $this->settings->set_flashdata('success', $msg);
         return json_encode(['status' => 'success', 'msg' => $msg]);
+    }
+
+    private static function realDate(string $d): bool
+    {
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
     }
 
     private function stopped(int $posted, string $why): string
