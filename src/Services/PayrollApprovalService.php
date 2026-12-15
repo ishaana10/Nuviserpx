@@ -52,7 +52,7 @@ class PayrollApprovalService
      */
     public function holdIfRequired(array $payrollIds): bool
     {
-        $payrollIds = array_values(array_filter(array_map('intval', $payrollIds)));
+        $payrollIds = \App\Support\Input::ids($payrollIds);
         if (!$payrollIds) {
             return false;
         }

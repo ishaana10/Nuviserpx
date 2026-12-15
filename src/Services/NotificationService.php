@@ -258,7 +258,7 @@ final class NotificationService
     /** Payslips for these payroll rows are now visible to their employees (posted rows only; held runs are skipped). */
     public function payslipsPosted(int $tenantId, array $payrollIds): void
     {
-        $ids = array_values(array_filter(array_map('intval', $payrollIds), fn ($i) => $i > 0));
+        $ids = \App\Support\Input::ids($payrollIds);
         if ($tenantId <= 0 || !$ids) {
             return;
         }

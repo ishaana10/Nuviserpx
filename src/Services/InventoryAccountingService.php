@@ -406,7 +406,7 @@ class InventoryAccountingService
      */
     public function untrackedIds(array $ids): array
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        $ids = \App\Support\Input::ids($ids);
         if (!$ids) {
             return [];
         }
@@ -441,7 +441,7 @@ class InventoryAccountingService
      */
     public function products(array $ids): array
     {
-        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        $ids = \App\Support\Input::ids($ids);
         if (!$ids) {
             return [];
         }

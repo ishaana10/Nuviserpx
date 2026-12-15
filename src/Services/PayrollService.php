@@ -559,7 +559,7 @@ class PayrollService
     public function savePayrollBatch(array $post): string
     {
         $tenant_id = (int)$this->settings->active_tenant_id();
-        $ids = array_values(array_unique(array_filter(array_map('intval', (array)($post['employee_ids'] ?? [])))));
+        $ids = \App\Support\Input::ids((array)($post['employee_ids'] ?? []));
         if (!$ids) {
             return json_encode(['status' => 'failed', 'msg' => 'Select at least one employee to process.']);
         }

@@ -577,7 +577,7 @@ class LedgerService
     /** Raw lines of posted journals in a period that touch any of the given accounts. */
     public function linesOfJournalsTouching(array $accountIds, string $from, string $to): array
     {
-        $accountIds = array_values(array_filter(array_map('intval', $accountIds)));
+        $accountIds = \App\Support\Input::ids($accountIds);
         if (!$accountIds) {
             return [];
         }

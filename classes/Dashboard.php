@@ -108,7 +108,7 @@ switch ($action) {
             : dash_out(['status' => 'failed', 'msg' => 'You need to keep at least one dashboard.'], 422);
 
     case 'reorder':
-        $ids = isset($_POST['ids']) && is_array($_POST['ids']) ? array_map('intval', $_POST['ids']) : [];
+        $ids = isset($_POST['ids']) && is_array($_POST['ids']) ? \App\Support\Input::ids($_POST['ids']) : [];
         $service->reorderDashboards($ids);
         dash_out(['status' => 'success']);
 
