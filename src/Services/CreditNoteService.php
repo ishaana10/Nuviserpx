@@ -231,7 +231,7 @@ class CreditNoteService
     private function returnables(array $invoiceIds): array
     {
         $inv = new InventoryAccountingService($this->conn, $this->settings);
-        $ids = array_values(array_unique(array_filter(array_map('intval', $invoiceIds))));
+        $ids = \App\Support\Input::ids($invoiceIds);
         if (!$ids || !$inv->isEnabled()) {
             return [];
         }

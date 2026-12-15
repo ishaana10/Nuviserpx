@@ -8,7 +8,7 @@ function check($n, $c) { global $fail; echo ($c ? 'PASS' : 'FAIL') . " - $n\n"; 
 $bad = [];
 foreach (glob($root . '/classes/*.php') as $f) {
     foreach (file($f) as $i => $line) {
-        if (preg_match('~(intval\(\s*|\(int\)\s*)\$_(POST|GET|REQUEST)\[~', $line)) $bad[] = basename($f) . ':' . ($i + 1);
+        if (preg_match('~(intval\(\s*|\(int\)\s*)\$_(POST|GET|REQUEST)\[~', $line) || preg_match('~array_map\(\s*.intval.\s*,\s*\$_(POST|GET|REQUEST)~', $line)) $bad[] = basename($f) . ':' . ($i + 1);
     }
 }
 check('no request class reads $_POST/$_GET/$_REQUEST straight into intval()/(int)' . ($bad ? ' (' . count($bad) . ': ' . implode(', ', array_slice($bad, 0, 6)) . '...)' : ''), $bad === []);

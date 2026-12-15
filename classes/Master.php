@@ -82,7 +82,10 @@ class Master extends DBConnection
             return json_encode(['status' => 'failed', 'msg' => 'No accounts selected.']);
         }
 
-        $sanitized_ids = array_map('intval', $ids);
+        $sanitized_ids = \App\Support\Input::ids($ids);
+        if ($sanitized_ids === []) {
+            return json_encode(['status' => 'failed', 'msg' => 'No accounts selected.']);
+        }
         $id_list = implode(',', $sanitized_ids);
 
         $upd = $this->conn->query("UPDATE `account_list` SET is_archived = 1 WHERE tenant_id = '{$tenant_id}' AND id IN ({$id_list})");
@@ -96,13 +99,18 @@ class Master extends DBConnection
     {
         $tenant_id = $this->settings->active_tenant_id();
         $ids = $_POST['account_ids'] ?? [];
-        $tax_rate = $this->conn->real_escape_string($_POST['tax_rate'] ?? 'Tax Exempt (0%)');
-
         if (!is_array($ids) || empty($ids)) {
             return json_encode(['status' => 'failed', 'msg' => 'No accounts selected.']);
         }
+        if (isset($_POST['tax_rate']) && (!is_scalar($_POST['tax_rate']) || mb_strlen((string)$_POST['tax_rate']) > 100)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Choose a tax rate.']);
+        }
+        $tax_rate = $this->conn->real_escape_string((string)($_POST['tax_rate'] ?? 'Tax Exempt (0%)'));
 
-        $sanitized_ids = array_map('intval', $ids);
+        $sanitized_ids = \App\Support\Input::ids($ids);
+        if ($sanitized_ids === []) {
+            return json_encode(['status' => 'failed', 'msg' => 'No accounts selected.']);
+        }
         $id_list = implode(',', $sanitized_ids);
 
         $upd = $this->conn->query("UPDATE `account_list` SET tax_rate = '{$tax_rate}' WHERE tenant_id = '{$tenant_id}' AND id IN ({$id_list})");

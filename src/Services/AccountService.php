@@ -29,10 +29,25 @@ class AccountService
     public function saveGroup(array $data): string
     {
         $tenant_id = (int)$this->settings->active_tenant_id();
+        if ($bad = $this->nonScalar($data, ['id', 'name', 'description', 'type', 'status'])) {
+            return $this->fail($bad);
+        }
         $id = (int)($data['id'] ?? 0);
+        if ($id && !$this->groupExists($id, $tenant_id)) {
+            return $this->fail('Group not found.');
+        }
         $name = trim((string)($data['name'] ?? ''));
         if ($name === '') {
             return $this->fail('Enter a group name.');
+        }
+        if (mb_strlen($name) > 150) {
+            return $this->fail('The group name can be at most 150 characters.');
+        }
+        if (mb_strlen((string)($data['description'] ?? '')) > 1000) {
+            return $this->fail('The description can be at most 1000 characters.');
+        }
+        if (isset($data['status']) && $data['status'] !== '' && !in_array((string)$data['status'], ['0', '1'], true)) {
+            return $this->fail('The status must be active or inactive.');
         }
         if ($this->exists('group_list', 'name', $name, $tenant_id, $id)) {
             return $this->fail("A group called “{$name}” already exists.");
@@ -51,6 +66,9 @@ class AccountService
     public function deleteGroup(int $id): string
     {
         $tenant_id = (int)$this->settings->active_tenant_id();
+        if (!$this->groupExists($id, $tenant_id)) {
+            return $this->fail('Group not found.');
+        }
         $stmt = $this->conn->prepare("UPDATE `group_list` SET delete_flag = 1 WHERE id = ? AND tenant_id = ?");
         $stmt->bind_param('ii', $id, $tenant_id);
         if ($stmt->execute()) {
@@ -67,13 +85,27 @@ class AccountService
     public function saveAccount(array $post): string
     {
         $tenant_id = (int)$this->settings->active_tenant_id();
+        if ($bad = $this->nonScalar($post, array_merge(['id'], self::ACCOUNT_FIELDS))) {
+            return $this->fail($bad);
+        }
         $id = (int)($post['id'] ?? 0);
+        if ($id && !$this->accountRow($id, $tenant_id)) {
+            return $this->fail('Account not found.');
+        }
         $fields = $this->pick($post, self::ACCOUNT_FIELDS);
         $fields['name'] = trim((string)($fields['name'] ?? ''));
         $fields['code'] = trim((string)($fields['code'] ?? ''));
 
         if ($fields['name'] === '') {
             return $this->fail('Enter an account name.');
+        }
+        foreach (['name' => [150, 'The account name'], 'tax_rate' => [100, 'The tax rate'], 'bank_name' => [150, 'The bank name'], 'account_number' => [100, 'The account number'], 'description' => [1000, 'The description']] as $f => [$max, $label]) {
+            if (isset($fields[$f]) && mb_strlen((string)$fields[$f]) > $max) {
+                return $this->fail("{$label} can be at most {$max} characters.");
+            }
+        }
+        if (isset($fields['status']) && $fields['status'] !== '' && !in_array((string)$fields['status'], ['0', '1'], true)) {
+            return $this->fail('The status must be active or inactive.');
         }
         if ($fields['code'] !== '' && !preg_match('/^[A-Za-z0-9.\-]{1,20}$/', $fields['code'])) {
             return $this->fail('Account codes can use letters, numbers, dots and dashes (up to 20 characters).');
@@ -163,7 +195,7 @@ class AccountService
         $tenant_id = (int)$this->settings->active_tenant_id();
         $deleted = 0;
         $kept = [];
-        foreach (array_unique(array_map('intval', $ids)) as $id) {
+        foreach (\App\Support\Input::ids($ids) as $id) {
             $acc = $this->accountRow($id, $tenant_id);
             if (!$acc) {
                 continue;
@@ -279,6 +311,25 @@ class AccountService
         $stmt->bind_param('ii', $id, $tenant_id);
         $stmt->execute();
         return $stmt->get_result()->fetch_assoc() ?: null;
+    }
+
+    /** Message when one of the named fields holds a list (or anything but a single value), else null. */
+    private function nonScalar(array $data, array $fields): ?string
+    {
+        foreach ($fields as $f) {
+            if (isset($data[$f]) && !is_scalar($data[$f])) {
+                return 'Some of the details are not in a valid form. Check them and try again.';
+            }
+        }
+        return null;
+    }
+
+    private function groupExists(int $id, int $tenant_id): bool
+    {
+        $stmt = $this->conn->prepare("SELECT 1 FROM `group_list` WHERE id = ? AND tenant_id = ? AND delete_flag = 0");
+        $stmt->bind_param('ii', $id, $tenant_id);
+        $stmt->execute();
+        return (bool)$stmt->get_result()->fetch_assoc();
     }
 
     private function fail(string $msg): string

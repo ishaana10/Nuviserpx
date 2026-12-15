@@ -219,7 +219,7 @@ class PriceListService
         if (!$this->find($listId)) {
             return $this->fail('Price list not found.');
         }
-        $ids = array_values(array_unique(array_filter(array_map('intval', $partyIds))));
+        $ids = \App\Support\Input::ids($partyIds);
         $this->conn->begin_transaction();
         try {
             $clr = $this->conn->prepare("UPDATE party_list SET price_list_id = NULL WHERE price_list_id = ? AND tenant_id = ?");

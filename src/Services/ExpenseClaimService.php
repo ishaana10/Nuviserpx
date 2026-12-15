@@ -257,7 +257,7 @@ class ExpenseClaimService
     public function reimburse(array $ids, int $bank, string $date, string $reference = ''): string
     {
         $t = $this->tenantId();
-        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn($i) => $i > 0)));
+        $ids = \App\Support\Input::ids($ids);
         if (!$ids) return $this->fail('Select at least one approved claim.');
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) return $this->fail('Enter the payment date.');
         if ($date > date('Y-m-d')) return $this->fail('The payment date cannot be in the future.');
