@@ -803,7 +803,7 @@ class Master extends DBConnection
 
     public function reverse_journal()
     {
-        return $this->container->make(JournalService::class)->reverseJournal(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['date'] ?? ''));
+        return $this->container->make(JournalService::class)->reverseJournal(\App\Support\Input::int($_POST['id'] ?? 0), (is_scalar($_POST['date'] ?? '') ? (string)($_POST['date'] ?? '') : 'invalid'));
     }
 
     public function set_period_lock()
