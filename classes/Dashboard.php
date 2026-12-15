@@ -77,7 +77,7 @@ switch ($action) {
            : dash_out(['status' => 'failed', 'msg' => 'You have reached the maximum number of dashboards.'], 422);
 
     case 'save':
-        if ((int)($_POST['id'] ?? 0) === 0 && isset($_POST['layout'])) {
+        if (\App\Support\Input::int($_POST['id'] ?? 0) === 0 && isset($_POST['layout'])) {
             // The starter dashboard could not be stored earlier (id 0): store it now.
             $decoded = json_decode((string)$_POST['layout'], true);
             $d = is_array($decoded) ? $service->createDashboard((string)($_POST['name'] ?? 'Overview'), $decoded) : null;
@@ -98,12 +98,12 @@ switch ($action) {
             }
             $changes['layout'] = $decoded;
         }
-        $d = $service->saveDashboard((int)($_POST['id'] ?? 0), $changes);
+        $d = $service->saveDashboard(\App\Support\Input::int($_POST['id'] ?? 0), $changes);
         $d ? dash_out(['status' => 'success', 'dashboard' => $d])
            : dash_out(['status' => 'failed', 'msg' => 'Dashboard not found.'], 404);
 
     case 'delete':
-        $service->deleteDashboard((int)($_POST['id'] ?? 0))
+        $service->deleteDashboard(\App\Support\Input::int($_POST['id'] ?? 0))
             ? dash_out(['status' => 'success'])
             : dash_out(['status' => 'failed', 'msg' => 'You need to keep at least one dashboard.'], 422);
 

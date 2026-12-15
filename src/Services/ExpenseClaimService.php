@@ -75,14 +75,24 @@ class ExpenseClaimService
     public static function validateClaim(array $c, string $today): array
     {
         $err = [];
-        $amount = is_numeric($c['amount'] ?? null) ? round((float)$c['amount'], 2) : 0.0;
+        foreach (['amount', 'claim_date', 'category', 'employee_id', 'description'] as $k) {
+            if (isset($c[$k]) && !is_scalar($c[$k])) return ['Some of the details are not in a valid form. Check them and try again.'];
+        }
+        $rawAmount = trim((string)($c['amount'] ?? ''));
+        $amount = preg_match('/^(\d+\.?\d*|\.\d+)$/', $rawAmount) ? round((float)$rawAmount, 2) : 0.0;
         if ($amount <= 0 || $amount > self::MAX_AMOUNT) $err[] = 'Enter an amount above zero and up to ' . number_format(self::MAX_AMOUNT, 2) . '.';
         $d = (string)($c['claim_date'] ?? '');
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || !strtotime($d)) $err[] = 'Enter the date of the expense.';
+        if (!self::realDate($d)) $err[] = 'Enter the date of the expense.';
         elseif ($d > $today) $err[] = 'The expense date cannot be in the future.';
         if (trim((string)($c['category'] ?? '')) === '') $err[] = 'Choose a category.';
-        if ((int)($c['employee_id'] ?? 0) <= 0) $err[] = 'Choose the employee.';
+        if (!ctype_digit(trim((string)($c['employee_id'] ?? ''))) || (int)$c['employee_id'] <= 0) $err[] = 'Choose the employee.';
+        if (mb_strlen((string)($c['description'] ?? '')) > 2000) $err[] = 'The description can be at most 2000 characters.';
         return $err;
+    }
+
+    private static function realDate(string $d): bool
+    {
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
     }
 
     /** Pure: the expense account for an approval. A chosen account wins, then the category's, else 0. */
@@ -114,6 +124,9 @@ class ExpenseClaimService
     public function saveCategory(array $p): string
     {
         $t = $this->tenantId();
+        foreach (['id', 'name', 'account_id', 'status'] as $k) {
+            if (isset($p[$k]) && !is_scalar($p[$k])) return $this->fail('Some of the details are not in a valid form. Check them and try again.');
+        }
         $id = (int)($p['id'] ?? 0);
         $name = trim((string)($p['name'] ?? ''));
         $acc = (int)($p['account_id'] ?? 0);
@@ -122,6 +135,10 @@ class ExpenseClaimService
         if ($acc > 0 && !$this->isExpenseAccount($acc)) return $this->fail('Choose one of this company\'s expense accounts.');
         $accSql = $acc > 0 ? $acc : null;
         if ($id > 0) {
+            $own = $this->conn->prepare("SELECT id FROM expense_categories WHERE id = ? AND tenant_id = ?");
+            $own->bind_param('ii', $id, $t);
+            $own->execute();
+            if (!$own->get_result()->fetch_assoc()) return $this->fail('Category not found.');
             $s = $this->conn->prepare("UPDATE expense_categories SET name = ?, account_id = ?, status = ? WHERE id = ? AND tenant_id = ?");
             $s->bind_param('siiii', $name, $accSql, $status, $id, $t);
         } else {
@@ -259,7 +276,7 @@ class ExpenseClaimService
         $t = $this->tenantId();
         $ids = \App\Support\Input::ids($ids);
         if (!$ids) return $this->fail('Select at least one approved claim.');
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) return $this->fail('Enter the payment date.');
+        if (!self::realDate($date)) return $this->fail('Enter the payment date.');
         if ($date > date('Y-m-d')) return $this->fail('The payment date cannot be in the future.');
         $b = $this->conn->prepare("SELECT id FROM account_list WHERE id = ? AND tenant_id = ? AND delete_flag = 0 AND status = 1 AND type = 'Bank'");
         $b->bind_param('ii', $bank, $t);
