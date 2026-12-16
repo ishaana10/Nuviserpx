@@ -17,6 +17,20 @@ class RoleService
 
     public function saveRole(array $post): string
     {
+        foreach (['id', 'name', 'description', 'status'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
+        if (isset($post['id']) && $post['id'] !== '' && !ctype_digit(trim((string)$post['id']))) {
+            return json_encode(['status' => 'failed', 'msg' => 'Role not found.']);
+        }
+        if (isset($post['status']) && $post['status'] !== '' && !in_array((string)$post['status'], ['0', '1'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Status must be active or inactive.']);
+        }
+        if (mb_strlen(trim((string)($post['name'] ?? ''))) > 150) {
+            return json_encode(['status' => 'failed', 'msg' => 'The name can be at most 150 characters.']);
+        }
         $id = $post['id'] ?? null;
         $name = $post['name'] ?? null;
         $description = $post['description'] ?? null;
@@ -50,6 +64,9 @@ class RoleService
         }
 
         $before = !empty($id) ? ($this->conn->query("SELECT * FROM `roles` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'")->fetch_assoc() ?: []) : [];
+        if (!empty($id) && !$before) {
+            return json_encode(['status' => 'failed', 'msg' => 'Role not found.']);
+        }
         if (empty($id)) {
             $sql = "INSERT INTO `roles` SET
 				`tenant_id` = '{$tenant_id}',
@@ -101,6 +118,20 @@ class RoleService
 
     public function saveApiKey(array $post): string
     {
+        foreach (['id', 'name', 'status'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
+        if (isset($post['id']) && $post['id'] !== '' && !ctype_digit(trim((string)$post['id']))) {
+            return json_encode(['status' => 'failed', 'msg' => 'API key not found.']);
+        }
+        if (isset($post['status']) && $post['status'] !== '' && !in_array((string)$post['status'], ['0', '1'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Status must be active or inactive.']);
+        }
+        if (mb_strlen(trim((string)($post['name'] ?? ''))) > 150) {
+            return json_encode(['status' => 'failed', 'msg' => 'The name can be at most 150 characters.']);
+        }
         $id = $post['id'] ?? null;
         $name = $post['name'] ?? null;
         $permissions = $post['permissions'] ?? null;
@@ -123,6 +154,12 @@ class RoleService
         $permissions = implode(',', $scopes);
         $status = isset($status) ? (int)$status : 1;
 
+        if (!empty($id)) {
+            $exists = $this->conn->query("SELECT id FROM `api_keys` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+            if (!$exists || $exists->num_rows === 0) {
+                return json_encode(['status' => 'failed', 'msg' => 'API key not found.']);
+            }
+        }
         if (empty($id)) {
             // Only the hash is stored; the key itself is returned once, below, and never again.
             $newKey = \App\Support\ApiKey::generate();
