@@ -40,6 +40,11 @@ class CompanyAdminService
     /** @return string|null the first problem with the administrator details, or null when they are fine */
     public static function problem(mysqli $conn, array $in): ?string
     {
+        foreach (['admin_firstname', 'admin_lastname', 'admin_email', 'admin_username', 'admin_password'] as $k) {
+            if (isset($in[$k]) && !is_scalar($in[$k])) {
+                return 'Some of the administrator details are not in a valid form. Check them and try again.';
+            }
+        }
         $first = trim((string)($in['admin_firstname'] ?? ''));
         $last = trim((string)($in['admin_lastname'] ?? ''));
         $email = trim((string)($in['admin_email'] ?? ''));
@@ -47,6 +52,9 @@ class CompanyAdminService
         $pass = (string)($in['admin_password'] ?? '');
         if ($first === '' || $last === '' || $user === '') {
             return 'Enter the company administrator\'s first name, last name and username.';
+        }
+        if (mb_strlen($first) > 250 || mb_strlen($last) > 250 || mb_strlen($user) > 100 || mb_strlen($email) > 255) {
+            return 'The administrator\'s names can be at most 250 characters, the username 100 and the email 255.';
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return 'Enter a valid email address for the company administrator.';

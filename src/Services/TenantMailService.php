@@ -56,14 +56,27 @@ class TenantMailService
     public function save(array $post): string
     {
         $t = (int)$this->settings->active_tenant_id();
+        foreach (self::FIELDS as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
         $enabled = !empty($post['smtp_enabled']) ? 1 : 0;
         $host = trim((string)($post['smtp_host'] ?? ''));
         $port_text = trim((string)($post['smtp_port'] ?? ''));
-        $enc = in_array(($post['smtp_encryption'] ?? 'tls'), ['ssl', 'tls', 'none'], true) ? $post['smtp_encryption'] : 'tls';
+        $enc = (string)($post['smtp_encryption'] ?? '') === '' ? 'tls' : (string)$post['smtp_encryption'];
+        if (!in_array($enc, ['ssl', 'tls', 'none'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Choose SSL, TLS or none for the encryption.']);
+        }
         $user = trim((string)($post['smtp_user'] ?? ''));
         $from_email = strtolower(trim((string)($post['smtp_from_email'] ?? '')));
         $from_name = trim((string)($post['smtp_from_name'] ?? ''));
 
+        foreach (['SMTP host' => $host, 'username' => $user, 'from address' => $from_email, 'from name' => $from_name, 'password' => (string)($post['smtp_pass'] ?? '')] as $label => $v) {
+            if (mb_strlen($v) > 255) {
+                return json_encode(['status' => 'failed', 'msg' => "The {$label} can be at most 255 characters."]);
+            }
+        }
         if ($port_text !== '' && (!ctype_digit($port_text) || (int)$port_text < 1 || (int)$port_text > 65535)) {
             return json_encode(['status' => 'failed', 'msg' => 'The port is a number from 1 to 65535, like 587 or 465.']);
         }
@@ -112,6 +125,9 @@ class TenantMailService
     /** Sends a test message to the address typed in, or to the signed-in user's own address when none is given. */
     public function test(array $post = []): string
     {
+        if (isset($post['to']) && !is_scalar($post['to'])) {
+            return json_encode(['status' => 'failed', 'msg' => 'Enter a valid email address to send the test to.']);
+        }
         $to = trim((string)($post['to'] ?? ''));
         if ($to !== '') {
             if (!filter_var($to, \FILTER_VALIDATE_EMAIL)) {
