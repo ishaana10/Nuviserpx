@@ -14,12 +14,44 @@ class EmployeeService
         private readonly SystemSettings $settings
     ) {}
 
+    /** True when any posted value is a list (or nested list) where a single value belongs. */
+    private static function hasList(array $post): bool
+    {
+        foreach ($post as $v) {
+            if (is_array($v) || is_object($v)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function listRefused(): string
+    {
+        return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+    }
+
+    /** @return array<string,int> column => maximum characters, for the text columns of employee_list */
+    private function employeeTextLimits(): array
+    {
+        $out = [];
+        $q = $this->conn->query("SHOW COLUMNS FROM `employee_list`");
+        while ($q && ($c = $q->fetch_assoc())) {
+            if (preg_match('/^(?:var)?char\((\d+)\)/i', (string)$c['Type'], $m)) {
+                $out[$c['Field']] = (int)$m[1];
+            }
+        }
+        return $out;
+    }
+
     public function saveEmployee(array $post): string
     {
+        if (self::hasList($post)) {
+            return self::listRefused();
+        }
         $id = $post['id'] ?? null;
         $employee_code = $post['employee_code'] ?? null;
         $tenant_id = $this->settings->active_tenant_id();
-        $id = isset($id) ? intval($id) : 0;
+        $id = isset($id) ? \App\Support\Input::int($id) : 0;
         if (isset($post['employee_code'])) {
             $post['employee_code'] = $employee_code = trim((string)$post['employee_code']);
         }
@@ -110,6 +142,20 @@ class EmployeeService
             return 'Employee not found.';
         }
         $has = fn($k) => array_key_exists($k, $post);
+        foreach ($this->employeeTextLimits() as $col => $max) {
+            if ($has($col) && mb_strlen((string)$post[$col]) > $max) {
+                return 'That is too long for ' . str_replace('_', ' ', $col) . ' (at most ' . $max . ' characters).';
+            }
+        }
+        $plainNum = fn($v) => (bool)preg_match('/^(\d+\.?\d*|\.\d+)$/', trim((string)$v));
+        foreach (['ytd_opening_gross' => 'opening gross', 'ytd_opening_paye' => 'opening PAYE'] as $k => $label) {
+            if ($has($k) && trim((string)$post[$k]) !== '' && (!$plainNum($post[$k]) || (float)$post[$k] > 9999999999.99)) {
+                return "Enter a plain amount for {$label} (zero or more).";
+            }
+        }
+        if ($has('fnpf_employer_voluntary') && trim((string)$post['fnpf_employer_voluntary']) !== '' && (!$plainNum($post['fnpf_employer_voluntary']) || (float)$post['fnpf_employer_voluntary'] > 100)) {
+            return 'The voluntary FNPF rate must be a plain number from 0 to 100.';
+        }
         if (($new || $has('employee_code')) && trim((string)($post['employee_code'] ?? '')) === '') {
             return 'Enter an employee code.';
         }
@@ -130,7 +176,7 @@ class EmployeeService
             return 'The leaving date cannot be before the joining date.';
         }
         foreach (['annual_salary' => 'annual salary', 'salary' => 'salary'] as $k => $label) {
-            if ($has($k) && trim((string)$post[$k]) !== '' && (!is_numeric($post[$k]) || (float)$post[$k] < 0 || (float)$post[$k] > 100000000)) {
+            if ($has($k) && trim((string)$post[$k]) !== '' && (!$plainNum($post[$k]) || (float)$post[$k] > 100000000)) {
                 return "Enter a valid {$label} (zero or more).";
             }
         }
@@ -185,6 +231,9 @@ class EmployeeService
 
     public function saveAttendance(array $post): string
     {
+        if (self::hasList($post)) {
+            return self::listRefused();
+        }
         $scope = $this->settings->employee_scope('attendance');
         if ($scope !== null) {
             if ($scope <= 0) {
@@ -199,7 +248,7 @@ class EmployeeService
         $check_in = $post['check_in'] ?? null;
         $check_out = $post['check_out'] ?? null;
         $tenant_id = $this->settings->active_tenant_id();
-        $id = isset($id) ? intval($id) : 0;
+        $id = isset($id) ? \App\Support\Input::int($id) : 0;
         $status = strtolower(trim((string)($status ?? 'present')));
         if (!in_array($status, ['present', 'absent', 'late', 'half_day'], true)) {
             return json_encode(['status' => 'failed', 'msg' => 'Choose a valid attendance status.']);
@@ -280,6 +329,12 @@ class EmployeeService
 
     public function saveLeave(array $post): string
     {
+        if (self::hasList($post)) {
+            return self::listRefused();
+        }
+        if (mb_strlen((string)($post['reason'] ?? '')) > 1000) {
+            return json_encode(['status' => 'failed', 'msg' => 'The reason can be at most 1000 characters.']);
+        }
         $tenant_id = $this->settings->active_tenant_id();
         $id = isset($post['id']) ? intval($post['id']) : 0;
         // Whitelist columns (no arbitrary POST keys as column names).
