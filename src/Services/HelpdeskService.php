@@ -20,6 +20,16 @@ class HelpdeskService
 
     public function save_ticket()
     {
+        foreach (['subject', 'id', 'party_id', 'priority', 'status', 'assigned_to', 'initial_message'] as $k) {
+            if (isset($_POST[$k]) && !is_scalar($_POST[$k])) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
+        foreach (['id', 'party_id', 'assigned_to'] as $k) {
+            if (isset($_POST[$k]) && trim((string)$_POST[$k]) !== '' && !ctype_digit(trim((string)$_POST[$k]))) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
         $tenant_id = $this->settings->active_tenant_id();
         $user_id = $this->settings->userdata('id');
         $subject = $_POST['subject'] ?? null;
@@ -33,6 +43,12 @@ class HelpdeskService
         $subject = trim((string)$subject);
         if ($subject === '') {
             return json_encode(['status' => 'failed', 'msg' => 'Ticket Subject is required.']);
+        }
+        if (mb_strlen($subject) > 250) {
+            return json_encode(['status' => 'failed', 'msg' => 'The subject can be at most 250 characters.']);
+        }
+        if (mb_strlen((string)$initial_message) > 5000) {
+            return json_encode(['status' => 'failed', 'msg' => 'The message can be at most 5000 characters.']);
         }
         if ($priority !== null && $priority !== '' && !in_array((string)$priority, ['low', 'medium', 'high', 'urgent'], true)) {
             return json_encode(['status' => 'failed', 'msg' => 'Choose a priority from the list.']);
@@ -114,7 +130,7 @@ class HelpdeskService
     {
         $tenant_id = (int)$this->settings->active_tenant_id();
         $post = $post ?? $_POST;
-        $id = (int)($post['id'] ?? 0);
+        $id = \App\Support\Input::int($post['id'] ?? 0);
         $stmt = $this->conn->prepare("SELECT ticket_code FROM `tickets` WHERE id = ? AND tenant_id = ?");
         $stmt->bind_param('ii', $id, $tenant_id);
         $stmt->execute();
@@ -145,6 +161,14 @@ class HelpdeskService
 
     public function reply_ticket()
     {
+        foreach (['ticket_id', 'message', 'status'] as $k) {
+            if (isset($_POST[$k]) && !is_scalar($_POST[$k])) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
+        if (isset($_POST['ticket_id']) && trim((string)$_POST['ticket_id']) !== '' && !ctype_digit(trim((string)$_POST['ticket_id']))) {
+            return json_encode(['status' => 'failed', 'msg' => 'Ticket not found.']);
+        }
         $tenant_id = $this->settings->active_tenant_id();
         $user_id = $this->settings->userdata('id');
         $ticket_id = $_POST['ticket_id'] ?? null;
@@ -152,8 +176,15 @@ class HelpdeskService
         $status = $_POST['status'] ?? null;
 
         $t_id = intval($ticket_id ?? 0);
-        if ($t_id <= 0 || empty($message)) {
+        $message = trim((string)$message);
+        if ($t_id <= 0 || $message === '') {
             return json_encode(['status' => 'failed', 'msg' => 'Message content is required.']);
+        }
+        if (mb_strlen($message) > 5000) {
+            return json_encode(['status' => 'failed', 'msg' => 'The message can be at most 5000 characters.']);
+        }
+        if ((string)$status !== '' && !in_array((string)$status, ['new', 'in_progress', 'waiting_client', 'resolved', 'closed'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Choose a status from the list.']);
         }
 
         // The ticket has to belong to this company.

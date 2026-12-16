@@ -138,9 +138,13 @@ class TicketSlaService
     {
         $rows = [];
         foreach (self::PRIORITIES as $p) {
+            if (!is_scalar($response[$p] ?? '') || !is_scalar($resolve[$p] ?? '')) {
+                return [[], ucfirst($p) . ': enter hours between 0.25 and 720 for both targets.'];
+            }
             $r = trim(str_replace(',', '', (string)($response[$p] ?? '')));
             $x = trim(str_replace(',', '', (string)($resolve[$p] ?? '')));
-            if (!is_numeric($r) || !is_numeric($x) || (float)$r < 0.25 || (float)$x < 0.25 || (float)$r > 720 || (float)$x > 720) {
+            $plain = '/^(\d+\.?\d*|\.\d+)$/';
+            if (preg_match($plain, $r) !== 1 || preg_match($plain, $x) !== 1 || (float)$r < 0.25 || (float)$x < 0.25 || (float)$r > 720 || (float)$x > 720) {
                 return [[], ucfirst($p) . ': enter hours between 0.25 and 720 for both targets.'];
             }
             if ((float)$r > (float)$x) {
