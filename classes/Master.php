@@ -266,6 +266,9 @@ class Master extends DBConnection
     public function preview_landed_cost()
     {
         $svc = $this->container->make(\App\Services\LandedCostService::class);
+        if ($bad = $this->listInPost(['grn_id', 'basis'])) {
+            return $bad;
+        }
         $grnId = \App\Support\Input::int($_POST['grn_id'] ?? 0);
         if (!$svc->receipt($grnId)) {
             return json_encode(['status' => 'failed', 'msg' => 'That goods receipt was not found.']);

@@ -85,18 +85,24 @@ class LandedCostService
     {
         $out = [];
         foreach ($amt as $i => $a) {
+            if (is_array($a) || is_array($desc[$i] ?? '')) {
+                return [[], 'Each charge needs a description and an amount.'];
+            }
             $d = trim((string)($desc[$i] ?? ''));
             $raw = trim(str_replace(',', '', (string)$a));
             if ($raw === '' && $d === '') {
                 continue;
             }
-            if (!is_numeric($raw) || (float)$raw <= 0) {
-                return [[], 'Each charge needs an amount above zero.'];
+            if (!preg_match('/^(\d+\.?\d*|\.\d+)$/', $raw) || (float)$raw <= 0 || (float)$raw > 9999999999.99) {
+                return [[], 'Each charge needs a plain amount above zero (up to 9,999,999,999.99).'];
             }
             if ($d === '') {
                 return [[], 'Give each charge a description, such as Freight or Customs duty.'];
             }
-            $out[] = ['description' => mb_substr($d, 0, 150), 'amount' => round((float)$raw, 2)];
+            if (mb_strlen($d) > 150) {
+                return [[], 'A charge description can be at most 150 characters.'];
+            }
+            $out[] = ['description' => $d, 'amount' => round((float)$raw, 2)];
         }
         if (!$out) {
             return [[], 'Enter at least one charge.'];
@@ -182,7 +188,12 @@ class LandedCostService
     public function post(array $post): string
     {
         $t = $this->tenant();
-        $grnId = (int)($post['grn_id'] ?? 0);
+        foreach (['grn_id', 'basis', 'cost_date', 'credit_account_id', 'notes'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
+        $grnId = \App\Support\Input::int($post['grn_id'] ?? 0);
         $grn = $this->receipt($grnId);
         if (!$grn || $grn['status'] === 'cancelled') {
             return json_encode(['status' => 'failed', 'msg' => 'That goods receipt was not found.']);
@@ -191,10 +202,25 @@ class LandedCostService
         if ($err) {
             return json_encode(['status' => 'failed', 'msg' => $err]);
         }
-        $basis = ($post['basis'] ?? 'value') === 'qty' ? 'qty' : 'value';
-        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($post['cost_date'] ?? '')) ? (string)$post['cost_date'] : date('Y-m-d');
-        $creditId = (int)($post['credit_account_id'] ?? 0);
-        $notes = mb_substr(trim((string)($post['notes'] ?? '')), 0, 500);
+        $basis = (string)($post['basis'] ?? 'value');
+        if ($basis === '') {
+            $basis = 'value';
+        }
+        if (!in_array($basis, ['value', 'qty'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Choose whether to spread the charges by value or by quantity.']);
+        }
+        $date = trim((string)($post['cost_date'] ?? ''));
+        if ($date === '') {
+            $date = date('Y-m-d');
+        }
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $dm) || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
+            return json_encode(['status' => 'failed', 'msg' => 'Enter a real date for the landed cost.']);
+        }
+        $creditId = \App\Support\Input::int($post['credit_account_id'] ?? 0);
+        $notes = trim((string)($post['notes'] ?? ''));
+        if (mb_strlen($notes) > 500) {
+            return json_encode(['status' => 'failed', 'msg' => 'Notes can be at most 500 characters.']);
+        }
 
         $lockName = "landed_{$t}_{$grnId}";
         $got = $this->conn->query("SELECT GET_LOCK('" . $this->conn->real_escape_string($lockName) . "', 5) AS l")->fetch_assoc();
