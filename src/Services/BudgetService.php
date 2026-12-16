@@ -117,8 +117,8 @@ class BudgetService
     public function saveBudget(array $post): string
     {
         $tenant = (int)$this->settings->active_tenant_id();
-        $fyStart = trim((string)($post['fy_start'] ?? ''));
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fyStart) || !strtotime($fyStart)) {
+        $fyStart = is_scalar($post['fy_start'] ?? '') ? trim((string)($post['fy_start'] ?? '')) : '';
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $fyStart, $dm) !== 1 || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
             return $this->fail('Choose a financial year.');
         }
         $months = self::fyMonths($fyStart);

@@ -27,6 +27,14 @@ class CurrencyService
         $exchange_rate = $_POST['exchange_rate'] ?? null;
         $is_default = $_POST['is_default'] ?? null;
         $id = $_POST['id'] ?? null;
+        foreach ([$code, $name, $symbol, $exchange_rate, $is_default, $id] as $v) {
+            if (is_array($v)) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
+        if ($id !== null && $id !== '' && !ctype_digit(trim((string)$id))) {
+            return json_encode(['status' => 'failed', 'msg' => 'That currency was not found.']);
+        }
 
         $code = strtoupper(trim((string)$code));
         $name = trim((string)$name);
@@ -37,14 +45,25 @@ class CurrencyService
         if (!preg_match('/^[A-Z]{3}$/', $code)) {
             return json_encode(['status' => 'failed', 'msg' => 'The currency code is three letters, like USD.']);
         }
+        if (mb_strlen($name) > 100 || mb_strlen($symbol) > 10) {
+            return json_encode(['status' => 'failed', 'msg' => 'The name can be at most 100 characters and the symbol 10.']);
+        }
         $rate_text = trim((string)$exchange_rate);
         if ($rate_text === '') {
             $rate_text = '1';
         }
-        if (!preg_match('/^(\d+\.?\d*|\.\d+)$/', $rate_text) || (float)$rate_text <= 0) {
-            return json_encode(['status' => 'failed', 'msg' => 'The exchange rate must be a number greater than zero.']);
+        if (!preg_match('/^(\d+\.?\d*|\.\d+)$/', $rate_text) || (float)$rate_text <= 0 || (float)$rate_text > 999999.999999) {
+            return json_encode(['status' => 'failed', 'msg' => 'The exchange rate must be a number greater than zero and under 1,000,000.']);
         }
         $dup_id = !empty($id) ? intval($id) : 0;
+        if ($dup_id > 0) {
+            $here = $this->conn->prepare("SELECT id FROM `currencies` WHERE id = ? AND `tenant_id` = ?");
+            $here->bind_param('ii', $dup_id, $tenant_id);
+            $here->execute();
+            if ($here->get_result()->num_rows === 0) {
+                return json_encode(['status' => 'failed', 'msg' => 'That currency was not found.']);
+            }
+        }
         $dup = $this->conn->prepare("SELECT id FROM `currencies` WHERE `tenant_id` = ? AND `code` = ? AND id <> ? LIMIT 1");
         $dup->bind_param('isi', $tenant_id, $code, $dup_id);
         $dup->execute();
@@ -85,9 +104,12 @@ class CurrencyService
     public function delete_currency()
     {
         $tenant_id = $this->settings->active_tenant_id();
-        $id = intval($_POST['id'] ?? 0);
+        $id = \App\Support\Input::int($_POST['id'] ?? 0);
 
-        $del = $this->conn->query("DELETE FROM `currencies` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}' AND `is_default` = 0");
+        $del = $id > 0 && $this->conn->query("DELETE FROM `currencies` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}' AND `is_default` = 0");
+        if ($del && $this->conn->affected_rows === 0) {
+            return json_encode(['status' => 'failed', 'msg' => 'Currency not found, or it is the base currency.']);
+        }
         if ($del) {
             $this->settings->log_audit("Deleted Currency", "Currencies", "ID #{$id}");
             return json_encode(['status' => 'success', 'msg' => 'Currency deleted successfully.']);
