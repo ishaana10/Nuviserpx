@@ -55,6 +55,17 @@ class PriceListService
         return (int)$this->settings->active_tenant_id();
     }
 
+    /** True when any of these keys of $post holds a list instead of a single value. */
+    private static function hasList(array $post, array $keys): bool
+    {
+        foreach ($keys as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private function ok(string $msg, array $extra = []): string
     {
         $this->settings->set_flashdata('success', $msg);
@@ -116,11 +127,21 @@ class PriceListService
     public function saveList(array $post): string
     {
         $t = $this->tenantId();
-        $id = (int)($post['id'] ?? 0);
-        $name = mb_substr(trim((string)($post['name'] ?? '')), 0, 100);
+        if (self::hasList($post, ['id', 'name', 'status'])) {
+            return $this->fail('Some of the details are not in a valid form. Check them and try again.');
+        }
+        $idRaw = trim((string)($post['id'] ?? ''));
+        if ($idRaw !== '' && !ctype_digit($idRaw)) {
+            return $this->fail('Price list not found.');
+        }
+        $id = (int)$idRaw;
+        $name = trim((string)($post['name'] ?? ''));
         $status = !empty($post['status']) ? 1 : 0;
         if ($name === '') {
             return $this->fail('Give the price list a name.');
+        }
+        if (mb_strlen($name) > 100) {
+            return $this->fail('The price list name can be at most 100 characters.');
         }
         $dup = $this->conn->prepare("SELECT 1 FROM price_lists WHERE tenant_id = ? AND name = ? AND id <> ? LIMIT 1");
         $dup->bind_param('isi', $t, $name, $id);
@@ -177,8 +198,11 @@ class PriceListService
     public function saveItem(array $post): string
     {
         $t = $this->tenantId();
-        $listId = (int)($post['price_list_id'] ?? 0);
-        $pid = (int)($post['product_id'] ?? 0);
+        if (self::hasList($post, ['price_list_id', 'product_id', 'min_qty', 'price'])) {
+            return $this->fail('Some of the details are not in a valid form. Check them and try again.');
+        }
+        $listId = \App\Support\Input::int($post['price_list_id'] ?? 0);
+        $pid = \App\Support\Input::int($post['product_id'] ?? 0);
         if (!$this->find($listId)) {
             return $this->fail('Price list not found.');
         }
@@ -194,6 +218,12 @@ class PriceListService
         }
         $min = $e['min_qty'];
         $price = $e['price'];
+        if ($min > 99999999.0) {
+            return $this->fail('The minimum quantity can be at most 99,999,999.');
+        }
+        if ($price > 99999999999999.0) {
+            return $this->fail('The price is too large.');
+        }
         $stmt = $this->conn->prepare("INSERT INTO price_list_items (tenant_id, price_list_id, product_id, min_qty, price) VALUES (?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE price = VALUES(price)");
         $stmt->bind_param('iiidd', $t, $listId, $pid, $min, $price);
@@ -209,6 +239,9 @@ class PriceListService
         $stmt = $this->conn->prepare("DELETE FROM price_list_items WHERE id = ? AND tenant_id = ?");
         $stmt->bind_param('ii', $id, $t);
         $stmt->execute();
+        if ($stmt->affected_rows < 1) {
+            return $this->fail('Price not found.');
+        }
         return $this->ok('Price removed.');
     }
 
@@ -219,7 +252,19 @@ class PriceListService
         if (!$this->find($listId)) {
             return $this->fail('Price list not found.');
         }
-        $ids = \App\Support\Input::ids($partyIds);
+        foreach ($partyIds as $pid) {
+            if (!is_scalar($pid) || !ctype_digit(trim((string)$pid)) || (int)$pid <= 0) {
+                return $this->fail('Some of the customers are not in a valid form.');
+            }
+        }
+        $ids = array_values(array_unique(\App\Support\Input::ids($partyIds)));
+        if ($ids) {
+            $in = implode(',', $ids);
+            $own = $this->conn->query("SELECT COUNT(*) n FROM party_list WHERE id IN ({$in}) AND tenant_id = {$t} AND delete_flag = 0")->fetch_assoc();
+            if ((int)$own['n'] !== count($ids)) {
+                return $this->fail('Some of the customers were not found.');
+            }
+        }
         $this->conn->begin_transaction();
         try {
             $clr = $this->conn->prepare("UPDATE party_list SET price_list_id = NULL WHERE price_list_id = ? AND tenant_id = ?");
@@ -275,9 +320,12 @@ class PriceListService
     public function lookup(array $post): string
     {
         $lines = [];
-        foreach ((array)($post['lines'] ?? []) as $k => $l) {
-            $lines[$k] = ['product_id' => (int)($l['product_id'] ?? 0), 'qty' => (float)($l['qty'] ?? 1)];
+        $raw = is_array($post['lines'] ?? null) ? $post['lines'] : [];
+        foreach ($raw as $k => $l) {
+            $l = is_array($l) ? $l : [];
+            $q = $l['qty'] ?? 1;
+            $lines[$k] = ['product_id' => \App\Support\Input::int($l['product_id'] ?? 0), 'qty' => is_scalar($q) ? (float)$q : 0.0];
         }
-        return json_encode(['status' => 'success', 'prices' => $this->pricesFor((int)($post['party_id'] ?? 0), $lines)]);
+        return json_encode(['status' => 'success', 'prices' => $this->pricesFor(\App\Support\Input::int($post['party_id'] ?? 0), $lines)]);
     }
 }
