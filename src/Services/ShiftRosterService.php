@@ -25,6 +25,11 @@ class ShiftRosterService
         $start_time = $_POST['start_time'] ?? null;
         $end_time = $_POST['end_time'] ?? null;
         $break_duration_mins = $_POST['break_duration_mins'] ?? null;
+        foreach ([$name, $start_time, $end_time, $break_duration_mins] as $v) {
+            if (is_array($v)) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
 
         if (empty($name) || empty($start_time) || empty($end_time)) {
             return json_encode(['status' => 'failed', 'msg' => 'Shift Name, Start Time, and End Time are required.']);
@@ -76,9 +81,14 @@ class ShiftRosterService
         $shift_type_id = $_POST['shift_type_id'] ?? null;
         $start_date = $_POST['start_date'] ?? null;
         $end_date = $_POST['end_date'] ?? null;
+        foreach ([$employee_id, $shift_type_id, $start_date, $end_date] as $v) {
+            if (is_array($v)) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
 
-        $emp_id = intval($employee_id ?? 0);
-        $shift_id = intval($shift_type_id ?? 0);
+        $emp_id = \App\Support\Input::int($employee_id ?? 0);
+        $shift_id = \App\Support\Input::int($shift_type_id ?? 0);
 
         if ($emp_id <= 0 || $shift_id <= 0 || empty($start_date)) {
             return json_encode(['status' => 'failed', 'msg' => 'Employee, Shift Type, and Start Date are required.']);
