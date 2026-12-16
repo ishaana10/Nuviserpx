@@ -223,6 +223,14 @@ class InventoryService
         if ($warehouse_id !== null && $warehouse_id !== '' && !ctype_digit(trim((string)$warehouse_id))) {
             return json_encode(['status' => 'failed', 'msg' => 'That warehouse was not found.']);
         }
+        $batchNo = trim((string)($post['batch_no'] ?? ''));
+        $expiry = trim((string)($post['expiry_date'] ?? ''));
+        if (mb_strlen($batchNo) > 60) {
+            return json_encode(['status' => 'failed', 'msg' => 'The batch number can be at most 60 characters.']);
+        }
+        if ($expiry !== '' && BatchService::cleanExpiry($expiry) === null) {
+            return json_encode(['status' => 'failed', 'msg' => 'Enter a real expiry date, or leave it blank.']);
+        }
         if (mb_strlen((string)$reference) > 100) {
             return json_encode(['status' => 'failed', 'msg' => 'The reference can be at most 100 characters.']);
         }
