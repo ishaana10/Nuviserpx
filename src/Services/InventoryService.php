@@ -208,12 +208,34 @@ class InventoryService
         $tenant_id = $this->settings->active_tenant_id();
         $user_id = $this->settings->userdata('id');
 
+        foreach ([$product_id, $type, $qty, $unit_cost, $warehouse_id, $reference, $notes, $is_absolute, $post['batch_no'] ?? null, $post['expiry_date'] ?? null] as $v) {
+            if (is_array($v)) {
+                return json_encode(['status' => 'failed', 'msg' => 'Each field takes a single value. Nothing was changed.']);
+            }
+        }
+        $plain = static fn($v): bool => $v === null || $v === '' || (is_numeric($v) && preg_match('/^(\d+\.?\d*|\.\d+)$/', trim((string)$v)));
+        if (!$plain($qty) || !$plain($unit_cost) || (float)$qty > 9999999999.99 || (float)$unit_cost > 9999999999.99) {
+            return json_encode(['status' => 'failed', 'msg' => 'Quantity and cost must be plain numbers of 0 or more (up to 9,999,999,999.99).']);
+        }
+        if ($product_id !== null && $product_id !== '' && !ctype_digit(trim((string)$product_id))) {
+            return json_encode(['status' => 'failed', 'msg' => 'Please select a product.']);
+        }
+        if ($warehouse_id !== null && $warehouse_id !== '' && !ctype_digit(trim((string)$warehouse_id))) {
+            return json_encode(['status' => 'failed', 'msg' => 'That warehouse was not found.']);
+        }
+        if (mb_strlen((string)$reference) > 100) {
+            return json_encode(['status' => 'failed', 'msg' => 'The reference can be at most 100 characters.']);
+        }
+        if (mb_strlen((string)$notes) > 2000) {
+            return json_encode(['status' => 'failed', 'msg' => 'Notes can be at most 2000 characters.']);
+        }
+
         $product_id = isset($product_id) ? (int)$product_id : 0;
-        $type = !empty($type) ? $this->conn->real_escape_string((string)$type) : 'in';
+        $type = !empty($type) ? (string)$type : 'in';
         $qty = isset($qty) ? (float)$qty : 0.0;
         $unit_cost = isset($unit_cost) ? (float)$unit_cost : 0.0;
         $warehouse_id = isset($warehouse_id) ? max(0, (int)$warehouse_id) : 0;
-        $reference = isset($reference) ? $this->conn->real_escape_string((string)$reference) : 'Stock Adj ' . date('Ymd');
+        $reference = isset($reference) && $reference !== '' ? $this->conn->real_escape_string((string)$reference) : 'Stock Adj ' . date('Ymd');
         $notes = isset($notes) ? $this->conn->real_escape_string((string)$notes) : '';
 
         $absolute = $type === 'adjustment' && isset($is_absolute) && $is_absolute == 1;

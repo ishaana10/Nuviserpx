@@ -74,7 +74,7 @@ class StockTakeService
         if ($t === '') {
             return null;
         }
-        if (!preg_match('/^\d*\.?\d+$|^\d+\.$/', $t)) {
+        if (!preg_match('/^\d*\.?\d+$|^\d+\.$/', $t) || (float)$t > 9999999999.0) {
             return -1.0;
         }
         return round((float)$t, 4);
@@ -118,8 +118,17 @@ class StockTakeService
                 return json_encode(['status' => 'failed', 'msg' => 'That warehouse was not found.']);
             }
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        if ($date === '') {
             $date = date('Y-m-d');
+        }
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $dm) || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
+            return json_encode(['status' => 'failed', 'msg' => 'Enter a real count date.']);
+        }
+        if (!in_array($scope, ['stocked', 'all'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Choose which products to count.']);
+        }
+        if (mb_strlen(trim($notes)) > 500) {
+            return json_encode(['status' => 'failed', 'msg' => 'Notes can be at most 500 characters.']);
         }
         $stock = new WarehouseStockService($this->conn, $this->settings);
         $sql = "SELECT p.id, p.cost_price FROM `product_list` p WHERE p.tenant_id = '{$t}' AND p.delete_flag = 0";
@@ -177,7 +186,15 @@ class StockTakeService
         }
         $bad = [];
         $updates = [];
+        $onCount = [];
+        $own = $this->conn->query("SELECT product_id FROM `stock_count_lines` WHERE count_id = '{$id}' AND tenant_id = '{$t}'");
+        while ($own && ($o = $own->fetch_assoc())) {
+            $onCount[(int)$o['product_id']] = true;
+        }
         foreach ($counts as $pid => $raw) {
+            if (is_array($raw) || !isset($onCount[(int)$pid])) {
+                return json_encode(['status' => 'failed', 'msg' => 'Counts must be numbers of 0 or more, for products on this count. Nothing was saved.']);
+            }
             $v = self::parseCount($raw);
             if ($v !== null && $v < 0) {
                 $bad[] = (int)$pid;
