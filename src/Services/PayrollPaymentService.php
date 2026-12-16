@@ -24,16 +24,16 @@ class PayrollPaymentService
     {
         $errors = [];
         $refs = $p['refs'] ?? [];
-        if (!is_array($refs) || !array_filter($refs, fn ($r) => trim((string)$r) !== '')) {
+        if (!is_array($refs) || array_filter($refs, fn ($r) => !is_scalar($r)) || !array_filter($refs, fn ($r) => trim((string)$r) !== '')) {
             $errors[] = 'Choose at least one payroll run to pay.';
         } elseif ($total <= 0) {
             $errors[] = 'There is nothing left to pay on the chosen runs.';
         }
         $d = (string)($p['pay_date'] ?? '');
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || !strtotime($d)) {
+        if (!is_scalar($p['pay_date'] ?? '') || preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $dm) !== 1 || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
             $errors[] = 'Enter the payment date.';
         }
-        if ((int)($p['bank_account_id'] ?? 0) <= 0) {
+        if (!is_scalar($p['bank_account_id'] ?? '') || !ctype_digit(trim((string)($p['bank_account_id'] ?? ''))) || (int)$p['bank_account_id'] <= 0) {
             $errors[] = 'Choose the bank account the salaries are paid from.';
         }
         return $errors;
@@ -98,6 +98,9 @@ class PayrollPaymentService
 
     private function payLocked(array $p, int $t): string
     {
+        if (is_array($p['refs'] ?? null) && array_filter($p['refs'], fn ($r) => !is_scalar($r))) {
+            return $this->fail('Some of the details are not in a valid form. Check them and try again.');
+        }
         $refs = array_values(array_unique(array_filter(array_map(fn ($r) => mb_substr(trim((string)$r), 0, 100), (array)($p['refs'] ?? [])), fn ($r) => $r !== '')));
         $rows = [];
         if ($refs) {

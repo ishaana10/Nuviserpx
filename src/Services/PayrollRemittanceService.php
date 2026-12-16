@@ -31,20 +31,28 @@ class PayrollRemittanceService
     public static function validate(array $p, float $outstanding): array
     {
         $errors = [];
+        foreach (['liability', 'amount', 'remit_date', 'bank_account_id', 'reference', 'note'] as $k) {
+            if (isset($p[$k]) && !is_scalar($p[$k])) {
+                return ['Some of the details are not in a valid form. Check them and try again.'];
+            }
+        }
         if (!isset(self::LIABILITIES[(string)($p['liability'] ?? '')])) {
             $errors[] = 'Choose what you are paying.';
         }
         $amount = $p['amount'] ?? null;
-        if (!is_numeric($amount) || round((float)$amount, 2) <= 0) {
+        if (!preg_match('/^(\d+\.?\d*|\.\d+)$/', trim((string)$amount)) || round((float)$amount, 2) <= 0) {
             $errors[] = 'Enter an amount above zero.';
         } elseif (round((float)$amount, 2) > round($outstanding, 2) + 0.004) {
             $errors[] = 'That is more than is owed (' . number_format($outstanding, 2) . ').';
         }
         $d = (string)($p['remit_date'] ?? '');
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) || !strtotime($d)) {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $dm) !== 1 || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
             $errors[] = 'Enter the payment date.';
         }
-        if ((int)($p['bank_account_id'] ?? 0) <= 0) {
+        if (mb_strlen(trim((string)($p['reference'] ?? ''))) > 100 || mb_strlen(trim((string)($p['note'] ?? ''))) > 500) {
+            $errors[] = 'The reference can be at most 100 characters and the note 500.';
+        }
+        if (!ctype_digit(trim((string)($p['bank_account_id'] ?? ''))) || (int)$p['bank_account_id'] <= 0) {
             $errors[] = 'Choose the bank account the payment came from.';
         }
         return $errors;
@@ -150,8 +158,8 @@ class PayrollRemittanceService
         $liabilityAcc = $this->accountId($key);
         $amount = round((float)$p['amount'], 2);
         $date = (string)$p['remit_date'];
-        $ref = mb_substr(trim((string)($p['reference'] ?? '')), 0, 100);
-        $note = mb_substr(trim((string)($p['note'] ?? '')), 0, 500);
+        $ref = trim((string)($p['reference'] ?? ''));
+        $note = trim((string)($p['note'] ?? ''));
         $label = self::LIABILITIES[$key][0];
         $user = (int)$this->settings->userdata('id');
 
