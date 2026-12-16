@@ -262,7 +262,10 @@ class ExtrafieldService
         $tenant_id = $this->settings->active_tenant_id();
         $id = \App\Support\Input::int($_POST['id'] ?? 0);
 
-        $del = $this->conn->query("DELETE FROM `custom_extrafields` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+        $del = $id > 0 && $this->conn->query("DELETE FROM `custom_extrafields` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+        if ($del && $this->conn->affected_rows === 0) {
+            return json_encode(['status' => 'failed', 'msg' => 'Custom field not found.']);
+        }
         if ($del) {
             $this->settings->log_audit("Deleted Custom Extrafield", "Custom Fields", "ID #{$id}");
             return json_encode(['status' => 'success', 'msg' => 'Custom extrafield deleted.']);
