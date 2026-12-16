@@ -731,6 +731,9 @@ class Master extends DBConnection
 
     public function extend_quote()
     {
+        if ($bad = $this->listInPost(['valid_until'])) {
+            return $bad;
+        }
         return $this->container->make(\App\Services\QuotationService::class)->extend(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['valid_until'] ?? ''));
     }
     public function confirm_for_delivery()
@@ -745,6 +748,9 @@ class Master extends DBConnection
 
     public function sign_delivery_note()
     {
+        if ($bad = $this->listInPost(['received_by', 'signature'])) {
+            return $bad;
+        }
         return $this->container->make(\App\Services\DeliveryService::class)->signNote(
             \App\Support\Input::int($_POST['id'] ?? 0),
             (string)($_POST['received_by'] ?? ''),
@@ -755,6 +761,9 @@ class Master extends DBConnection
 
     public function email_delivery_note()
     {
+        if ($bad = $this->listInPost(['email'])) {
+            return $bad;
+        }
         return $this->container->make(\App\Services\DeliveryService::class)->emailNote(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['email'] ?? ''));
     }
 

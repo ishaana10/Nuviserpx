@@ -251,7 +251,15 @@ class DeliveryService
     public function createDelivery(array $post): string
     {
         $t = $this->tenantId();
-        $orderId = (int)($post['order_id'] ?? 0);
+        foreach (['order_id', 'delivery_date', 'warehouse_id', 'notes'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return $this->fail('Some of the details are not in a valid form. Check them and try again.');
+            }
+        }
+        if (isset($post['qty']) && !is_array($post['qty'])) {
+            return $this->fail('Enter the delivered quantities on the order lines.');
+        }
+        $orderId = \App\Support\Input::int($post['order_id'] ?? 0);
         $date = trim((string)($post['delivery_date'] ?? ''));
         if (!($o = $this->order($orderId))) {
             return $this->fail('Order not found.');
@@ -259,13 +267,28 @@ class DeliveryService
         if ((int)$o['delivery_mode'] !== 1 || $o['status'] !== 'confirmed') {
             return $this->fail('This order is not set up for delivery.');
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $dm) !== 1 || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
             return $this->fail('Enter the delivery date.');
         }
         if ($msg = PeriodLockService::guard($this->conn, $t, $date)) {
             return $this->fail($msg);
         }
-        $wh = isset($post['warehouse_id']) && $post['warehouse_id'] !== '' ? max(0, (int)$post['warehouse_id']) : max(0, (int)($o['warehouse_id'] ?? 0));
+        $whRaw = trim((string)($post['warehouse_id'] ?? ''));
+        if ($whRaw !== '' && !ctype_digit($whRaw)) {
+            return $this->fail('Choose one of your warehouses.');
+        }
+        $wh = $whRaw !== '' ? (int)$whRaw : max(0, (int)($o['warehouse_id'] ?? 0));
+        if ($wh > 0) {
+            $w = $this->conn->prepare("SELECT 1 FROM warehouses WHERE id = ? AND tenant_id = ?");
+            $w->bind_param('ii', $wh, $t);
+            $w->execute();
+            if ($w->get_result()->num_rows === 0) {
+                return $this->fail('Choose one of your warehouses.');
+            }
+        }
+        if (mb_strlen(trim((string)($post['notes'] ?? ''))) > 500) {
+            return $this->fail('The notes can be at most 500 characters.');
+        }
 
         $lines = [];
         foreach ($this->lines($orderId) as $l) {
@@ -273,7 +296,10 @@ class DeliveryService
         }
         $want = [];
         foreach ((array)($post['qty'] ?? []) as $lineId => $q) {
-            $v = BudgetService::cleanAmount($q === '' ? '0' : $q);
+            if (!is_scalar($q) && $q !== null) {
+                return $this->fail('Enter the delivered quantities as numbers.');
+            }
+            $v = BudgetService::cleanAmount($q === '' || $q === null ? '0' : $q);
             if ($v === null) {
                 return $this->fail('Enter the delivered quantities as numbers.');
             }

@@ -205,7 +205,7 @@ class QuotationService
     public function extend(int $id, string $date): string
     {
         $t = $this->tenantId();
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $dm) !== 1 || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
             return $this->fail('Enter the new valid-until date.');
         }
         if ($date < date('Y-m-d')) {
