@@ -86,6 +86,29 @@ class PaymentReminderService
     public function saveSettings(array $p): string
     {
         $t = (int)$this->settings->active_tenant_id();
+        foreach ($p as $v) {
+            if (is_array($v) || is_object($v)) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
+        $plain = static fn($v): bool => (bool)preg_match('/^(\d+\.?\d*|\.\d+)$/', trim((string)$v));
+        foreach (['fee_value' => 'late fee', 'fee_cap' => 'late fee cap'] as $k => $label) {
+            $raw = trim((string)($p[$k] ?? ''));
+            if ($raw !== '' && (!$plain($raw) || (float)$raw > 9999999999.99)) {
+                return json_encode(['status' => 'failed', 'msg' => "Enter the {$label} as a plain number (up to 9,999,999,999.99)."]);
+            }
+        }
+        $graceRaw = trim((string)($p['fee_grace_days'] ?? ''));
+        if ($graceRaw !== '' && !ctype_digit($graceRaw)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Late fee days must be a whole number from 1 to 365.']);
+        }
+        $feeType = (string)($p['fee_type'] ?? '');
+        if ($feeType !== '' && !in_array($feeType, ['percent', 'fixed'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Choose whether the late fee is a percentage or a fixed amount.']);
+        }
+        if (mb_strlen(trim((string)($p['note'] ?? ''))) > 500) {
+            return json_encode(['status' => 'failed', 'msg' => 'The reminder note can be at most 500 characters.']);
+        }
         $stages = self::parseStages((string)($p['stages'] ?? ''));
         $tokens = preg_split('/[\s,;]+/', trim((string)($p['stages'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $distinct = count(array_unique($tokens));
@@ -100,7 +123,7 @@ class PaymentReminderService
         $type = ($p['fee_type'] ?? '') === 'fixed' ? 'fixed' : 'percent';
         $value = round((float)($p['fee_value'] ?? 0), 2);
         $cap = round((float)($p['fee_cap'] ?? 0), 2);
-        $grace = (int)($p['fee_grace_days'] ?? 14);
+        $grace = $graceRaw === '' ? 14 : (int)$graceRaw;
         if ($feeEnabled && ($value <= 0 || ($type === 'percent' && $value > 100))) {
             return json_encode(['status' => 'failed', 'msg' => $type === 'percent' ? 'Late fee must be between 0 and 100 percent.' : 'Enter the late fee amount.']);
         }

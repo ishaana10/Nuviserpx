@@ -56,9 +56,10 @@ class TaxReturnService
     {
         $errors = [];
         $re = '/^\d{4}-\d{2}-\d{2}$/';
-        $from = (string)($p['period_from'] ?? '');
-        $to = (string)($p['period_to'] ?? '');
-        if (!preg_match($re, $from) || !strtotime($from) || !preg_match($re, $to) || !strtotime($to)) {
+        $real = static fn(string $d): bool => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) === 1 && checkdate((int)$m[2], (int)$m[3], (int)$m[1]);
+        $from = is_scalar($p['period_from'] ?? '') ? (string)($p['period_from'] ?? '') : '';
+        $to = is_scalar($p['period_to'] ?? '') ? (string)($p['period_to'] ?? '') : '';
+        if (!$real($from) || !$real($to)) {
             return ['Enter the period the return covers.'];
         }
         if ($from > $to) {
@@ -76,8 +77,8 @@ class TaxReturnService
         if ($lockDate === null || $lockDate < $to) {
             $errors[] = 'Close the books up to ' . $to . ' before filing, so the figures cannot change afterwards.';
         }
-        $filedOn = (string)($p['filed_date'] ?? '');
-        if (!preg_match($re, $filedOn) || !strtotime($filedOn)) {
+        $filedOn = is_scalar($p['filed_date'] ?? '') ? (string)($p['filed_date'] ?? '') : '';
+        if (!$real($filedOn)) {
             $errors[] = 'Enter the date it was filed.';
         } elseif ($filedOn > $today) {
             $errors[] = 'The filing date cannot be in the future.';
@@ -189,6 +190,11 @@ class TaxReturnService
         foreach ($q->get_result()->fetch_all(MYSQLI_ASSOC) as $r) {
             $filed[] = [$r['period_from'], $r['period_to']];
         }
+        foreach (['reference' => 100, 'note' => 500] as $k => $max) {
+            if (is_array($p[$k] ?? '') || mb_strlen(trim((string)($p[$k] ?? ''))) > $max) {
+                return $this->fail('The ' . $k . ' can be at most ' . $max . ' characters.');
+            }
+        }
         $errors = self::validate($p, date('Y-m-d'), $filed, PeriodLockService::lockDate($this->conn, $t));
         if ($errors) {
             return $this->fail(implode(' ', $errors));
@@ -197,8 +203,8 @@ class TaxReturnService
         $to = (string)$p['period_to'];
         $c = $this->compute($from, $to);
         $tot = $c['totals'];
-        $ref = mb_substr(trim((string)($p['reference'] ?? '')), 0, 100);
-        $note = mb_substr(trim((string)($p['note'] ?? '')), 0, 500);
+        $ref = trim((string)($p['reference'] ?? ''));
+        $note = trim((string)($p['note'] ?? ''));
         $date = (string)$p['filed_date'];
         $user = (int)$this->settings->userdata('id');
         $docs = (int)$c['documents'];
@@ -218,7 +224,10 @@ class TaxReturnService
     public function void(int $id, string $reason): string
     {
         $t = $this->tenantId();
-        $reason = mb_substr(trim($reason), 0, 500);
+        $reason = trim($reason);
+        if (mb_strlen($reason) > 500) {
+            return $this->fail('The reason can be at most 500 characters.');
+        }
         if (mb_strlen($reason) < 5) {
             return $this->fail('Say why this return is being voided.');
         }
