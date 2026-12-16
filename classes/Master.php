@@ -209,7 +209,10 @@ class Master extends DBConnection
         $tenant_id = $this->settings->active_tenant_id();
         $id = \App\Support\Input::int($_POST['id'] ?? 0);
 
-        $del = $this->conn->query("DELETE FROM `crm_opportunities` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+        $del = $id > 0 && $this->conn->query("DELETE FROM `crm_opportunities` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+        if ($del && $this->conn->affected_rows === 0) {
+            return json_encode(['status' => 'failed', 'msg' => 'Opportunity not found.']);
+        }
         if ($del) {
             $this->settings->log_audit("Deleted CRM Deal", "CRM Opportunities", "ID #{$id}");
             return json_encode(['status' => 'success', 'msg' => 'CRM opportunity deleted successfully.']);
@@ -742,6 +745,9 @@ class Master extends DBConnection
 
     public function decline_quote()
     {
+        if ($bad = $this->listInPost(['reason'])) {
+            return $bad;
+        }
         return $this->container->make(\App\Services\QuotationService::class)->decline(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['reason'] ?? ''));
     }
 
