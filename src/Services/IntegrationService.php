@@ -100,7 +100,33 @@ class IntegrationService
     {
         $tenant_id = $this->settings->active_tenant_id();
         $user_id = (int)$this->settings->userdata('id');
+        foreach (['id', 'name', 'description', 'trigger_event', 'match_type', 'conditions', 'actions', 'status'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
+        if (isset($post['id']) && $post['id'] !== '' && !ctype_digit(trim((string)$post['id']))) {
+            return json_encode(['status' => 'failed', 'msg' => 'Workflow not found.']);
+        }
+        if (isset($post['status']) && $post['status'] !== '' && !in_array((string)$post['status'], ['0', '1'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Status must be active or inactive.']);
+        }
+        if (mb_strlen(trim((string)($post['name'] ?? ''))) > 150) {
+            return json_encode(['status' => 'failed', 'msg' => 'The name can be at most 150 characters.']);
+        }
+        if (mb_strlen(trim((string)($post['description'] ?? ''))) > 255) {
+            return json_encode(['status' => 'failed', 'msg' => 'The description can be at most 255 characters.']);
+        }
+        if (isset($post['match_type']) && $post['match_type'] !== '' && !in_array((string)$post['match_type'], ['all', 'any'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Choose whether all or any of the conditions must match.']);
+        }
         $id = !empty($post['id']) ? (int)$post['id'] : 0;
+        if ($id > 0) {
+            $exists = $this->conn->query("SELECT id FROM `workflows` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+            if (!$exists || $exists->num_rows === 0) {
+                return json_encode(['status' => 'failed', 'msg' => 'Workflow not found.']);
+            }
+        }
 
         $name = $this->conn->real_escape_string(trim((string)($post['name'] ?? '')));
         $desc = $this->conn->real_escape_string(trim((string)($post['description'] ?? '')));
