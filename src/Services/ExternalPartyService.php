@@ -45,6 +45,11 @@ final class ExternalPartyService
     /** @return array{id:int,party_code:string,created:bool} */
     public static function findOrCreate(mysqli $c, int $tenant, array $in): array
     {
+        foreach (['name', 'email', 'tin', 'phone', 'address'] as $k) {
+            if (isset($in[$k]) && !is_scalar($in[$k])) {
+                throw new \InvalidArgumentException("{$k} must be a single value.");
+            }
+        }
         $email = isset($in['email']) ? strtolower(trim((string)$in['email'])) : '';
         $tin = isset($in['tin']) ? trim((string)$in['tin']) : '';
         $name = trim((string)($in['name'] ?? ''));

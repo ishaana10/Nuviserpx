@@ -24,13 +24,24 @@ class ExtrafieldService
 
     public function save_extrafield()
     {
+        return $this->saveField($_POST);
+    }
+
+    /** @param array<string,mixed> $p */
+    public function saveField(array $p): string
+    {
+        foreach (['element_type', 'field_label', 'field_type', 'field_code', 'field_options', 'is_required'] as $k) {
+            if (isset($p[$k]) && !is_scalar($p[$k])) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
         $tenant_id = (int)$this->settings->active_tenant_id();
-        $element_type = (string)($_POST['element_type'] ?? '');
-        $field_label = trim((string)($_POST['field_label'] ?? ''));
-        $field_type = (string)($_POST['field_type'] ?? 'text');
-        $code = trim((string)preg_replace('/[^a-z0-9_]/', '', str_replace([' ', '-'], '_', strtolower(trim((string)($_POST['field_code'] ?? ''))))), '_');
-        $options = implode(',', array_values(array_filter(array_map('trim', explode(',', (string)($_POST['field_options'] ?? ''))), fn ($o) => $o !== '')));
-        $req = !empty($_POST['is_required']) ? 1 : 0;
+        $element_type = (string)($p['element_type'] ?? '');
+        $field_label = trim((string)($p['field_label'] ?? ''));
+        $field_type = (string)($p['field_type'] ?? 'text');
+        $code = trim((string)preg_replace('/[^a-z0-9_]/', '', str_replace([' ', '-'], '_', strtolower(trim((string)($p['field_code'] ?? ''))))), '_');
+        $options = implode(',', array_values(array_filter(array_map('trim', explode(',', (string)($p['field_options'] ?? ''))), fn ($o) => $o !== '')));
+        $req = !empty($p['is_required']) ? 1 : 0;
 
         if ($element_type === '' || $code === '' || $field_label === '') {
             return json_encode(['status' => 'failed', 'msg' => 'Target entity, field code, and field label are required. The code can use letters, digits and underscores.']);
@@ -40,6 +51,15 @@ class ExtrafieldService
         }
         if ($field_type === 'select' && $options === '') {
             return json_encode(['status' => 'failed', 'msg' => 'A choice field needs its choices, separated by commas.']);
+        }
+        if (mb_strlen($code) > 100) {
+            return json_encode(['status' => 'failed', 'msg' => 'The field code can be at most 100 characters.']);
+        }
+        if (mb_strlen($field_label) > 200) {
+            return json_encode(['status' => 'failed', 'msg' => 'The field label can be at most 200 characters.']);
+        }
+        if (mb_strlen($options) > 2000) {
+            return json_encode(['status' => 'failed', 'msg' => 'The choices can be at most 2000 characters in all.']);
         }
         $elem = $this->conn->real_escape_string($element_type);
         $f_code = $this->conn->real_escape_string($code);
@@ -85,14 +105,20 @@ class ExtrafieldService
         $sent = is_array($post['extra'] ?? null) ? $post['extra'] : [];
         foreach ($this->fieldsFor($type) as $f) {
             $label = (string)$f['field_label'];
+            if (is_array($sent[$f['field_code']] ?? '')) {
+                return "{$label} must be a single value.";
+            }
             $v = trim((string)($sent[$f['field_code']] ?? ''));
+            if (mb_strlen($v) > 2000) {
+                return "{$label} can be at most 2000 characters.";
+            }
             if ($v === '') {
                 if ((int)$f['is_required'] === 1) {
                     return "{$label} is required.";
                 }
                 continue;
             }
-            if ($f['field_type'] === 'number' && !is_numeric($v)) {
+            if ($f['field_type'] === 'number' && !preg_match('/^-?(\d+\.?\d*|\.\d+)$/', $v)) {
                 return "{$label} must be a number.";
             }
             if ($f['field_type'] === 'date') {
@@ -121,6 +147,9 @@ class ExtrafieldService
                 continue;
             }
             $code = $this->conn->real_escape_string((string)$f['field_code']);
+            if (!is_scalar($post['extra'][$f['field_code']] ?? '')) {
+                continue;
+            }
             $v = trim((string)$post['extra'][$f['field_code']]);
             $this->conn->query("DELETE FROM `custom_extrafield_values` WHERE tenant_id = '{$tenant_id}' AND element_type = '{$t}' AND element_id = '{$id}' AND field_code = '{$code}'");
             if ($v !== '') {
@@ -231,7 +260,7 @@ class ExtrafieldService
     public function delete_extrafield()
     {
         $tenant_id = $this->settings->active_tenant_id();
-        $id = intval($_POST['id'] ?? 0);
+        $id = \App\Support\Input::int($_POST['id'] ?? 0);
 
         $del = $this->conn->query("DELETE FROM `custom_extrafields` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
         if ($del) {
