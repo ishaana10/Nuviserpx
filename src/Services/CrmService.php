@@ -31,6 +31,30 @@ class CrmService
         'requirements' => "We couldn't meet the requirements", 'other' => 'Other',
     ];
 
+    private const BAD_FORM = 'Some of the details are not in a valid form. Check them and try again.';
+
+    /** Pure: true when any of the named posted fields is a list where one value belongs. */
+    private static function hasList(array $post, array $keys): bool
+    {
+        foreach ($keys as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function bad(string $msg): string
+    {
+        return json_encode(['status' => 'failed', 'msg' => $msg]);
+    }
+
+    /** Pure: a posted real calendar date (Y-m-d) or blank. */
+    private static function realDate(string $v): bool
+    {
+        return $v === '' || (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $dm) === 1 && checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1]));
+    }
+
     /** Pure: a posted lead source, or null when blank or unknown. */
     public static function cleanSource($raw): ?string
     {
@@ -83,6 +107,14 @@ class CrmService
 
     public function saveOpportunity(array $post): string
     {
+        if (self::hasList($post, ['title', 'stage', 'party_id', 'amount', 'probability', 'expected_close_date', 'notes', 'id', 'lead_source', 'lost_reason', 'contact_id'])) {
+            return $this->bad(self::BAD_FORM);
+        }
+        foreach (['party_id', 'id', 'contact_id'] as $k) {
+            if (isset($post[$k]) && trim((string)$post[$k]) !== '' && !ctype_digit(trim((string)$post[$k]))) {
+                return $this->bad(self::BAD_FORM);
+            }
+        }
         $title = $post['title'] ?? null;
         $stage = $post['stage'] ?? null;
         $party_id = $post['party_id'] ?? null;
@@ -101,9 +133,28 @@ class CrmService
         if ($title === '') {
             return json_encode(['status' => 'failed', 'msg' => 'Opportunity title is required.']);
         }
+        if (mb_strlen($title) > 250) {
+            return $this->bad('The title can be at most 250 characters.');
+        }
+        if (mb_strlen((string)($post['notes'] ?? '')) > 5000) {
+            return $this->bad('The notes can be at most 5000 characters.');
+        }
+        if (trim((string)($post['lead_source'] ?? '')) !== '' && $leadSource === null) {
+            return $this->bad('Choose a lead source from the list.');
+        }
+        if (trim((string)($post['stage'] ?? '')) !== '' && !in_array((string)$stage, self::STAGES, true)) {
+            return $this->bad('Unknown stage.');
+        }
+        $probText = trim((string)($post['probability'] ?? ''));
+        if ($probText !== '' && (!ctype_digit($probText) || (int)$probText > 100)) {
+            return $this->bad('The probability must be a whole number from 0 to 100.');
+        }
         $amount_text = str_replace(',', '', trim((string)$amount));
         if ($amount_text !== '' && !preg_match('/^(\d+\.?\d*|\.\d+)$/', $amount_text)) {
             return json_encode(['status' => 'failed', 'msg' => 'The amount must be a number of zero or more.']);
+        }
+        if ($amount_text !== '' && (float)$amount_text > 9999999999.99) {
+            return $this->bad('The amount is too large.');
         }
         $amount = $amount_text === '' ? '0' : $amount_text;
         $close_text = trim((string)$expected_close_date);
@@ -156,6 +207,12 @@ class CrmService
             `notes` = '{$notes_e}'";
 
         $target_id = !empty($id) ? (int)$id : 0;
+        if ($target_id > 0) {
+            $here = $this->conn->query("SELECT 1 FROM `crm_opportunities` WHERE id = '{$target_id}' AND tenant_id = '" . (int)$tenant_id . "'");
+            if (!$here || $here->num_rows === 0) {
+                return $this->bad('Opportunity not found.');
+            }
+        }
         if ($target_id <= 0) {
             $save = $this->conn->query("INSERT INTO `crm_opportunities` SET {$data}, `created_by` = '{$user_id}'");
             $opp_id = $this->conn->insert_id;
@@ -179,6 +236,10 @@ class CrmService
         if ($problem = self::stageProblem($stage, $reason)) {
             return json_encode(['status' => 'failed', 'msg' => $problem]);
         }
+        $here = $this->conn->query("SELECT 1 FROM `crm_opportunities` WHERE id = '{$id}' AND tenant_id = '" . (int)$tenant_id . "'");
+        if ($id <= 0 || !$here || $here->num_rows === 0) {
+            return $this->bad('Opportunity not found.');
+        }
         // Keep probability sensible when hitting a terminal stage.
         $set_prob = '';
         if ($stage === 'won') {
@@ -199,7 +260,10 @@ class CrmService
     {
         $tenant_id = $this->settings->active_tenant_id();
         // CASCADE removes activities.
-        $del = $this->conn->query("DELETE FROM `crm_opportunities` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+        $del = $id > 0 && $this->conn->query("DELETE FROM `crm_opportunities` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+        if ($del && $this->conn->affected_rows === 0) {
+            return $this->bad('Opportunity not found.');
+        }
         if ($del) {
             $this->settings->set_flashdata('success', ' Opportunity deleted.');
             return json_encode(['status' => 'success']);
@@ -213,6 +277,26 @@ class CrmService
 
     public function saveActivity(array $post): string
     {
+        if (self::hasList($post, ['opportunity_id', 'type', 'subject', 'due_date', 'notes', 'id'])) {
+            return $this->bad(self::BAD_FORM);
+        }
+        foreach (['opportunity_id', 'id'] as $k) {
+            if (isset($post[$k]) && trim((string)$post[$k]) !== '' && !ctype_digit(trim((string)$post[$k]))) {
+                return $this->bad(self::BAD_FORM);
+            }
+        }
+        if (trim((string)($post['type'] ?? '')) !== '' && !in_array((string)$post['type'], ['call', 'meeting', 'email', 'task', 'note'], true)) {
+            return $this->bad('Choose an activity type from the list.');
+        }
+        if (mb_strlen(trim((string)($post['subject'] ?? ''))) > 250) {
+            return $this->bad('The subject can be at most 250 characters.');
+        }
+        if (mb_strlen((string)($post['notes'] ?? '')) > 5000) {
+            return $this->bad('The notes can be at most 5000 characters.');
+        }
+        if (!self::realDate(trim((string)($post['due_date'] ?? '')))) {
+            return $this->bad('Enter a valid due date.');
+        }
         $opportunity_id = $post['opportunity_id'] ?? null;
         $type = $post['type'] ?? null;
         $subject = $post['subject'] ?? null;
@@ -224,7 +308,7 @@ class CrmService
 
         $opp_id = isset($opportunity_id) ? (int)$opportunity_id : 0;
         $type = in_array(($type ?? ''), ['call', 'meeting', 'email', 'task', 'note'], true) ? $type : 'task';
-        $subject = $this->conn->real_escape_string((string)($subject ?? ''));
+        $subject = $this->conn->real_escape_string(trim((string)($subject ?? '')));
         if ($subject === '') {
             return json_encode(['status' => 'failed', 'msg' => 'A subject is required.']);
         }
@@ -238,6 +322,10 @@ class CrmService
 
         $id = !empty($id) ? (int)$id : 0;
         if ($id > 0) {
+            $here = $this->conn->query("SELECT 1 FROM `crm_activities` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+            if (!$here || $here->num_rows === 0) {
+                return $this->bad('Activity not found.');
+            }
             $ok = $this->conn->query("UPDATE `crm_activities` SET `type` = '{$type}', `subject` = '{$subject}', `due_date` = {$due}, `notes` = '{$notes_e}' WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
         } else {
             $ok = $this->conn->query("INSERT INTO `crm_activities` SET
@@ -274,7 +362,10 @@ class CrmService
     public function deleteActivity(int $id): string
     {
         $tenant_id = $this->settings->active_tenant_id();
-        $del = $this->conn->query("DELETE FROM `crm_activities` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+        $del = $id > 0 && $this->conn->query("DELETE FROM `crm_activities` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+        if ($del && $this->conn->affected_rows === 0) {
+            return $this->bad('Activity not found.');
+        }
         return json_encode(['status' => $del ? 'success' : 'failed']);
     }
 
@@ -347,7 +438,20 @@ class CrmService
     /** Pure: a contact's posted fields, cleaned. Returns [fields, error]. */
     public static function cleanContact(array $post): array
     {
-        $name = mb_substr(trim((string)($post['name'] ?? '')), 0, 150);
+        if (self::hasList($post, ['name', 'job_title', 'email', 'phone', 'notes', 'is_primary', 'party_id', 'id'])) {
+            return [[], self::BAD_FORM];
+        }
+        foreach (['party_id', 'id'] as $k) {
+            if (isset($post[$k]) && trim((string)$post[$k]) !== '' && !ctype_digit(trim((string)$post[$k]))) {
+                return [[], self::BAD_FORM];
+            }
+        }
+        foreach (['name' => [150, 'name'], 'job_title' => [100, 'job title'], 'email' => [150, 'email address'], 'phone' => [50, 'phone number'], 'notes' => [500, 'notes']] as $k => [$max, $label]) {
+            if (mb_strlen(trim((string)($post[$k] ?? ''))) > $max) {
+                return [[], "The {$label} can be at most {$max} characters."];
+            }
+        }
+        $name = trim((string)($post['name'] ?? ''));
         if ($name === '') {
             return [[], "Enter the contact's name."];
         }
@@ -382,6 +486,12 @@ class CrmService
         $e = fn($v) => $this->conn->real_escape_string((string)$v);
         $id = (int)($post['id'] ?? 0);
         $isNew = $id <= 0;
+        if (!$isNew) {
+            $here = $this->conn->query("SELECT 1 FROM `crm_contacts` WHERE id = '{$id}' AND tenant_id = '{$t}'");
+            if (!$here || $here->num_rows === 0) {
+                return $this->bad('Contact not found.');
+            }
+        }
         $set = "name = '{$e($f['name'])}', job_title = '{$e($f['job_title'])}', email = '{$e($f['email'])}', phone = '{$e($f['phone'])}',
             notes = '{$e($f['notes'])}', is_primary = '{$f['is_primary']}', party_id = " . ($partyId > 0 ? $partyId : 'NULL');
         $this->conn->begin_transaction();

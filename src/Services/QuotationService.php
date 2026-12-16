@@ -180,7 +180,10 @@ class QuotationService
     public function decline(int $id, string $reason): string
     {
         $t = $this->tenantId();
-        $reason = mb_substr(trim($reason), 0, 250);
+        $reason = trim($reason);
+        if (mb_strlen($reason) > 250) {
+            return $this->fail('The reason can be at most 250 characters.');
+        }
         if (!($q = $this->find($id))) {
             return $this->fail('Quote not found.');
         }
