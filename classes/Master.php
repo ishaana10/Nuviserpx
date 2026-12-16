@@ -836,6 +836,9 @@ class Master extends DBConnection
 
     public function void_tax_return()
     {
+        if ($bad = $this->listInPost(['reason'])) {
+            return $bad;
+        }
         return $this->container->make(\App\Services\TaxReturnService::class)->void(\App\Support\Input::int($_POST['id'] ?? 0), (string)($_POST['reason'] ?? ''));
     }
 
