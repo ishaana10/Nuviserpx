@@ -150,14 +150,36 @@ class TaxService
     public function saveCode(array $post): string
     {
         $t = $this->tenantId();
+        foreach (['id', 'name', 'rate', 'applies_to', 'is_default'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return $this->fail('Some of the details are not in a valid form. Check them and try again.');
+            }
+        }
+        if (isset($post['id']) && $post['id'] !== '' && !ctype_digit(trim((string)$post['id']))) {
+            return $this->fail('That tax rate was not found.');
+        }
         $id = (int)($post['id'] ?? 0);
         $name = trim((string)($post['name'] ?? ''));
         $rate = self::cleanRate($post['rate'] ?? '');
-        $applies = in_array($post['applies_to'] ?? 'both', ['sale', 'purchase', 'both'], true) ? ($post['applies_to'] ?? 'both') : 'both';
+        $applies = (string)($post['applies_to'] ?? '') === '' ? 'both' : (string)$post['applies_to'];
+        if (!in_array($applies, ['sale', 'purchase', 'both'], true)) {
+            return $this->fail('Choose whether the rate applies to sales, purchases or both.');
+        }
         $default = !empty($post['is_default']) ? 1 : 0;
 
         if ($name === '') {
             return $this->fail('Enter a name for the tax rate.');
+        }
+        if (mb_strlen($name) > 150) {
+            return $this->fail('The name can be at most 150 characters.');
+        }
+        if ($id > 0) {
+            $here = $this->conn->prepare("SELECT id FROM tax_codes WHERE id = ? AND tenant_id = ? AND delete_flag = 0");
+            $here->bind_param('ii', $id, $t);
+            $here->execute();
+            if ($here->get_result()->num_rows === 0) {
+                return $this->fail('That tax rate was not found.');
+            }
         }
         if ($rate === null) {
             return $this->fail('The rate must be a percentage between 0 and 100.');
