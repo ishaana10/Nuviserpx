@@ -290,6 +290,9 @@ class Master extends DBConnection
 
     public function create_stock_count()
     {
+        if ($bad = $this->listInPost(['count_date', 'scope', 'notes'])) {
+            return $bad;
+        }
         return $this->container->make(\App\Services\StockTakeService::class)->create(
             \App\Support\Input::int($_POST['warehouse_id'] ?? 0),
             (string)($_POST['count_date'] ?? ''),
@@ -344,6 +347,9 @@ class Master extends DBConnection
     }
     public function save_warehouse()
     {
+        if ($bad = $this->listInPost(['name', 'location'])) {
+            return $bad;
+        }
         return $this->container->make(\App\Services\WarehouseStockService::class)->create(
             (string)($_POST['name'] ?? ''),
             (string)($_POST['location'] ?? '')
@@ -352,11 +358,18 @@ class Master extends DBConnection
 
     public function transfer_stock()
     {
+        if ($bad = $this->listInPost(['qty', 'notes'])) {
+            return $bad;
+        }
+        $q = trim((string)($_POST['qty'] ?? ''));
+        if (!preg_match('/^(\d+\.?\d*|\.\d+)$/', $q)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Enter the quantity as a plain number above 0.']);
+        }
         return $this->container->make(\App\Services\WarehouseStockService::class)->transfer(
             \App\Support\Input::int($_POST['product_id'] ?? 0),
             \App\Support\Input::int($_POST['from_warehouse_id'] ?? 0),
             \App\Support\Input::int($_POST['to_warehouse_id'] ?? 0),
-            floatval($_POST['qty'] ?? 0),
+            (float)$q,
             (string)($_POST['notes'] ?? '')
         );
     }

@@ -100,6 +100,12 @@ class WarehouseStockService
         if ($name === '') {
             return json_encode(['status' => 'failed', 'msg' => 'Warehouse Name is required.']);
         }
+        if (mb_strlen($name) > 150) {
+            return json_encode(['status' => 'failed', 'msg' => 'The warehouse name can be at most 150 characters.']);
+        }
+        if (mb_strlen($location) > 500) {
+            return json_encode(['status' => 'failed', 'msg' => 'The location can be at most 500 characters.']);
+        }
         if (mb_strtolower($name) === mb_strtolower(self::MAIN_WAREHOUSE_NAME)) {
             return json_encode(['status' => 'failed', 'msg' => 'That name is already used by the main warehouse.']);
         }
@@ -132,6 +138,12 @@ class WarehouseStockService
 
         if ($product_id <= 0) {
             return json_encode(['status' => 'failed', 'msg' => 'Valid product and quantity (> 0) are required.']);
+        }
+        if ($qty > 9999999999.99) {
+            return json_encode(['status' => 'failed', 'msg' => 'That quantity is too large.']);
+        }
+        if (mb_strlen($notes) > 500) {
+            return json_encode(['status' => 'failed', 'msg' => 'Notes can be at most 500 characters.']);
         }
         // Both ends must be this company's warehouses (0 is the implicit Main location).
         foreach ([$from_wh, $to_wh] as $w) {
