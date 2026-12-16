@@ -1572,13 +1572,6 @@ class Master extends DBConnection
         return json_encode($redis->benchmark());
     }
 
-    public function start_redis_daemon()
-    {
-        require_once(__DIR__ . '/../src/Services/RedisCacheService.php');
-        $redis = new \App\Services\RedisCacheService($this->settings);
-        return json_encode($redis->startDaemon());
-    }
-
     public function log_portal_activity($tenant_id, $party_id, $portal_user_id, $action, $details = '')
     {
         return $this->container->make(\App\Services\CustomerPortalService::class)->log_portal_activity($tenant_id, $party_id, $portal_user_id, $action, $details);
@@ -1732,7 +1725,7 @@ $allowed_actions = [
     'assign_plan', 'save_role', 'delete_role', 'email_invoice', 'email_customer_statement', 'email_customer_statements_all',
     'email_payment_receipt', 'save_batch_payroll', 'email_payslip', 'save_tenant',
     'delete_tenant', 'git_pull', 'git_fetch', 'get_redis_status',
-    'test_redis_ping', 'start_redis_daemon', 'send_customer_invitation', 'customer_register',
+    'test_redis_ping', 'send_customer_invitation', 'customer_register',
     'customer_login', 'customer_forgot_password', 'customer_reset_password', 'get_portal_logs', 'save_invoice_template', 'save_asset',
     'delete_asset', 'save_bank_account', 'save_opportunity', 'delete_opportunity',
     'save_crm_contact', 'delete_crm_contact', 'move_opportunity_stage', 'convert_opportunity',
