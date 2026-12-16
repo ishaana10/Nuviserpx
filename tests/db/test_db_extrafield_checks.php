@@ -46,3 +46,11 @@ foreach (['name', 'email', 'tin', 'phone', 'address'] as $f) {
 }
 $ok = \App\Services\ExternalPartyService::findOrCreate($c, 1, ['name' => 'Api Cust', 'email' => 'api@example.com']);
 check('api customer: a good one is created', $ok['created'] === true && $parties() === $p0 + 1);
+
+// Deleting a field that does not exist (or a list as the id) says so and changes nothing.
+$c->query("INSERT INTO custom_extrafields (id, tenant_id, element_type, field_code, field_label, field_type) VALUES (91, 1, 'party', 'keepme', 'Keep', 'text')");
+$del = function (array $post) use ($svc, $j, $run) { $_POST = $post; return $run(fn() => $svc->delete_extrafield()); };
+$keep = fn() => (int)$c->query("SELECT COUNT(*) FROM custom_extrafields WHERE id = 91")->fetch_row()[0];
+check('deleting with a list as the id is refused and deletes nothing', ($del(['id' => ['91']])['status'] ?? '') === 'failed' && $keep() === 1);
+check('deleting a field that does not exist says so', ($del(['id' => '99999'])['status'] ?? '') === 'failed' && $keep() === 1);
+check('deleting a real field works', ($del(['id' => '91'])['status'] ?? '') === 'success' && $keep() === 0);
