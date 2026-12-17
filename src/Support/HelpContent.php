@@ -35,12 +35,12 @@ class HelpContent
         'sales' => [
             'title' => 'Invoicing & Receivables', 'icon' => 'fa-file-invoice-dollar', 'module' => 'mod_sales',
             'pages' => ['invoices', 'payments', 'parties', 'sales_orders', 'credit_notes', 'delivery_notes', 'payment_reminders', 'groups'],
-            'intro' => 'Bill customers, record what they pay you, and keep customer records. Invoices post automatically to the ledger (sales revenue and accounts receivable).',
+            'intro' => 'Bill customers, record what they pay you, and keep customer records. A posted invoice goes to the ledger (sales revenue and accounts receivable); a draft stays out of the ledger until you post it.',
             'sections' => [
                 ['h' => 'Creating an invoice', 'steps' => [
                     'Go to Invoices and click Create. Pick the customer; type in the item box to search your products and select one - price and tax fill in automatically.',
                     'Adjust quantity, price, discount or tax per line; totals update as you type.',
-                    'Save. The invoice number is issued automatically and the amounts post to the ledger.',
+                    'Click Save as Draft to keep it out of the books while you check it, or Post Invoice (you are asked to confirm) to issue it. The invoice number is issued automatically and a posted invoice goes to the ledger. The invoice list has a Show filter for drafts and posted invoices.',
                     'Use the row menu to print, email or edit the invoice later.',
                 ], 'tips' => ['If saving reports a missing receivable account, open Accounting > Default Accounts and use "Add the standard accounts".']],
                 ['h' => 'Recording a customer payment', 'steps' => [
