@@ -11,20 +11,29 @@ final class InvoiceStyle
     public const FAMILIES = ['sans-serif', 'serif', 'monospace'];
 
     /** A #rgb or #rrggbb colour, lower-cased, or null when the text is anything else. */
-    public static function colour(?string $v): ?string
+    public static function colour(mixed $v): ?string
     {
+        if (!is_scalar($v)) {
+            return null;
+        }
         $v = strtolower(trim((string)$v));
         return preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/', $v) ? $v : null;
     }
 
-    public static function family(?string $v): ?string
+    public static function family(mixed $v): ?string
     {
+        if (!is_scalar($v)) {
+            return null;
+        }
         $v = strtolower(trim((string)$v));
         return in_array($v, self::FAMILIES, true) ? $v : null;
     }
 
-    public static function layout(?string $v): ?string
+    public static function layout(mixed $v): ?string
     {
+        if (!is_scalar($v)) {
+            return null;
+        }
         $v = strtolower(trim((string)$v));
         return in_array($v, self::LAYOUTS, true) ? $v : null;
     }

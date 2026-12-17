@@ -157,6 +157,9 @@ class PayrollService
     /** Remove one dated version of the rules. */
     public function deleteRulesVersion(string $from): string
     {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $from, $dm) !== 1 || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
+            return json_encode(['status' => 'failed', 'msg' => 'Choose which rules version to remove, by its effective date.']);
+        }
         require_once(base_app . 'classes/PayrollEngine.php');
         $setting = PayrollEngine::without_version(PayrollEngine::decode_setting($this->settings->payroll_rules_raw()), $from);
         if ($setting['versions']) {
