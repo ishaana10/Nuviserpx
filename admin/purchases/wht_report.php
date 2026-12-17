@@ -2,7 +2,7 @@
 require_once(__DIR__ . '/../../config.php');
 
 $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
-$valid = fn($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$d) ? (string)$d : null;
+$valid = fn($d) => \App\Services\CustomerStatementService::cleanDate($d, '') ?: null;
 $from = $valid($_GET['from'] ?? '') ?? date('Y-m-01');
 $to = $valid($_GET['to'] ?? '') ?? date('Y-m-t');
 $rows = (new \App\Services\BillPaymentService($conn, $_settings))->withholdingReport($from, $to);

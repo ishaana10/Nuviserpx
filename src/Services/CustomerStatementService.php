@@ -29,9 +29,9 @@ class CustomerStatementService
     }
 
     /** Pure: a Y-m-d date, or the fallback when the text is not a real date. */
-    public static function cleanDate(?string $d, string $fallback): string
+    public static function cleanDate(mixed $d, string $fallback): string
     {
-        return ($d && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1])) ? $d : $fallback;
+        return (is_string($d) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1])) ? $d : $fallback;
     }
 
     /** Pure: why a typed "as at" date cannot be used, or null when it is blank (meaning today) or a real date. */

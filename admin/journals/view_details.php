@@ -8,7 +8,7 @@ use App\Services\JournalService;
 use App\Services\LedgerService;
 
 $tenant_id = (int)$_settings->active_tenant_id();
-$id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+$id = isset($_GET['id']) ? \App\Support\Input::int($_GET['id']) : 0;
 
 $journal = null;
 $lines = [];

@@ -29,9 +29,13 @@ if (!function_exists('nvr_money')) {
         return $prev == 0.0 ? null : round(($cur - $prev) / abs($prev) * 100, 1);
     }
 
-    function nvr_date(?string $v, string $fallback): string
+    /** A real calendar date typed as YYYY-MM-DD; a list, a blank or an impossible date like 31 Feb gives the fallback. */
+    function nvr_date($v, string $fallback): string
     {
-        return ($v && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v)) ? $v : $fallback;
+        if (!is_string($v) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+            return $fallback;
+        }
+        return $v;
     }
 
     function nvr_nice_date(string $ymd): string

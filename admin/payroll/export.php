@@ -11,7 +11,7 @@ if(!$_settings->can_access('payroll_export')){
     die("Access Denied: payroll exports require the export permission.");
 }
 
-$type = isset($_GET['type']) ? strtolower((string)$_GET['type']) : 'generic';
+$type = isset($_GET['type']) && is_string($_GET['type']) ? strtolower($_GET['type']) : 'generic';
 if (!in_array($type, ['frcs', 'fnpf'], true) && !in_array($type, \App\Services\PayrollExportService::BANKS, true)) {
     $type = 'generic';
 }

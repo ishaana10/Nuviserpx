@@ -5,7 +5,7 @@ $tenant_id = (int)$_settings->active_tenant_id();
 
 // Active tab filter
 $tab = in_array($_GET['tab'] ?? 'all', ['all', 'assets', 'liabilities', 'equity', 'revenue', 'expenses', 'archive'], true) ? ($_GET['tab'] ?? 'all') : 'all';
-$search = trim($_GET['s'] ?? '');
+$search = is_string($_GET['s'] ?? '') ? trim($_GET['s'] ?? '') : '';
 $tab_class = ['assets' => 'asset', 'liabilities' => 'liability', 'equity' => 'equity', 'revenue' => 'income', 'expenses' => 'expense'];
 
 $sql = "SELECT * FROM `account_list` WHERE tenant_id = ? AND delete_flag = 0";

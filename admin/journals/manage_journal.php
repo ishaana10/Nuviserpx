@@ -39,13 +39,13 @@ $mode = 'new';
 $load_id = 0;
 if (!empty($_GET['id'])) {
     $mode = 'edit';
-    $load_id = (int)$_GET['id'];
+    $load_id = \App\Support\Input::int($_GET['id']);
 } elseif (!empty($_GET['copy'])) {
     $mode = 'copy';
-    $load_id = (int)$_GET['copy'];
+    $load_id = \App\Support\Input::int($_GET['copy']);
 } elseif (!empty($_GET['reverse'])) {
     $mode = 'reverse';
-    $load_id = (int)$_GET['reverse'];
+    $load_id = \App\Support\Input::int($_GET['reverse']);
 }
 
 if ($load_id) {

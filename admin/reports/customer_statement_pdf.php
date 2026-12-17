@@ -16,7 +16,7 @@ if (!$_settings->can_access('invoices_view')) {
 }
 
 $svc = new \App\Services\CustomerStatementService($conn, $_settings);
-$pdf = $svc->pdf((int)($_GET['party_id'] ?? 0), (string)($_GET['as_of'] ?? ''));
+$pdf = $svc->pdf(\App\Support\Input::int($_GET['party_id'] ?? 0), \App\Services\CustomerStatementService::cleanDate($_GET['as_of'] ?? null, date('Y-m-d')));
 if ($pdf === null) {
     http_response_code(404);
     die('No unpaid invoices for this customer on that date, or the PDF could not be built.');

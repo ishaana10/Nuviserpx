@@ -19,13 +19,13 @@ $fx_currencies = $fx_svc->foreignCurrencies();
 $fx_codes = array_map(fn($c) => strtoupper($c['code']), $fx_currencies);
 $pay_currency = (isset($amount_fc) && $amount_fc !== null && !empty($currency)) ? strtoupper($currency) : $fx_base;
 $preset_inv_currency = '';
-if(isset($_GET['invoice_id']) && (int)$_GET['invoice_id'] > 0 && !isset($id)){
-    $ic = $conn->query("SELECT currency FROM `invoice_list` WHERE id = '".(int)$_GET['invoice_id']."' AND tenant_id = '{$tenant_id}'")->fetch_assoc();
+if(isset($_GET['invoice_id']) && \App\Support\Input::int($_GET['invoice_id']) > 0 && !isset($id)){
+    $ic = $conn->query("SELECT currency FROM `invoice_list` WHERE id = '".\App\Support\Input::int($_GET['invoice_id'])."' AND tenant_id = '{$tenant_id}'")->fetch_assoc();
     if(!empty($ic['currency'])) $pay_currency = strtoupper($ic['currency']);
 }
 
-$preset_party_id = isset($_GET['party_id']) ? (int)$_GET['party_id'] : (isset($party_id) ? $party_id : 0);
-$preset_invoice_id = isset($_GET['invoice_id']) ? (int)$_GET['invoice_id'] : 0;
+$preset_party_id = isset($_GET['party_id']) ? \App\Support\Input::int($_GET['party_id']) : (isset($party_id) ? $party_id : 0);
+$preset_invoice_id = isset($_GET['invoice_id']) ? \App\Support\Input::int($_GET['invoice_id']) : 0;
 ?>
 
 <div class="card card-outline card-success">
