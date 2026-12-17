@@ -116,6 +116,11 @@ class TenantService
             return json_encode(['status' => 'failed', 'msg' => 'Only the developer can manage tenants.']);
         }
         $fail = fn(string $m) => json_encode(['status' => 'failed', 'msg' => $m]);
+        foreach (['id', 'status', 'modules_submitted', 'owner_submitted', 'is_platform_owner'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return $fail('Check the company details and try again.');
+            }
+        }
         $tid0 = intval($post['id'] ?? 0);
         foreach (['tenant_code', 'name', 'email', 'phone', 'address'] as $k) {
             if (isset($post[$k])) {
@@ -137,6 +142,12 @@ class TenantService
         }
         if (!empty($post['email']) && !filter_var($post['email'], FILTER_VALIDATE_EMAIL)) {
             return $fail('Enter a valid company email address, or leave it blank.');
+        }
+        if (isset($post['email']) && mb_strlen((string)$post['email']) > 150) {
+            return $fail('The company email can be up to 150 characters.');
+        }
+        if (isset($post['address']) && mb_strlen((string)$post['address']) > 1000) {
+            return $fail('The address can be up to 1000 characters.');
         }
         if (isset($post['phone']) && mb_strlen((string)$post['phone']) > 50) {
             return $fail('The phone number can be up to 50 characters.');
