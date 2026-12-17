@@ -24,7 +24,7 @@ check('bank details keep their line breaks', $t['bank_details'] === "Bank: Test\
 check('another company is untouched', $row(2)['tin'] === null && $row(2)['name'] === 'Second Co');
 check('an invalid website is refused', ($j($svc->saveProfile(['name' => 'X', 'website' => 'not a url'], []))['status'] ?? '') === 'failed');
 check('name is still required', ($j($svc->saveProfile(['name' => ' '], []))['status'] ?? '') === 'failed');
-check('bank details are capped at 600 characters', strlen($row(1)['bank_details']) <= 600 && ($j($svc->saveProfile(['name' => 'X', 'bank_details' => str_repeat('a', 900)], []))['status'] ?? '') === 'success' && strlen($row(1)['bank_details']) === 600);
+check('bank details over 600 characters are refused, not cut short', ($j($svc->saveProfile(['name' => 'X', 'bank_details' => str_repeat('a', 900)], []))['status'] ?? '') === 'failed' && strlen($row(1)['bank_details']) <= 600 && ($j($svc->saveProfile(['name' => 'X', 'bank_details' => str_repeat('a', 600)], []))['status'] ?? '') === 'success' && strlen($row(1)['bank_details']) === 600);
 
 // the letterhead carries them
 $pdf = new \App\Support\PdfDoc('P', 'mm', 'A4'); $pdf->AddPage();

@@ -13,14 +13,24 @@ class TenantService
     public function saveProfile(array $post, array $files): string
     {
         $t = (int)$this->settings->active_tenant_id();
+        foreach (['name', 'email', 'phone', 'address', 'tin', 'vat_no', 'website', 'bank_details', 'request_link_url', 'request_link_secret', 'request_link_label', 'remove_logo'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+            }
+        }
         $name = trim((string)($post['name'] ?? ''));
         $email = strtolower(trim((string)($post['email'] ?? '')));
         $phone = trim((string)($post['phone'] ?? ''));
         $address = trim((string)($post['address'] ?? ''));
-        $tin = mb_substr(trim((string)($post['tin'] ?? '')), 0, 50);
-        $vat_no = mb_substr(trim((string)($post['vat_no'] ?? '')), 0, 50);
-        $website = mb_substr(trim((string)($post['website'] ?? '')), 0, 190);
-        $bank = mb_substr(trim((string)($post['bank_details'] ?? '')), 0, 600);
+        $tin = trim((string)($post['tin'] ?? ''));
+        $vat_no = trim((string)($post['vat_no'] ?? ''));
+        $website = trim((string)($post['website'] ?? ''));
+        $bank = trim((string)($post['bank_details'] ?? ''));
+        foreach (['company name' => [$name, 255], 'email address' => [$email, 150], 'phone number' => [$phone, 50], 'address' => [$address, 1000], 'TIN' => [$tin, 50], 'VAT number' => [$vat_no, 50], 'website address' => [$website, 190], 'bank details' => [$bank, 600], 'request page label' => [trim((string)($post['request_link_label'] ?? '')), 60], 'request page secret' => [trim((string)($post['request_link_secret'] ?? '')), 190]] as $label => [$v, $max]) {
+            if (mb_strlen($v) > $max) {
+                return json_encode(['status' => 'failed', 'msg' => "The {$label} can be at most {$max} characters."]);
+            }
+        }
         if ($website !== '' && !preg_match('#^https?://#i', $website)) {
             $website = 'https://' . $website;
         }

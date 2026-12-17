@@ -146,7 +146,11 @@ class AccountDefaultsService
         $accounts = $this->accounts();
         $chosen = [];
         foreach (array_keys(self::ROLES) as $role) {
-            $chosen[$role] = (int)($post[$role] ?? 0);
+            $raw = $post[$role] ?? '';
+            if (!is_scalar($raw) || ($raw !== '' && !ctype_digit(trim((string)$raw)))) {
+                return json_encode(['status' => 'failed', 'msg' => 'Choose the ' . strtolower(self::ROLES[$role]['label']) . ' account from the list.']);
+            }
+            $chosen[$role] = (int)$raw;
         }
         if ($errors = self::validate($chosen, $accounts)) {
             return json_encode(['status' => 'failed', 'msg' => implode(' ', $errors)]);
