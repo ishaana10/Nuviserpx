@@ -91,13 +91,22 @@ class ApprovalService
     public function savePolicy(array $post): string
     {
         $t = $this->tenantId();
+        foreach (['doc_type', 'enabled', 'allow_self', 'threshold'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return $this->fail('Check the approval settings and try again.');
+            }
+        }
+        $docType = (string)($post['doc_type'] ?? self::DOC_JOURNAL);
+        if (!in_array($docType, [self::DOC_JOURNAL, self::DOC_BILL, self::DOC_BILL_PAYMENT, self::DOC_PAYROLL_RUN, self::DOC_PAYROLL_REMITTANCE], true)) {
+            return $this->fail('Choose which kind of document the approval applies to.');
+        }
         $enabled = !empty($post['enabled']) ? 1 : 0;
         $allowSelf = !empty($post['allow_self']) ? 1 : 0;
         $threshold = self::cleanThreshold($post['threshold'] ?? '');
         if ($threshold === null) {
             return $this->fail('The threshold must be an amount of zero or more.');
         }
-        $doc = in_array($post['doc_type'] ?? '', [self::DOC_BILL, self::DOC_BILL_PAYMENT, self::DOC_PAYROLL_RUN, self::DOC_PAYROLL_REMITTANCE], true) ? $post['doc_type'] : self::DOC_JOURNAL;
+        $doc = $docType;
         $docLabel = ['journal' => 'Journal', 'vendor_bill' => 'Vendor bill', 'bill_payment' => 'Supplier payment', 'payroll_run' => 'Payroll run', 'payroll_remittance' => 'Payroll remittance'][$doc];
         $amt = number_format($threshold, 2, '.', '');
         $stmt = $this->conn->prepare("INSERT INTO approval_policies (tenant_id, doc_type, enabled, threshold, allow_self) VALUES (?, ?, ?, ?, ?)

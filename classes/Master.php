@@ -528,16 +528,7 @@ class Master extends DBConnection
 
     public function delete_salary_component()
     {
-        $tenant_id = $this->settings->active_tenant_id();
-        $id = \App\Support\Input::int($_POST['id'] ?? 0);
-        $this->conn->query("DELETE FROM `employee_salary_components` WHERE component_id = '{$id}' AND tenant_id = '{$tenant_id}'");
-
-        $del = $this->conn->query("DELETE FROM `salary_components` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
-        if ($del) {
-            $this->settings->log_audit("Deleted Salary Component", "Payroll", "ID #{$id}");
-            return json_encode(['status' => 'success', 'msg' => 'Salary component deleted.']);
-        }
-        return json_encode(['status' => 'failed', 'msg' => 'Failed to delete salary component.']);
+        return $this->container->make(\App\Services\PayrollComponentService::class)->deleteComponent(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
     public function terminate_session()
@@ -865,6 +856,9 @@ class Master extends DBConnection
 
     public function set_period_lock()
     {
+        if (($bad = $this->listInPost(['lock_date', 'note'])) !== null) {
+            return $bad;
+        }
         return $this->container->make(\App\Services\PeriodLockService::class)->setLock((string)($_POST['lock_date'] ?? ''), (string)($_POST['note'] ?? ''));
     }
 
@@ -1187,6 +1181,9 @@ class Master extends DBConnection
 
     public function delete_payroll_rules_version()
     {
+        if (($bad = $this->listInPost(['effective_from'])) !== null) {
+            return $bad;
+        }
         return $this->container->make(PayrollService::class)->deleteRulesVersion((string)($_POST['effective_from'] ?? ''));
     }
 

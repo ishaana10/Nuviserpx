@@ -20,6 +20,28 @@ class PayrollComponentService
         private readonly SystemSettings $settings
     ) {}
 
+    /** Delete a salary component and its assignments; an id that is not this company's component is "not found". */
+    public function deleteComponent(int $id): string
+    {
+        $t = (int)$this->settings->active_tenant_id();
+        $has = $this->conn->prepare("SELECT 1 FROM salary_components WHERE id = ? AND tenant_id = ?");
+        $has->bind_param('ii', $id, $t);
+        $has->execute();
+        if ($id <= 0 || $has->get_result()->num_rows === 0) {
+            return json_encode(['status' => 'failed', 'msg' => 'That salary component was not found.']);
+        }
+        $a = $this->conn->prepare("DELETE FROM employee_salary_components WHERE component_id = ? AND tenant_id = ?");
+        $a->bind_param('ii', $id, $t);
+        $a->execute();
+        $d = $this->conn->prepare("DELETE FROM salary_components WHERE id = ? AND tenant_id = ?");
+        $d->bind_param('ii', $id, $t);
+        if (!$d->execute()) {
+            return json_encode(['status' => 'failed', 'msg' => 'Failed to delete salary component.']);
+        }
+        $this->settings->log_audit('Deleted Salary Component', 'Payroll', "ID #{$id}");
+        return json_encode(['status' => 'success', 'msg' => 'Salary component deleted.']);
+    }
+
     /**
      * Pure: engine-ready lines from assignment rows. Amount falls back to the component default; zero lines are dropped.
      *
