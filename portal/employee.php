@@ -3,7 +3,7 @@ require_once(__DIR__ . '/_employee_layout.php');
 
 // Old payslip links (employee.php?id=N) now live on the payslips page.
 if (isset($_GET['id'])) {
-    header('Location: ' . base_url . 'portal/employee_payslips.php?id=' . (int)$_GET['id']);
+    header('Location: ' . base_url . 'portal/employee_payslips.php?id=' . \App\Support\Input::int($_GET['id']));
     exit;
 }
 $balances = $leaveOn ? $leave->balances() : [];

@@ -53,7 +53,7 @@ $portal_theme_color   = $_settings->info('portal_primary_color') ?: '#0284c7';
 $portal_tinted = (bool)preg_match('/^#[0-9a-fA-F]{6}$/', (string)$_settings->info('portal_primary_color')) && strtolower((string)$_settings->info('portal_primary_color')) !== '#0284c7'; // #0284c7 is the old default, treated as not set
 
 // Handle viewing a specific invoice
-$view_invoice_id = isset($_GET['invoice_id']) ? (string)(int)$_GET['invoice_id'] : null;
+$view_invoice_id = isset($_GET['invoice_id']) ? (string)\App\Support\Input::int($_GET['invoice_id']) : null;
 $view_order_id   = $_GET['order_id'] ?? null;
 ?>
 <!DOCTYPE html>

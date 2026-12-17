@@ -14,7 +14,7 @@ $fmt = function ($v) use ($cur_code) { return ($cur_code !== '' ? htmlspecialcha
 $inv_vis = \App\Support\CustomerPortal::invoiceStatusSql('status');
 $inv_vis_i = \App\Support\CustomerPortal::invoiceStatusSql('i`.`status');
 
-$id = intval($_GET['id'] ?? 0);
+$id = \App\Support\Input::int($_GET['id'] ?? 0);
 
 $qry = $conn->query("SELECT i.*, p.party_code, p.name as customer_name, p.email as customer_email, p.phone as customer_phone, p.tin as customer_tin, p.address as customer_address FROM `invoice_list` i LEFT JOIN `party_list` p ON i.party_id = p.id WHERE i.id = {$id} AND i.party_id = {$party_id} AND {$inv_vis_i}");
 

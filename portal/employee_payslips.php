@@ -1,6 +1,6 @@
 <?php
 require_once(__DIR__ . '/_employee_layout.php');
-$slip = isset($_GET['id']) ? $svc->payslip($tenantId, $employeeId, (int)$_GET['id'], (string)($_SERVER['REMOTE_ADDR'] ?? '')) : null;
+$slip = isset($_GET['id']) ? $svc->payslip($tenantId, $employeeId, \App\Support\Input::int($_GET['id']), (string)($_SERVER['REMOTE_ADDR'] ?? '')) : null;
 emp_header('My Payslips', 'payslips');
 ?>
 <?php if ($slip): ?>

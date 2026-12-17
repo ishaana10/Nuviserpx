@@ -72,15 +72,18 @@ class PortalLeaveService
     /** Validate a request without saving it, for the live check on the form. */
     public function preview(array $post): array
     {
+        $out = ['status' => 'success', 'ok' => false, 'days' => 0.0, 'tracked' => false, 'balance' => null, 'after' => null, 'msg' => ''];
+        if (self::hasList($post)) {
+            return $out;
+        }
         $type = (string)($post['leave_type'] ?? '');
         $start = (string)($post['start_date'] ?? '');
         $end = (string)($post['end_date'] ?? '');
         $frac = LeaveBalanceService::fraction($post['day_fraction'] ?? 1);
-        $out = ['status' => 'success', 'ok' => false, 'days' => 0.0, 'tracked' => false, 'balance' => null, 'after' => null, 'msg' => ''];
         if (!isset(self::TYPE_LABELS[$type])) {
             return $out;
         }
-        $dateOk = fn($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) === 1 && strtotime($d) !== false;
+        $dateOk = fn($d) => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $dm) === 1 && checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1]);
         if (!$dateOk($start) || !$dateOk($end)) {
             return $out;
         }
@@ -159,8 +162,25 @@ class PortalLeaveService
      * @param array $post  leave_type, start_date, end_date, day_fraction, reason (anything else is ignored)
      * @param array|null $file the optional $_FILES entry (a medical certificate, say)
      */
+    /** Pure: true when any posted field of the leave form is a list (field[]=x) where one value belongs. */
+    private static function hasList(array $post): bool
+    {
+        foreach (['leave_type', 'start_date', 'end_date', 'day_fraction', 'reason'] as $k) {
+            if (isset($post[$k]) && !is_scalar($post[$k])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function apply(array $post, ?array $file = null): string
     {
+        if (self::hasList($post)) {
+            return json_encode(['status' => 'failed', 'msg' => 'Some of the details are not in a valid form. Check them and try again.']);
+        }
+        if (mb_strlen(trim((string)($post['reason'] ?? ''))) > 500) {
+            return json_encode(['status' => 'failed', 'msg' => 'The reason can be at most 500 characters.']);
+        }
         if (!$this->enabled()) {
             return json_encode(['status' => 'failed', 'msg' => 'Leave requests are not available for your company.']);
         }
@@ -176,7 +196,7 @@ class PortalLeaveService
             'start_date' => (string)($post['start_date'] ?? ''),
             'end_date' => (string)($post['end_date'] ?? ''),
             'day_fraction' => $post['day_fraction'] ?? 1,
-            'reason' => mb_substr(trim((string)($post['reason'] ?? '')), 0, 500),
+            'reason' => trim((string)($post['reason'] ?? '')),
         ];
         // No id: this can only ever create a new pending request.
         $res = (new EmployeeService($this->conn, $this->settings))->saveLeave($clean);

@@ -1381,6 +1381,9 @@ class Master extends DBConnection
 
     public function employee_portal_login()
     {
+        if ($bad = $this->listInPost(['email', 'password'])) {
+            return $bad;
+        }
         try { \App\Services\LeaverService::sweepIfDue($this->conn); } catch (\Throwable $e) { error_log('leaver sweep: ' . $e->getMessage()); }
         $svc = new \App\Services\EmployeePortalService($this->conn, $this->settings);
         return $this->employee_portal_start($svc->login((string)($_POST['email'] ?? ''), (string)($_POST['password'] ?? ''), (string)($_SERVER['REMOTE_ADDR'] ?? '')));
@@ -1388,6 +1391,9 @@ class Master extends DBConnection
 
     public function employee_portal_activate()
     {
+        if ($bad = $this->listInPost(['token', 'password', 'confirm'])) {
+            return $bad;
+        }
         $svc = new \App\Services\EmployeePortalService($this->conn, $this->settings);
         $pw = (string)($_POST['password'] ?? '');
         if ($pw !== (string)($_POST['confirm'] ?? '')) {
@@ -1448,6 +1454,9 @@ class Master extends DBConnection
         $who = $this->employee_portal_identity();
         if ($who === null) {
             return json_encode(['status' => 'failed', 'msg' => 'Please sign in again.']);
+        }
+        if ($bad = $this->listInPost(['current', 'password', 'confirm'])) {
+            return $bad;
         }
         $svc = new \App\Services\EmployeePortalService($this->conn, $this->settings);
         $r = $svc->changePassword($who[0], $who[1], $who[2], (string)($_POST['current'] ?? ''), (string)($_POST['password'] ?? ''), (string)($_POST['confirm'] ?? ''), (string)($_SERVER['REMOTE_ADDR'] ?? ''), (string)($_SESSION['employee_portal']['kind'] ?? 'portal'));
