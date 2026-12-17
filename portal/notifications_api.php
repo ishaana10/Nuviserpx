@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
     if ($action === 'read') {
-        echo json_encode(['ok' => $svc->portalMarkRead($aud, $tenantId, $rid, (int)($_GET['id'] ?? $_POST['id'] ?? 0))]);
+        echo json_encode(['ok' => $svc->portalMarkRead($aud, $tenantId, $rid, \App\Support\Input::int($_GET['id'] ?? $_POST['id'] ?? 0))]);
     } elseif ($action === 'read_all') {
         echo json_encode(['ok' => true, 'changed' => $svc->portalMarkAllRead($aud, $tenantId, $rid)]);
     } else {

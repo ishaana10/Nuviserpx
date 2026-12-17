@@ -1027,11 +1027,17 @@ class Master extends DBConnection
 
     public function email_customer_statement()
     {
+        if ($bad = $this->listInPost(['party_id', 'as_of', 'note', 'custom_email'])) {
+            return $bad;
+        }
         return $this->container->make(CustomerStatementService::class)->emailOne(\App\Support\Input::int($_POST['party_id'] ?? 0), (string)($_POST['as_of'] ?? ''), (string)($_POST['note'] ?? ''), isset($_POST['custom_email']) ? (string)$_POST['custom_email'] : null);
     }
 
     public function email_customer_statements_all()
     {
+        if ($bad = $this->listInPost(['as_of', 'note'])) {
+            return $bad;
+        }
         return $this->container->make(CustomerStatementService::class)->emailAll((string)($_POST['as_of'] ?? ''), (string)($_POST['note'] ?? ''));
     }
 
