@@ -14,7 +14,7 @@ if (!$portalCtx) {
 }
 
 $pdf = (new \App\Services\InvoiceService($conn, $_settings))
-    ->pdfForPortal((int)($_GET['id'] ?? 0), (int)$portalCtx['party_id'], (int)$portalCtx['tenant_id']);
+    ->pdfForPortal(\App\Support\Input::int($_GET['id'] ?? 0), (int)$portalCtx['party_id'], (int)$portalCtx['tenant_id']);
 if ($pdf === null) {
     http_response_code(404);
     die('Invoice not found.');

@@ -14,7 +14,7 @@ if (!$portalCtx) {
 }
 
 $pdf = (new \App\Services\PaymentService($conn, $_settings))
-    ->receiptPdfForPortal((int)($_GET['id'] ?? 0), (int)$portalCtx['party_id'], (int)$portalCtx['tenant_id']);
+    ->receiptPdfForPortal(\App\Support\Input::int($_GET['id'] ?? 0), (int)$portalCtx['party_id'], (int)$portalCtx['tenant_id']);
 if ($pdf === null) {
     http_response_code(404);
     die('Receipt not found.');

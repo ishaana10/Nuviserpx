@@ -1,7 +1,7 @@
 <?php
 require_once(__DIR__ . '/../config.php');
 
-$id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+$id = isset($_GET['id']) ? \App\Support\Input::int($_GET['id']) : 0;
 $sign_token = (string)($_GET['t'] ?? '');
 if($id <= 0 || $sign_token === ''){
     http_response_code(404);
