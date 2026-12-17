@@ -14,8 +14,12 @@
 		<div class="container-fluid">
 			<?php
 				$tenant_id = $_settings->active_tenant_id();
-				$qry = $conn->query("SELECT i.*, p.name as party_name, p.party_code from `invoice_list` i inner join `party_list` p on i.party_id = p.id where i.tenant_id = '{$tenant_id}' order by i.id desc " . \App\Support\ListWindow::limitSql());
+				$nv_show = isset($_GET['show']) && is_string($_GET['show']) ? $_GET['show'] : '';
+				$nv_filter = \App\Services\InvoiceService::statusFilterSql($nv_show);
+				if ($nv_filter === '') { $nv_show = ''; }
+				$qry = $conn->query("SELECT i.*, p.name as party_name, p.party_code from `invoice_list` i inner join `party_list` p on i.party_id = p.id where i.tenant_id = '{$tenant_id}'{$nv_filter} order by i.id desc " . \App\Support\ListWindow::limitSql());
 				$nv_has_rows = $qry && $qry->num_rows > 0;
+				$nv_show_options = ['' => 'All invoices', 'draft' => 'Draft (not posted)', 'posted' => 'Posted (unpaid, part paid or paid)', 'unpaid' => 'Unpaid', 'partially_paid' => 'Partially paid', 'paid' => 'Paid', 'cancelled' => 'Cancelled'];
 			?>
 			<?php $nv_missing = $_settings->can_access('invoices_edit') ? \App\Services\InvoiceService::missingFromLedger($conn, (int)$tenant_id) : []; ?>
 			<?php if($nv_missing): $nv_missing_sum = array_sum(array_column($nv_missing, 'total')); ?>
@@ -40,7 +44,19 @@
 				</script>
 			<?php endif; ?>
 			<?= \App\Support\ListWindow::banner($conn, 'invoice_list', (int)$tenant_id, 'invoices') ?>
-			<?php if(!$nv_has_rows): ?>
+			<form method="get" class="form-inline mb-3" id="invoice-filter">
+				<input type="hidden" name="page" value="invoices">
+				<label for="show" class="mr-2 font-weight-bold">Show</label>
+				<select name="show" id="show" class="form-control form-control-sm mr-2" onchange="this.form.submit()">
+					<?php foreach($nv_show_options as $nv_k => $nv_label): ?>
+						<option value="<?= htmlspecialchars($nv_k) ?>"<?= $nv_show === $nv_k ? ' selected' : '' ?>><?= htmlspecialchars($nv_label) ?></option>
+					<?php endforeach; ?>
+				</select>
+				<?php if($nv_show !== ''): ?><a href="./?page=invoices" class="btn btn-sm btn-outline-secondary">Clear</a><?php endif; ?>
+			</form>
+			<?php if(!$nv_has_rows && $nv_show !== ''): ?>
+				<div class="alert alert-light border">No <?= htmlspecialchars(strtolower($nv_show_options[$nv_show])) ?> invoices.</div>
+			<?php elseif(!$nv_has_rows): ?>
 				<div class="nv-empty">
 					<div class="nv-empty-icon"><i class="fas fa-file-invoice"></i></div>
 					<div class="nv-empty-title">No invoices yet</div>
@@ -53,11 +69,12 @@
 					<col width="5%">
 					<col width="12%">
 					<col width="20%">
-					<col width="12%">
-					<col width="12%">
-					<col width="12%">
-					<col width="12%">
+					<col width="11%">
+					<col width="11%">
 					<col width="10%">
+					<col width="10%">
+					<col width="8%">
+					<col width="8%">
 					<col width="5%">
 				</colgroup>
 				<thead>
@@ -69,6 +86,7 @@
 						<th>Due Date</th>
 						<th>Total</th>
 						<th>Balance Due</th>
+						<th>Posting</th>
 						<th>Status</th>
 						<th>Action</th>
 					</tr>
@@ -88,6 +106,8 @@
 							elseif($row['status'] == 'unpaid') $badge_class = 'danger';
 							elseif($row['status'] == 'partially_paid') $badge_class = 'warning';
 							elseif($row['status'] == 'cancelled') $badge_class = 'dark';
+							elseif($row['status'] == 'draft') $badge_class = 'info';
+							$nv_is_draft = $row['status'] === 'draft';
 					?>
 						<tr>
 							<td class="text-center"><?php echo $i++; ?></td>
@@ -104,6 +124,15 @@
 							<td class="text-right font-weight-bold"><?php echo number_format($row['total'], 2) ?></td>
 							<td class="text-right font-weight-bold text-<?php echo $row['balance'] > 0 ? 'danger' : 'success' ?>"><?php echo number_format($row['balance'], 2) ?></td>
 							<td class="text-center">
+								<?php if($nv_is_draft): ?>
+									<span class="badge badge-warning px-2 py-1" title="Not in the ledger yet">DRAFT</span>
+								<?php elseif($row['status'] === 'cancelled'): ?>
+									<span class="text-muted small">Reversed</span>
+								<?php else: ?>
+									<span class="badge badge-light border text-success px-2 py-1" title="Recorded in the ledger">POSTED</span>
+								<?php endif; ?>
+							</td>
+							<td class="text-center">
                                 <span class="badge badge-<?php echo $badge_class ?> px-2 py-1">
                                     <?php echo strtoupper(str_replace('_', ' ', $row['status'])) ?>
                                 </span>
@@ -116,10 +145,14 @@
 				                  <div class="dropdown-menu" role="menu">
 				                    <a class="dropdown-item" href="./?page=invoices/view&id=<?php echo $row['id'] ?>"><span class="fa fa-eye text-info"></span> View Invoice</a>
 				                    <a class="dropdown-item" href="invoices/invoice_pdf.php?id=<?php echo (int)$row['id'] ?>" target="_blank" rel="noopener"><span class="fa fa-file-pdf text-danger"></span> View PDF</a>
+				                    <?php if($nv_is_draft): ?>
+				                    <a class="dropdown-item" href="./?page=invoices/manage_invoice&id=<?php echo (int)$row['id'] ?>"><span class="fa fa-paper-plane text-success"></span> Review and post</a>
+				                    <?php else: ?>
 				                    <a class="dropdown-item send_email" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>" data-email="<?php echo htmlspecialchars($row['party_email'] ?? '') ?>"><span class="fa fa-envelope text-warning"></span> Send Email</a>
+				                    <?php endif; ?>
 				                    <a class="dropdown-item" href="./?page=invoices/manage_invoice&id=<?php echo $row['id'] ?>"><span class="fa fa-edit text-primary"></span> Edit</a>
 				                    <a class="dropdown-item" href="./?page=invoices/manage_invoice&clone=<?php echo (int)$row['id'] ?>"><span class="fa fa-clone text-secondary"></span> Clone Invoice</a>
-				                    <?php if($row['balance'] > 0): ?>
+				                    <?php if($row['balance'] > 0 && !$nv_is_draft): ?>
 				                    <a class="dropdown-item" href="./?page=payments/manage_payment&party_id=<?php echo $row['party_id'] ?>&invoice_id=<?php echo $row['id'] ?>"><span class="fa fa-money-bill-wave text-success"></span> Record Receipt</a>
 				                    <?php endif; ?>
 				                    <?php if(!in_array($row['status'], ['cancelled', 'draft'], true)): ?>
@@ -176,7 +209,7 @@
 		});
 		if($('#list').length) $('#list').dataTable({
 			columnDefs: [
-					{ orderable: false, targets: [8] }
+					{ orderable: false, targets: [9] }
 			],
 			order: [0, 'asc']
 		});

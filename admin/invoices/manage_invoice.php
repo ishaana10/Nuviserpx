@@ -14,6 +14,9 @@ if(isset($_GET['id']) && is_numeric($_GET['id']) && $_GET['id'] > 0){
     }
 }
 
+// New invoices and drafts can be saved as a draft or posted; an invoice that is already posted is only ever saved as is.
+$nv_is_posted_edit = isset($id) && (($status ?? '') !== 'draft');
+
 // Clone: start a new invoice from an existing one (same customer, lines, notes and terms; new number, dates and no payments).
 $clone_of = null;
 if (!isset($id) && isset($_GET['clone']) && is_numeric($_GET['clone']) && $_GET['clone'] > 0) {
@@ -175,6 +178,7 @@ while($ac = $accounts_qry->fetch_assoc()){
     <div class="p-4">
         <form action="" id="invoice-form" enctype="multipart/form-data">
             <input type="hidden" name="id" value="<?php echo isset($id) ? $id : '' ?>">
+            <input type="hidden" name="status" id="inv_status" value="">
 
             <!-- First Form Row: Contact, Issue Date, Due Date, Invoice Number, Reference -->
             <div class="row mb-3">
@@ -389,9 +393,19 @@ while($ac = $accounts_qry->fetch_assoc()){
                 <a href="./?page=invoices" class="btn btn-sm btn-outline-secondary font-weight-bold px-4 nv-bar-back" aria-label="Back to Invoices List">
                     <i class="fas fa-arrow-left mr-1"></i> <span class="nv-bar-label">Back to Invoices List</span>
                 </a>
+                <?php if($nv_is_posted_edit): ?>
                 <button type="submit" class="btn btn-primary bg-gradient-primary font-weight-bold px-4 shadow-sm">
                     <i class="fas fa-save mr-1"></i> Save Invoice
                 </button>
+                <?php else: ?>
+                <span class="text-muted small mr-auto ml-3 d-none d-md-inline">A draft is not in the ledger and is not owed by the customer until you post it.</span>
+                <button type="button" class="btn btn-outline-secondary font-weight-bold px-4 mr-2" id="btn_save_draft">
+                    <i class="fas fa-save mr-1"></i> Save as Draft
+                </button>
+                <button type="button" class="btn btn-primary bg-gradient-primary font-weight-bold px-4 shadow-sm" id="btn_post_invoice">
+                    <i class="fas fa-paper-plane mr-1"></i> Post Invoice
+                </button>
+                <?php endif; ?>
             </div>
         </form>
     </div>
@@ -899,9 +913,27 @@ while($ac = $accounts_qry->fetch_assoc()){
             });
         });
 
+        // Save as draft, or post (after a confirmation). The form is submitted with the chosen status.
+        var nvPosting = false;
+        $('#btn_save_draft').on('click', function(){
+            $('#inv_status').val('draft');
+            nvPosting = false;
+            $('#invoice-form').trigger('submit');
+        });
+        $('#btn_post_invoice').on('click', function(){
+            nvConfirm("Post this invoice? It is recorded in the ledger (accounts receivable and revenue), stock is taken for any stock items, and the customer owes the amount. After posting it can no longer go back to a draft; it can only be cancelled.", function(){
+                $('#inv_status').val('unpaid');
+                nvPosting = true;
+                $('#invoice-form').trigger('submit');
+            });
+        });
+
         // Submit Invoice Form
         $('#invoice-form').submit(function(e){
             e.preventDefault();
+            if(!$('#inv_status').val() && $('#btn_post_invoice').length){
+                return; // new invoices and drafts are saved with one of the two buttons
+            }
             var missing = false;
             $('#items-table tbody tr.item-row').each(function(){
                 if(!$.trim($(this).find('.item-name').val())){ missing = true; }
@@ -927,7 +959,7 @@ while($ac = $accounts_qry->fetch_assoc()){
                 },
                 success: function(resp){
                     if(typeof resp == 'object' && resp.status == 'success'){
-                        alert_toast("Invoice saved successfully.", 'success');
+                        alert_toast($('#inv_status').val() === 'draft' ? "Draft saved. It is not in the ledger until you post it." : (nvPosting ? "Invoice posted." : "Invoice saved successfully."), 'success');
                         setTimeout(function(){
                             location.href = './?page=invoices';
                         }, 1000);

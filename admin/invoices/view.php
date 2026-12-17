@@ -85,7 +85,7 @@ $tmpl['font_color']  = \App\Support\InvoiceStyle::colour($tmpl['font_color']) ??
 $tmpl['font_family'] = \App\Support\InvoiceStyle::family($tmpl['font_family']) ?? 'sans-serif';
 
 $status_class = [
-    'draft'          => 'secondary',
+    'draft'          => 'warning',
     'unpaid'         => 'danger',
     'partially_paid' => 'warning',
     'paid'           => 'success',
@@ -154,7 +154,12 @@ $status_class = [
                 </div>
             </div>
 
-            <?php if($invoice['balance'] > 0): ?>
+            <?php if($invoice['status'] === 'draft'): ?>
+            <a href="./?page=invoices/manage_invoice&id=<?= (int)$invoice['id'] ?>" class="btn btn-sm btn-success">
+                <i class="fa fa-paper-plane"></i> Review and post
+            </a>
+            <?php endif; ?>
+            <?php if($invoice['balance'] > 0 && $invoice['status'] !== 'draft'): ?>
             <a href="./?page=payments/manage_payment&party_id=<?= $invoice['party_id'] ?>&invoice_id=<?= $invoice['id'] ?>" class="btn btn-sm btn-success">
                 <i class="fa fa-money-bill-wave"></i> Record Receipt
             </a>
@@ -164,9 +169,11 @@ $status_class = [
                 <i class="fa fa-ban"></i> Cancel invoice
             </button>
             <?php endif; ?>
+            <?php if($invoice['status'] !== 'draft'): ?>
             <button type="button" id="btn_email_inv" class="btn btn-sm btn-warning">
                 <i class="fa fa-envelope"></i> Email Invoice
             </button>
+            <?php endif; ?>
             <a href="invoices/invoice_pdf.php?id=<?= (int)$invoice['id'] ?>" target="_blank" rel="noopener" class="btn btn-sm btn-info">
                 <i class="fa fa-file-pdf"></i> View PDF
             </a>
