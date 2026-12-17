@@ -13,7 +13,7 @@ if($t_qry && $t_qry->num_rows > 0){
     }
 }
 
-$month = isset($_GET['month']) ? $conn->real_escape_string($_GET['month']) : date("F Y");
+$month = isset($_GET['month']) && is_string($_GET['month']) ? $conn->real_escape_string($_GET['month']) : date("F Y");
 
 $qry = $conn->query("
     SELECT p.*, concat(e.firstname, ' ', e.lastname) as emp_name, e.employee_code, e.tin, e.fnpf_no

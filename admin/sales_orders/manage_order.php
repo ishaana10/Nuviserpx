@@ -3,7 +3,7 @@ require_once(__DIR__ . '/../../config.php');
 
 $tenant_id = $_settings->active_tenant_id();
 
-$page_type = isset($_GET['type']) ? strtolower(trim($_GET['type'])) : '';
+$page_type = isset($_GET['type']) && is_string($_GET['type']) ? strtolower(trim($_GET['type'])) : '';
 
 if(isset($_GET['id']) && is_numeric($_GET['id']) && $_GET['id'] > 0){
     $so_id_clean = intval($_GET['id']);

@@ -11,7 +11,7 @@ use App\Services\LedgerService;
 
 $svc = new CustomerStatementService($conn, $_settings);
 $as_of = CustomerStatementService::cleanDate($_GET['as_of'] ?? null, date('Y-m-d'));
-$party_id = (int)($_GET['party_id'] ?? 0);
+$party_id = \App\Support\Input::int($_GET['party_id'] ?? 0);
 $can_email = $_settings->can_access('invoices_view');
 $can_email_all = $_settings->can_access('invoices_edit');
 $buckets = LedgerService::AGING_BUCKETS;

@@ -10,7 +10,7 @@ use App\Services\LedgerService;
 $tid = (int)$_settings->active_tenant_id();
 $yem = (int)($_settings->info('fiscal_year_end_month') ?: 12);
 $yem = $yem >= 1 && $yem <= 12 ? $yem : 12;
-$fy = (isset($_GET['fy']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$_GET['fy']) && strtotime((string)$_GET['fy']))
+$fy = (\App\Services\CustomerStatementService::cleanDate($_GET['fy'] ?? null, '') !== '')
     ? LedgerService::fyStart((string)$_GET['fy'], $yem) : LedgerService::fyStart(date('Y-m-d'), $yem);
 $months = BudgetService::fyMonths($fy);
 $prevFy = LedgerService::fyStart(date('Y-m-d', strtotime($fy . ' -1 day')), $yem);

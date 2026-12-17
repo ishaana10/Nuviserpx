@@ -4,7 +4,7 @@ use App\Services\LeaveBalanceService;
 $svc = new LeaveBalanceService($conn, $_settings);
 $scope = $_settings->employee_scope('leaves');          // null = HR / manager, otherwise own employee only
 $can_manage = $_settings->can_access('leaves_edit');
-$asOf = (isset($_GET['as_of']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $_GET['as_of']) && strtotime($_GET['as_of'])) ? $_GET['as_of'] : date('Y-m-d');
+$asOf = \App\Services\CustomerStatementService::cleanDate($_GET['as_of'] ?? null, date('Y-m-d'));
 $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 $n = fn($v) => number_format((float)$v, 2);
 $policies = $svc->policies();
