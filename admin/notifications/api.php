@@ -28,7 +28,7 @@ $action = (string)($_GET['action'] ?? 'list');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $_settings->require_csrf('json');
     if ($action === 'read') {
-        echo json_encode(['ok' => $svc->markRead($tenantId, $userId, $isAdmin, (int)($_GET['id'] ?? $_POST['id'] ?? 0))]);
+        echo json_encode(['ok' => $svc->markRead($tenantId, $userId, $isAdmin, \App\Support\Input::int($_GET['id'] ?? $_POST['id'] ?? 0))]);
     } elseif ($action === 'read_all') {
         echo json_encode(['ok' => true, 'changed' => $svc->markAllRead($tenantId, $userId, $isAdmin)]);
     } else {

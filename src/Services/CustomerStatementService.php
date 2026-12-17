@@ -31,7 +31,23 @@ class CustomerStatementService
     /** Pure: a Y-m-d date, or the fallback when the text is not a real date. */
     public static function cleanDate(?string $d, string $fallback): string
     {
-        return ($d && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d)) ? $d : $fallback;
+        return ($d && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1])) ? $d : $fallback;
+    }
+
+    /** Pure: why a typed "as at" date cannot be used, or null when it is blank (meaning today) or a real date. */
+    public static function dateProblem(?string $d): ?string
+    {
+        $d = trim((string)$d);
+        if ($d === '' || self::cleanDate($d, '') === $d) {
+            return null;
+        }
+        return 'Enter a real "as at" date, like 2027-01-31.';
+    }
+
+    /** Pure: why a covering note cannot be used, or null. */
+    public static function noteProblem(string $note): ?string
+    {
+        return mb_strlen($note) > 1000 ? 'The note can be at most 1000 characters.' : null;
     }
 
     public static function subject(string $company, string $asOf): string
@@ -99,6 +115,9 @@ class CustomerStatementService
     /** Email one customer's statement. $override replaces the address on file for this send only. JSON for the UI. */
     public function emailOne(int $partyId, string $asOf, string $note = '', ?string $override = null): string
     {
+        if ($problem = self::dateProblem($asOf) ?? self::noteProblem($note)) {
+            return json_encode(['status' => 'failed', 'msg' => $problem]);
+        }
         $asOf = self::cleanDate($asOf, date('Y-m-d'));
         $ar = $this->statements($asOf, $partyId);
         if (!$ar['customers']) {
@@ -120,6 +139,9 @@ class CustomerStatementService
     /** Email every customer who has unpaid invoices and a valid email address. Customers without one are listed, not guessed. */
     public function emailAll(string $asOf, string $note = ''): string
     {
+        if ($problem = self::dateProblem($asOf) ?? self::noteProblem($note)) {
+            return json_encode(['status' => 'failed', 'msg' => $problem]);
+        }
         $asOf = self::cleanDate($asOf, date('Y-m-d'));
         $sent = 0;
         $noEmail = [];
