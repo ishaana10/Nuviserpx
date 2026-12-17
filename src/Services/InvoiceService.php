@@ -156,6 +156,9 @@ class InvoiceService
             if ($problem = self::editProblem((string)$cur['status'])) {
                 return json_encode(['status' => 'failed', 'msg' => $problem]);
             }
+            if ($status === 'draft' && (string)$cur['status'] !== 'draft') {
+                return json_encode(['status' => 'failed', 'msg' => 'This invoice is already posted, so it cannot go back to a draft. Cancel it and raise a new one if it was a mistake.']);
+            }
             if ($status !== InvoiceStatus::CANCELLED->value && (new DeliveryService($this->conn, $this->settings))->linkedToInvoice((int)$id)) {
                 return json_encode(['status' => 'failed', 'msg' => 'This invoice was raised from delivery notes, so its lines cannot be edited. Cancel it and invoice the deliveries again.']);
             }
@@ -426,6 +429,19 @@ class InvoiceService
         }
 
         return json_encode($resp);
+    }
+
+    /** Invoice list filter: one of a few fixed clauses (on the list's `i` alias), or nothing for "all" and anything unknown. */
+    public static function statusFilterSql(mixed $show): string
+    {
+        if (!is_string($show)) {
+            return '';
+        }
+        return match ($show) {
+            'draft', 'unpaid', 'partially_paid', 'paid', 'cancelled' => " AND i.status = '{$show}'",
+            'posted' => " AND i.status IN ('unpaid','partially_paid','paid')",
+            default => '',
+        };
     }
 
     /** Why a cancelled invoice cannot be edited, or null. */
