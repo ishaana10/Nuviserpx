@@ -965,6 +965,9 @@ class Master extends DBConnection
     /* Developer error logs */
     public function log_js_error()
     {
+        if (($bad = $this->listInPost(['message', 'source', 'line', 'stack', 'page'])) !== null) {
+            return $bad;
+        }
         $entry = [
             'time' => date('Y-m-d H:i:s'),
             'message' => substr(trim((string)($_POST['message'] ?? '')), 0, 600),

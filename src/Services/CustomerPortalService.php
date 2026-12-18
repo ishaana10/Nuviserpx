@@ -289,7 +289,7 @@ class CustomerPortalService
     public function get_portal_logs()
     {
         $tenant_id = $this->settings->active_tenant_id();
-        $party_id  = intval($_POST['party_id'] ?? 0);
+        $party_id  = \App\Support\Input::int($_POST['party_id'] ?? 0);
 
         $qry = $this->conn->query("SELECT * FROM `customer_portal_logs` WHERE tenant_id = '{$tenant_id}' AND party_id = '{$party_id}' ORDER BY date_created DESC LIMIT 50");
         $logs = [];
