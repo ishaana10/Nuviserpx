@@ -20,7 +20,8 @@ check('Master lost the sales-order bodies but keeps the entry points', strpos($m
 check('sales-order logic lives in the service with its error state', strpos($so, 'function confirm_sales_order_internal') !== false && strpos($so, 'private string $confirm_error') !== false);
 check('Master lost the portal bodies but keeps the entry points', strpos($ms, 'CustomerPortalService::class)->customer_login()') !== false && strpos($ms, "INSERT INTO `customer_portal_logs`") === false);
 check('portal logic lives in the service', strpos($cp, 'function log_portal_activity') !== false && strpos($cp, 'function customer_register') !== false && strpos($cp, 'function get_portal_logs') !== false);
-check('save_invoice_template audit call no longer fatals', strpos($ms, '$this->settings->log_audit("save_invoice_template"') !== false && strpos($ms, '$this->log_audit("save_invoice_template"') === false);
+$dts = file_get_contents(__DIR__ . '/../src/Services/DocumentTemplateService.php');
+check('save_invoice_template audit call no longer fatals', strpos($dts, "\$this->settings->log_audit('save_invoice_template'") !== false && strpos($ms, '$this->log_audit("save_invoice_template"') === false);
 
 // Tranche 2: eight more domains out of Master, delegates in place.
 $t2 = [

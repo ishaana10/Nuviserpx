@@ -1624,16 +1624,7 @@ class Master extends DBConnection
 
     public function save_invoice_template()
     {
-        $tenant_id     = $this->settings->active_tenant_id();
-        $template_name = \App\Support\InvoiceStyle::layout($_POST['template_name'] ?? 'standard');
-        $bg_color      = \App\Support\InvoiceStyle::colour($_POST['bg_color'] ?? '#ffffff');
-        $label_color   = \App\Support\InvoiceStyle::colour($_POST['label_color'] ?? '#0f172a');
-        $font_color    = \App\Support\InvoiceStyle::colour($_POST['font_color'] ?? '#334155');
-        $font_family   = \App\Support\InvoiceStyle::family($_POST['font_family'] ?? 'sans-serif');
-        if ($template_name === null || $bg_color === null || $label_color === null || $font_color === null || $font_family === null) {
-            return json_encode(['status' => 'failed', 'msg' => 'Pick one of the listed layouts and fonts, and plain colours like #0f172a.']);
-        }
-
+        $tenant_id = $this->settings->active_tenant_id();
         $logo_path = null;
         if (isset($_FILES['logo']) && $_FILES['logo']['tmp_name'] != '') {
             if ((int)$_FILES['logo']['size'] > 2 * 1024 * 1024) {
@@ -1649,23 +1640,7 @@ class Master extends DBConnection
                 $logo_path = $fname;
             }
         }
-
-        $logo_sql = $logo_path ? ", `logo_path` = '{$logo_path}'" : "";
-
-        $check = $this->conn->query("SELECT id FROM `invoice_templates` WHERE tenant_id = '{$tenant_id}'");
-        if ($check && $check->num_rows > 0) {
-            $sql = "UPDATE `invoice_templates` SET `template_name` = '{$template_name}', `bg_color` = '{$bg_color}', `label_color` = '{$label_color}', `font_color` = '{$font_color}', `font_family` = '{$font_family}' {$logo_sql} WHERE tenant_id = '{$tenant_id}'";
-        } else {
-            $sql = "INSERT INTO `invoice_templates` (`tenant_id`, `template_name`, `bg_color`, `label_color`, `font_color`, `font_family`, `logo_path`) VALUES ('{$tenant_id}', '{$template_name}', '{$bg_color}', '{$label_color}', '{$font_color}', '{$font_family}', " . ($logo_path ? "'{$logo_path}'" : "NULL") . ")";
-        }
-
-        $save = $this->conn->query($sql);
-        if ($save) {
-            $this->settings->log_audit("save_invoice_template", "Invoice Templates", "Saved template {$template_name} for tenant {$tenant_id}");
-            return json_encode(['status' => 'success', 'msg' => 'Invoice template customization saved successfully!']);
-        }
-
-        return \App\Support\Db::fail($this->conn, 'Failed to save template settings:');
+        return $this->container->make(\App\Services\DocumentTemplateService::class)->save($_POST, $logo_path);
     }
 }
 

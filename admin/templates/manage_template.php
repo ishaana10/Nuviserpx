@@ -8,7 +8,8 @@ $tmpl = [
     'label_color'   => '#0f172a',
     'font_color'    => '#334155',
     'font_family'   => 'sans-serif',
-    'logo_path'     => $_settings->info('logo') ?: ''
+    'logo_path'     => $_settings->info('logo') ?: '',
+    'footer_notes'  => ''
 ];
 
 $qry = $conn->query("SELECT * FROM `invoice_templates` WHERE tenant_id = '{$tenant_id}' LIMIT 1");
@@ -19,6 +20,7 @@ if ($qry && $qry->num_rows > 0) {
     $tmpl['label_color']   = $row['label_color'] ?: '#0f172a';
     $tmpl['font_color']    = $row['font_color'] ?: '#334155';
     $tmpl['font_family']   = $row['font_family'] ?: 'sans-serif';
+    $tmpl['footer_notes']  = (string)($row['footer_notes'] ?? '');
     if (!empty($row['logo_path'])) {
         $tmpl['logo_path'] = $row['logo_path'];
     }
@@ -120,11 +122,11 @@ if ($qry && $qry->num_rows > 0) {
 <div class="card card-outline card-primary shadow-sm">
     <div class="card-header">
         <h3 class="card-title font-weight-bold">
-            <i class="fas fa-file-invoice text-primary mr-2"></i> Invoice Template Customization & Branding
+            <i class="fas fa-file-invoice text-primary mr-2"></i> Invoice &amp; Receipt Template
         </h3>
     </div>
     <div class="card-body">
-        <p class="text-muted mb-4">Pick an invoice template layout and customize your organization branding, logo, and colors.</p>
+        <p class="text-muted mb-4">Pick a layout and set your logo, colours, font and footer text. The same template is used for invoices and receipts, on screen, in print and in the PDF.</p>
 
         <form id="template-form" enctype="multipart/form-data">
             <input type="hidden" name="template_name" id="input_template_name" value="<?= htmlspecialchars($tmpl['template_name']) ?>">
@@ -215,8 +217,14 @@ if ($qry && $qry->num_rows > 0) {
                         </div>
                     </div>
 
+                    <h5 class="font-weight-bold mb-3 text-navy">4. Footer Text</h5>
+                    <div class="form-group mb-4">
+                        <textarea name="footer_notes" id="input_footer_notes" class="form-control form-control-sm" rows="3" maxlength="1000" placeholder="For example: payment terms, bank details or a thank-you line"><?= htmlspecialchars($tmpl['footer_notes']) ?></textarea>
+                        <small class="form-text text-muted">Printed at the bottom of invoices and receipts. Up to 1000 characters.</small>
+                    </div>
+
                     <div class="alert alert-info border-0 text-sm">
-                        <i class="fas fa-info-circle mr-1"></i> You can view and print your live invoices anytime under <b>Invoices &gt; View</b> using these template settings.
+                        <i class="fas fa-info-circle mr-1"></i> Your invoices (Invoices &gt; View) and receipts (Payments &gt; View) use these settings.
                     </div>
 
                     <button type="submit" class="btn btn-primary btn-block font-weight-bold py-2 mt-4">
@@ -230,6 +238,11 @@ if ($qry && $qry->num_rows > 0) {
                         <span><i class="fas fa-eye mr-2"></i> Interactive Live Preview</span>
                         <span class="badge badge-light border font-weight-normal text-xs text-uppercase" id="preview_tmpl_badge">TEMPLATE: Standard</span>
                     </h5>
+
+                    <ul class="nav nav-pills mb-3" id="preview_tabs">
+                        <li class="nav-item"><a class="nav-link active py-1" href="#" data-preview="invoice">Invoice</a></li>
+                        <li class="nav-item"><a class="nav-link py-1" href="#" data-preview="receipt">Receipt</a></li>
+                    </ul>
 
                     <div class="preview-card tmpl-standard" id="invoice_live_preview">
                         <!-- Preview Header -->
@@ -307,6 +320,36 @@ if ($qry && $qry->num_rows > 0) {
                             </div>
                         </div>
                     </div>
+
+                    <div class="preview-card tmpl-standard" id="receipt_live_preview" style="display:none;">
+                        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4 rc-header-row">
+                            <div class="d-flex align-items-center">
+                                <img src="<?= !empty($tmpl['logo_path']) ? validate_image($tmpl['logo_path']) : validate_image($_settings->info('logo')) ?>" class="rc-logo-img" alt="Logo" style="max-height: 55px; width: auto; margin-right: 15px; object-fit: contain;">
+                                <div>
+                                    <h5 class="font-weight-bold mb-0 rc-company"><?= htmlspecialchars($_settings->info('name') ?: 'Nuvis ERPX') ?></h5>
+                                    <small class="text-muted">Company address</small>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <h4 class="font-weight-bold mb-0 rc-title">PAYMENT RECEIPT</h4>
+                                <span class="text-muted small">#RCT0042</span>
+                            </div>
+                        </div>
+                        <div class="row mb-4">
+                            <div class="col-6"><small class="text-muted d-block">Received from:</small><strong>Coral Bay Resort Ltd</strong></div>
+                            <div class="col-6 text-right"><small class="text-muted d-block">Payment date:</small><strong>14.09.2026</strong><small class="text-muted d-block mt-2">Method:</small><strong>Bank transfer</strong></div>
+                        </div>
+                        <div class="text-center py-3 mb-4 rc-amount" style="border:2px solid; border-radius:8px;">
+                            <small class="text-uppercase d-block">Amount received</small>
+                            <span class="h3 font-weight-bold">$1,59,000.00</span>
+                        </div>
+                        <table class="table table-sm border-0 rc-table">
+                            <thead class="rc-thead"><tr><th>INVOICE</th><th class="text-right">APPLIED</th><th class="text-right">BALANCE NOW</th></tr></thead>
+                            <tbody><tr><td>#INV0291</td><td class="text-right">1,59,000.00</td><td class="text-right">0.00</td></tr></tbody>
+                        </table>
+                        <p class="small mb-0 mt-4 rc-footer-text" style="white-space:pre-line;"></p>
+                        <p class="small text-muted mb-0 mt-3">This is a computer-generated receipt and is valid without a signature.</p>
+                    </div>
                 </div>
             </div>
         </form>
@@ -354,11 +397,42 @@ $(document).ready(function(){
         }
     }
 
+    function updateReceiptPreview() {
+        var tmpl = $('#input_template_name').val();
+        var labelColor = $('#input_label_color').val();
+        var fontColor = $('#input_font_color').val();
+        var card = $('#receipt_live_preview');
+        card.removeClass('tmpl-standard tmpl-spreadsheet tmpl-continental tmpl-compact').addClass('tmpl-' + tmpl);
+        card.css({'background-color': $('#input_bg_color').val(), 'color': fontColor, 'font-family': $('#input_font_family').val()});
+        var head = card.find('.rc-header-row');
+        card.find('.rc-company, .rc-title').css('color', tmpl === 'continental' ? '#ffffff' : labelColor);
+        head.css({'background-color': tmpl === 'continental' ? labelColor : (tmpl === 'spreadsheet' ? '#f1f5f9' : 'transparent'), 'padding': tmpl === 'continental' ? '1.5rem' : '', 'border-radius': tmpl === 'continental' ? '8px' : '', 'border-bottom': tmpl === 'continental' ? 'none' : ''});
+        card.find('.rc-header-row small, .rc-header-row span').css('color', tmpl === 'continental' ? '#ffffff' : '');
+        card.find('.rc-amount').css({'border-color': labelColor, 'color': labelColor});
+        var th = card.find('.rc-thead');
+        th.css({'background-color': tmpl === 'continental' ? labelColor : (tmpl === 'compact' ? '#0f172a' : (tmpl === 'spreadsheet' ? '#f1f5f9' : 'transparent')), 'color': (tmpl === 'continental' || tmpl === 'compact') ? '#ffffff' : labelColor});
+        th.find('th').css('color', (tmpl === 'continental' || tmpl === 'compact') ? '#ffffff' : labelColor);
+        card.find('.rc-table').css('border', tmpl === 'spreadsheet' ? '1px solid #cbd5e1' : '');
+        card.find('.rc-footer-text').text($('#input_footer_notes').val());
+    }
+    $('#preview_tabs a').click(function(e){
+        e.preventDefault();
+        $('#preview_tabs a').removeClass('active');
+        $(this).addClass('active');
+        var isReceipt = $(this).data('preview') === 'receipt';
+        $('#invoice_live_preview').toggle(!isReceipt);
+        $('#receipt_live_preview').toggle(isReceipt);
+        $('#preview_tmpl_badge').toggle(!isReceipt);
+        updateReceiptPreview();
+    });
+    $('#input_footer_notes, #input_bg_color, #input_label_color, #input_font_color, #input_font_family').on('input change', updateReceiptPreview);
+
     $('.template-card-option').click(function(){
         $('.template-card-option').removeClass('active');
         $(this).addClass('active');
         $('#input_template_name').val($(this).data('template'));
         updatePreview();
+        updateReceiptPreview();
     });
 
     $('#input_bg_color, #input_label_color, #input_font_color, #input_font_family').on('input change', function(){
@@ -405,5 +479,6 @@ $(document).ready(function(){
     });
 
     updatePreview();
+    updateReceiptPreview();
 });
 </script>
