@@ -646,6 +646,8 @@ final class Permissions
         'git_fetch'             => [self::SUPER_ONLY],
         'get_redis_status'      => [self::SUPER_ONLY],
         'test_redis_ping'       => [self::SUPER_ONLY],
+        'save_redis_settings'   => [self::SUPER_ONLY],
+        'flush_redis_cache'     => [self::SUPER_ONLY],
     ];
 
     /**
