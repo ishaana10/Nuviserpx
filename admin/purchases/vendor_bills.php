@@ -15,6 +15,22 @@
 	<div class="card-body">
 		<div class="container-fluid">
 			<?= \App\Support\ListWindow::banner($conn, 'vendor_bill_list', (int)$_settings->active_tenant_id(), 'purchases/vendor_bills') ?>
+			<?php
+				$nv_show = isset($_GET['show']) && is_string($_GET['show']) ? $_GET['show'] : '';
+				$nv_filter = \App\Services\PurchaseService::billStatusFilterSql($nv_show);
+				if ($nv_filter === '') { $nv_show = ''; }
+				$nv_show_options = ['' => 'All bills', 'draft' => 'Draft (not posted)', 'posted' => 'Posted (unpaid, part paid or paid)', 'unpaid' => 'Unpaid', 'partially_paid' => 'Partially paid', 'paid' => 'Paid', 'cancelled' => 'Cancelled'];
+			?>
+			<form method="get" class="form-inline mb-3" id="bill-filter">
+				<input type="hidden" name="page" value="purchases/vendor_bills">
+				<label for="show" class="mr-2 font-weight-bold">Show</label>
+				<select name="show" id="show" class="form-control form-control-sm mr-2" onchange="this.form.submit()">
+					<?php foreach($nv_show_options as $nv_k => $nv_label): ?>
+						<option value="<?= htmlspecialchars($nv_k) ?>"<?= $nv_show === $nv_k ? ' selected' : '' ?>><?= htmlspecialchars($nv_label) ?></option>
+					<?php endforeach; ?>
+				</select>
+				<?php if($nv_show !== ''): ?><a href="./?page=purchases/vendor_bills" class="btn btn-sm btn-outline-secondary">Clear</a><?php endif; ?>
+			</form>
 			<table class="table table-hover table-striped table-bordered" id="list" data-nv-cards>
 				<thead>
 					<tr>
@@ -25,6 +41,7 @@
 						<th>Due Date</th>
 						<th>Total<?php echo $_settings->currency_tag() ?></th>
 						<th>Balance</th>
+						<th>Posting</th>
 						<th>Status</th>
 						<th>Action</th>
 					</tr>
@@ -33,7 +50,7 @@
 					<?php
 					$i = 1;
 						$tenant_id = $_settings->active_tenant_id();
-						$qry = $conn->query("SELECT b.*, p.name as vendor_name, p.party_code from `vendor_bill_list` b inner join `party_list` p on b.vendor_id = p.id where b.tenant_id = '{$tenant_id}' order by b.id desc " . \App\Support\ListWindow::limitSql());
+						$qry = $conn->query("SELECT b.*, p.name as vendor_name, p.party_code from `vendor_bill_list` b inner join `party_list` p on b.vendor_id = p.id where b.tenant_id = '{$tenant_id}'{$nv_filter} order by b.id desc " . \App\Support\ListWindow::limitSql());
 						while($row = $qry->fetch_assoc()):
 							$badge_class = 'secondary';
 							switch($row['status']){
@@ -56,12 +73,18 @@
 							<td class="text-right font-weight-bold">$<?php echo number_format($row['total'], 2) ?></td>
 							<td class="text-right">$<?php echo number_format($row['balance'], 2) ?></td>
 							<td class="text-center">
+								<?php if ($row['status'] === 'draft'): ?><span class="badge badge-warning px-2 py-1" title="Not in the ledger yet">DRAFT</span>
+								<?php elseif ($row['status'] === 'cancelled'): ?><span class="text-muted">&mdash;</span>
+								<?php elseif ($row['status'] === \App\Services\ApprovalService::PENDING): ?><span class="badge badge-secondary px-2 py-1" title="Waiting for approval, not in the ledger yet">PENDING</span>
+								<?php else: ?><span class="badge badge-info px-2 py-1" title="In the ledger">POSTED</span><?php endif; ?>
+							</td>
+							<td class="text-center">
 								<span class="badge badge-<?php echo $badge_class ?> px-2 py-1"><?php echo strtoupper(str_replace('_',' ',$row['status'])) ?></span>
 							</td>
 							<td align="center">
 								 <button type="button" class="btn btn-flat p-1 btn-default btn-sm dropdown-toggle dropdown-icon" data-toggle="dropdown">Action</button>
 				                  <div class="dropdown-menu" role="menu">
-				                    <a class="dropdown-item" href="./?page=purchases/manage_bill&id=<?php echo $row['id'] ?>"><span class="fa fa-edit text-primary"></span> View / Edit</a>
+				                    <a class="dropdown-item" href="./?page=purchases/manage_bill&id=<?php echo $row['id'] ?>"><span class="fa fa-edit text-primary"></span> <?php echo $row['status'] === 'draft' ? 'Review and post' : 'View / Edit' ?></a>
 				                    <div class="dropdown-divider"></div>
 				                    <?php if (!in_array($row['status'], ['draft', 'cancelled'], true)): ?>
 				                    <a class="dropdown-item cancel_data" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-ban text-warning"></span> Cancel bill</a>
@@ -85,7 +108,7 @@
 		$('.cancel_data').click(function(){
 			_conf("Cancel this vendor bill? Its ledger entry will be reversed and nothing will be owed on it. The bill stays on record.","cancel_vendor_bill",[$(this).attr('data-id')])
 		})
-		$('#list').dataTable({ columnDefs: [{ orderable: false, targets: [8] }], order: [0, 'asc'] });
+		$('#list').dataTable({ columnDefs: [{ orderable: false, targets: [9] }], order: [0, 'asc'] });
 	})
 	function cancel_vendor_bill($id){
 		start_loader();

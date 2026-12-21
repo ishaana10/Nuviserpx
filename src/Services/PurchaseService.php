@@ -507,6 +507,19 @@ class PurchaseService
      *  VENDOR BILLS  (Accounts Payable + GL posting)
      * =================================================================== */
 
+    /** Vendor bill list filter: one of a few fixed clauses (on the list's `b` alias), or nothing for "all" and anything unknown. */
+    public static function billStatusFilterSql(mixed $show): string
+    {
+        if (!is_string($show)) {
+            return '';
+        }
+        return match ($show) {
+            'draft', 'unpaid', 'partially_paid', 'paid', 'cancelled' => " AND b.status = '{$show}'",
+            'posted' => " AND b.status IN ('unpaid','partially_paid','paid')",
+            default => '',
+        };
+    }
+
     public function saveVendorBill(array $post): string
     {
         $fail = static fn (string $msg): string => json_encode(['status' => 'failed', 'msg' => $msg]);
@@ -665,6 +678,9 @@ class PurchaseService
         if (!empty($id) && $oldStatus === 'cancelled') {
             return json_encode(['status' => 'failed', 'msg' => 'This bill is cancelled and cannot be changed. Enter a new bill if it needs redoing.']);
         }
+        if (!empty($id) && $status === 'draft' && in_array($oldStatus, ['unpaid', 'partially_paid', 'paid'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'This bill is already posted, so it cannot go back to a draft. Cancel it and enter a new one if it was a mistake.']);
+        }
         $isCancelling = !empty($id) && $status === 'cancelled';
         if ($isCancelling && ($problem = self::cancelProblem($paid_amount, $credited_amount))) {
             return json_encode(['status' => 'failed', 'msg' => $problem]);
@@ -746,8 +762,10 @@ class PurchaseService
 
         if (empty($id)) {
             $journal_code = $this->nextJournalCode((int)$tenant_id);
-            $this->conn->query("INSERT INTO `journal_entries` (`tenant_id`, `code`, `journal_date`, `description`, `user_id`)
-				VALUES ('{$tenant_id}', '{$journal_code}', '{$journal_date}', '{$description}', '{$user_id}')");
+            // A draft bill has not happened yet: its journal is a draft too, which every ledger report ignores.
+            $j_new_status = $status === 'draft' ? 'draft' : 'posted';
+            $this->conn->query("INSERT INTO `journal_entries` (`tenant_id`, `code`, `journal_date`, `description`, `user_id`, `status`)
+				VALUES ('{$tenant_id}', '{$journal_code}', '{$journal_date}', '{$description}', '{$user_id}', '{$j_new_status}')");
             $journal_id = $this->conn->insert_id;
 
             // group_id mirrors the chart-of-accounts group used in InvoiceService (expense=5-ish / liability=3).

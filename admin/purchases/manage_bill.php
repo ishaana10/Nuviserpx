@@ -40,6 +40,7 @@ elseif(isset($_GET['po_id']) && is_numeric($_GET['po_id']) && $_GET['po_id'] > 0
     }
 }
 
+$nv_is_posted_edit = isset($id) && !empty($id) && isset($status) && $status !== 'draft';   // saved and live already: no way back to a draft
 if (!isset($bill_no)) { $bill_no = ''; }   // numbered automatically when saved
 if (empty($prefill_items)) {
     $prefill_items[] = ['product_id'=>null,'item_name'=>'','description'=>'','qty'=>1,'unit_price'=>'0.00','tax_rate'=>$default_tax_rate,'amount'=>'0.00'];
@@ -154,9 +155,13 @@ while($p = $products_qry->fetch_assoc()){ $products_data[$p['id']] = $p; }
 			</div>
 
 			<div class="card-footer text-right bg-transparent border-top mt-3 px-0">
-				<input type="hidden" name="status" id="bill_status" value="<?php echo isset($status) ? $status : 'unpaid' ?>">
-				<button class="btn btn-outline-secondary btn-flat btn-mobile-block" type="submit" onclick="$('#bill_status').val('draft')"><i class="fas fa-save"></i> Save Draft</button>
-				<button class="btn btn-primary bg-navy btn-flat btn-mobile-block" type="submit" onclick="$('#bill_status').val('unpaid')"><i class="fas fa-check-circle"></i> Post Bill (A/P)</button>
+				<input type="hidden" name="status" id="bill_status" value="<?php echo $nv_is_posted_edit ? htmlspecialchars((string)$status) : '' ?>">
+				<?php if ($nv_is_posted_edit): ?>
+				<button class="btn btn-primary bg-navy btn-flat btn-mobile-block" type="submit"><i class="fas fa-save"></i> Save Bill</button>
+				<?php else: ?>
+				<button class="btn btn-outline-secondary btn-flat btn-mobile-block" type="button" id="btn_save_draft"><i class="fas fa-save"></i> Save as Draft</button>
+				<button class="btn btn-primary bg-navy btn-flat btn-mobile-block" type="button" id="btn_post_bill"><i class="fas fa-check-circle"></i> Post Bill (A/P)</button>
+				<?php endif; ?>
 				<a href="./?page=purchases/vendor_bills" class="btn btn-default btn-flat btn-mobile-block"><i class="fas fa-arrow-left"></i> Cancel</a>
 			</div>
 		</form>
@@ -202,8 +207,19 @@ while($p = $products_qry->fetch_assoc()){ $products_data[$p['id']] = $p; }
 		});
 		$(document).on('input change', '.calc-item, .calc-totals', calculate_bill_totals);
 		calculate_bill_totals();
+		$('#btn_save_draft').on('click', function(){
+			$('#bill_status').val('draft');
+			$('#vendor-bill-form').trigger('submit');
+		});
+		$('#btn_post_bill').on('click', function(){
+			nvConfirm("Post this bill? It is recorded in the ledger (expenses or stock, and accounts payable) and you owe the supplier the amount. After posting it can no longer go back to a draft; it can only be cancelled.", function(){
+				$('#bill_status').val('unpaid');
+				$('#vendor-bill-form').trigger('submit');
+			});
+		});
 		$('#vendor-bill-form').submit(function(e){
 			e.preventDefault();
+			if(!$('#bill_status').val()){ return; }   // a new bill is saved with one of the two buttons
 			var _this = $(this); $('.err-msg').remove(); start_loader();
 			$.ajax({
 				url:_base_url_+"classes/Master.php?f=save_vendor_bill",
