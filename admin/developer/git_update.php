@@ -258,7 +258,7 @@ $working_status = trim((string)shell_exec('git status --short 2>&1'));
                             &nbsp;Database: <code id="redis-db-display" class="bg-white px-2 py-1 rounded font-monospace border text-dark">-</code>
                             &nbsp;Password: <span id="redis-password-display" class="text-dark">-</span>
                         </small>
-                        <div class="small text-muted mt-1">Change the host, port, password and database under <a href="./?page=system_info#section-redis">System Settings &gt; Redis Cache &amp; In-Memory Store</a>. Nuvis ERPX also runs fine without Redis (it uses file sessions).</div>
+                        <div class="small text-muted mt-1">Set these below. Nuvis ERPX also runs fine without Redis (it uses file sessions).</div>
                     </div>
                     <div class="d-flex gap-2 mt-2 mt-md-0">
                         <button type="button" onclick="flushRedisCache()" class="btn btn-sm btn-danger bg-gradient-danger font-weight-bold shadow-sm">
@@ -267,6 +267,49 @@ $working_status = trim((string)shell_exec('git status --short 2>&1'));
                     </div>
                 </div>
             </div>
+
+            <!-- Redis settings: the one place they are set -->
+            <form id="redis-settings-form" class="card border p-3 mb-4 rounded-lg" autocomplete="off">
+                <h6 class="font-weight-bold text-navy mb-3"><i class="fas fa-sliders-h text-danger mr-2"></i> Redis settings</h6>
+                <div class="row">
+                    <div class="col-md-3 form-group">
+                        <label for="redis_enabled" class="small font-weight-bold">Redis</label>
+                        <select name="redis_enabled" id="redis_enabled" class="form-control form-control-sm">
+                            <option value="1"<?= $_settings->info('redis_enabled') == '1' ? ' selected' : '' ?>>Enabled</option>
+                            <option value="0"<?= $_settings->info('redis_enabled') == '1' ? '' : ' selected' ?>>Disabled</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label for="redis_host" class="small font-weight-bold">Host</label>
+                        <input type="text" name="redis_host" id="redis_host" maxlength="255" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($_settings->info('redis_host') ?: '127.0.0.1')) ?>" placeholder="127.0.0.1">
+                    </div>
+                    <div class="col-md-2 form-group">
+                        <label for="redis_port" class="small font-weight-bold">Port</label>
+                        <input type="number" name="redis_port" id="redis_port" min="1" max="65535" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($_settings->info('redis_port') ?: '6379')) ?>" placeholder="6379">
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label for="redis_db" class="small font-weight-bold">Database (0 to 15)</label>
+                        <input type="number" name="redis_db" id="redis_db" min="0" max="15" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($_settings->info('redis_db') ?: '0')) ?>" placeholder="0">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label for="redis_password" class="small font-weight-bold">Password</label>
+                        <input type="password" name="redis_password" id="redis_password" maxlength="255" class="form-control form-control-sm" autocomplete="new-password" placeholder="<?= $_settings->info('redis_password') ? 'A password is saved. Leave blank to keep it.' : 'Optional' ?>">
+                        <?php if($_settings->info('redis_password')): ?>
+                        <div class="custom-control custom-checkbox mt-1"><input type="checkbox" class="custom-control-input" id="clear_redis_password" name="clear_redis_password" value="1"><label class="custom-control-label small" for="clear_redis_password">Remove the saved password</label></div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label for="redis_ttl" class="small font-weight-bold">Cache lifetime (seconds)</label>
+                        <input type="number" name="redis_ttl" id="redis_ttl" min="1" max="31536000" class="form-control form-control-sm" value="<?= htmlspecialchars((string)($_settings->info('redis_ttl') ?: '3600')) ?>" placeholder="3600">
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <button type="submit" class="btn btn-sm btn-primary font-weight-bold"><i class="fas fa-save mr-1"></i> Save Redis settings</button>
+                    <span class="small text-muted ml-3">After saving, use Test Connection Speed above to check it connects.</span>
+                </div>
+            </form>
 
             <!-- Sample Cached Keys List Table (Matching image screenshot) -->
             <div>
@@ -315,6 +358,27 @@ function append_log(text, is_err) {
     console_box.append(line);
     console_box.scrollTop(console_box[0].scrollHeight);
 }
+
+$('#redis-settings-form').on('submit', function (e) {
+    e.preventDefault();
+    start_loader();
+    $.ajax({
+        url: _base_url_ + 'classes/Master.php?f=save_redis_settings',
+        data: new FormData(this), cache: false, contentType: false, processData: false, method: 'POST', dataType: 'json',
+        error: function () { alert_toast('An error occurred saving the Redis settings.', 'error'); end_loader(); },
+        success: function (r) {
+            end_loader();
+            if (r && r.status === 'success') {
+                alert_toast(r.msg, 'success');
+                $('#redis_password').val('');
+                $('#clear_redis_password').prop('checked', false);
+                fetchRedisDiagnostics();
+            } else {
+                alert_toast((r && r.msg) || 'The Redis settings could not be saved.', 'error');
+            }
+        }
+    });
+});
 
 function fetchRedisDiagnostics() {
     var statusCard = $('#redis-card-status');

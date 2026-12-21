@@ -22,7 +22,7 @@ class RedisCacheService
     }
 
     /**
-     * Where Redis is: host, port, password and database from System Settings. The hosting panel gives a TCP address
+     * Where Redis is: host, port, password and database from Developer > Git Update > Redis. The hosting panel gives a TCP address
      * (for example 127.0.0.1 and a port of its own) and a password; there is no socket file or start flag to manage.
      *
      * @return array{host:string,port:int,password:string,db:int}
@@ -45,9 +45,9 @@ class RedisCacheService
     {
         $addr = $this->cfg['host'] . ':' . $this->cfg['port'];
         if (preg_match('/WRONGPASS|NOAUTH|invalid password|AUTH|Authentication/i', $raw)) {
-            return "Redis at {$addr} refused the password. Check the password saved under System Settings > Redis matches the one in your hosting panel.";
+            return "Redis at {$addr} refused the password. Check the password saved under Developer > Git Update > Redis matches the one in your hosting panel.";
         }
-        return "Nothing is answering at {$addr}. Check Redis is running in your hosting panel and that the host and port saved under System Settings > Redis match it.";
+        return "Nothing is answering at {$addr}. Check Redis is running in your hosting panel and that the host and port saved under Developer > Git Update > Redis match it.";
     }
 
     protected function connect(): void

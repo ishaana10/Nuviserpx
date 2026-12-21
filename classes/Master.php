@@ -1587,6 +1587,20 @@ class Master extends DBConnection
         return json_encode($redis->benchmark());
     }
 
+    public function save_redis_settings()
+    {
+        return (new \App\Services\RedisSettingsService($this->conn, $this->settings))->save($_POST);
+    }
+
+    public function flush_redis_cache()
+    {
+        require_once(__DIR__ . '/../src/Services/RedisCacheService.php');
+        $redis = new \App\Services\RedisCacheService($this->settings);
+        return $redis->flush()
+            ? json_encode(['status' => 'success', 'msg' => 'Redis cache database successfully flushed.'])
+            : json_encode(['status' => 'failed', 'msg' => 'Failed to flush Redis cache or Redis is disconnected.']);
+    }
+
     public function log_portal_activity($tenant_id, $party_id, $portal_user_id, $action, $details = '')
     {
         return $this->container->make(\App\Services\CustomerPortalService::class)->log_portal_activity($tenant_id, $party_id, $portal_user_id, $action, $details);
@@ -1714,7 +1728,7 @@ $allowed_actions = [
     'delete_workflow', 'toggle_workflow', 'save_plan', 'delete_plan',
     'assign_plan', 'save_role', 'delete_role', 'email_invoice', 'email_customer_statement', 'email_customer_statements_all',
     'email_payment_receipt', 'save_batch_payroll', 'email_payslip', 'save_tenant',
-    'delete_tenant', 'git_pull', 'git_fetch', 'get_redis_status',
+    'delete_tenant', 'git_pull', 'git_fetch', 'get_redis_status', 'save_redis_settings', 'flush_redis_cache',
     'test_redis_ping', 'send_customer_invitation', 'customer_register',
     'customer_login', 'customer_forgot_password', 'customer_reset_password', 'get_portal_logs', 'save_invoice_template', 'save_asset',
     'delete_asset', 'save_bank_account', 'save_opportunity', 'delete_opportunity',

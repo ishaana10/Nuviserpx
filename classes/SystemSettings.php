@@ -36,6 +36,8 @@ class SystemSettings extends DBConnection{
 	function update_settings_info(){
 		$data = "";
 		foreach ($_POST as $key => $value) {
+			// Redis is set up on Developer > Git Update only (RedisSettingsService), never through the general save.
+			if(strpos($key, 'redis_') === 0) continue;
 			if(!in_array($key,array("content")))
 			if(isset($_SESSION['system_info'][$key])){
 				$value = str_replace("'", "&apos;", $value);
@@ -511,27 +513,6 @@ class SystemSettings extends DBConnection{
 		}
 	}
 
-	function test_redis_connection(){
-		require_once(__DIR__ . '/../src/Services/RedisCacheService.php');
-		$redis = new \App\Services\RedisCacheService($this);
-		$ping = $redis->ping();
-		if($ping['success']){
-			return json_encode(['status' => 'success', 'msg' => $ping['message']]);
-		} else {
-			return json_encode(['status' => 'failed', 'msg' => $ping['message']]);
-		}
-	}
-
-	function flush_redis_cache(){
-		require_once(__DIR__ . '/../src/Services/RedisCacheService.php');
-		$redis = new \App\Services\RedisCacheService($this);
-		if($redis->flush()){
-			return json_encode(['status' => 'success', 'msg' => 'Redis cache database successfully flushed.']);
-		} else {
-			return json_encode(['status' => 'failed', 'msg' => 'Failed to flush Redis cache or Redis is disconnected.']);
-		}
-	}
-
 	function log_audit($action, $module, $details = ''){
 		$tenant_id = $this->active_tenant_id();
 		$user_id = $this->userdata('id') ? intval($this->userdata('id')) : "NULL";
@@ -599,15 +580,6 @@ switch ($action) {
 		$sysset->require_super_admin();
 		$sysset->require_csrf();
 		echo $sysset->send_test_email();
-		break;
-	case 'test_redis_connection':
-		$sysset->require_super_admin();
-		echo $sysset->test_redis_connection();
-		break;
-	case 'flush_redis_cache':
-		$sysset->require_super_admin();
-		$sysset->require_csrf();
-		echo $sysset->flush_redis_cache();
 		break;
 	case 'switch_tenant':
 		$sysset->require_login();
