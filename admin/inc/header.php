@@ -42,6 +42,8 @@
     <!-- Personal theme: accent colour, side menu style, dark mode (must load after the other Nuvis CSS) -->
     <style id="nv-accent-vars"><?php echo \App\Services\UiPrefsService::cssVars($__ui) ?></style>
     <link rel="stylesheet" href="<?php echo base_url ?>dist/css/nuvis-theme.css?v=<?php echo $assetVer ?>">
+    <!-- Enterprise finish: type, ledger-style tables, cards, forms and the top bar (last, so it refines everything above) -->
+    <link rel="stylesheet" href="<?php echo base_url ?>dist/css/nuvis-enterprise.css?v=<?php echo $assetVer ?>">
     <script>
       window.NUVIS_UID = <?php echo (int)($_SESSION['userdata']['id'] ?? 0) ?>;
       window.NUVIS_PING = <?php echo json_encode(base_url . 'admin/session_ping.php') ?>;
