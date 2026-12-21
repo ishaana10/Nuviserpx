@@ -46,6 +46,7 @@
 					<?php
 					$i = 1;
 						$tenant_id = $_settings->active_tenant_id();
+						\App\Support\RoleTemplates::provisionOnce($conn, (int)$tenant_id);
 						$qry = $conn->query("SELECT r.*, COUNT(u.id) as user_count from `roles` r left join `users` u on u.role_id = r.id where r.tenant_id = '{$tenant_id}' and r.delete_flag = 0 group by r.id order by r.name asc ");
 						while($row = $qry->fetch_assoc()):
 					?>

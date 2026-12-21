@@ -25,10 +25,31 @@ final class RoleTemplates
         return $out;
     }
 
+    /** Business modules a manager or read-only user may touch; payroll and employee records stay with HR. */
+    private static function businessModules(): array
+    {
+        return array_values(array_diff(array_keys(Permissions::modules()), ['payroll', 'employees']));
+    }
+
     /** @return array<string,array{name:string,description:string,permissions:string[]}> */
     public static function all(): array
     {
+        $biz = self::businessModules();
         return [
+            'manager' => [
+                'name' => 'Manager',
+                'description' => 'Can view, add and change records across the business. Cannot delete, manage users or settings, or see payroll.',
+                'permissions' => array_merge(
+                    array_map(static fn (string $m): string => "{$m}_view", $biz),
+                    array_merge(...array_map(static fn (string $m): array => in_array($m, ['reports'], true) ? [] : ["{$m}_create", "{$m}_edit"], $biz)),
+                    ['bills_approve', 'journals_approve']
+                ),
+            ],
+            'viewer' => [
+                'name' => 'Read Only',
+                'description' => 'Can look at records and reports but not add, change or delete anything.',
+                'permissions' => array_map(static fn (string $m): string => "{$m}_view", $biz),
+            ],
             'accountant' => [
                 'name' => 'Accountant',
                 'description' => 'Books, bank, tax and reports. Cannot manage users or settings.',
@@ -66,6 +87,33 @@ final class RoleTemplates
                 'permissions' => ['payroll_view', 'leaves_view', 'leaves_create', 'attendance_view', 'expenses_view', 'expenses_create'],
             ],
         ];
+    }
+
+    /** Gives a company every ready-made role it does not already have (a company's own edits are kept). */
+    public static function provisionDefaults(mysqli $conn, int $tenantId): void
+    {
+        foreach (array_keys(self::all()) as $code) {
+            self::ensure($conn, $tenantId, $code);
+        }
+    }
+
+    /**
+     * The same for a company that already existed: done once, so a role the company later deletes stays deleted.
+     * The "done" mark is kept with the system settings.
+     */
+    public static function provisionOnce(mysqli $conn, int $tenantId): void
+    {
+        $key = 'default_roles_given_' . $tenantId;
+        $q = $conn->prepare('SELECT 1 FROM `system_info` WHERE `meta_field` = ?');
+        $q->bind_param('s', $key);
+        $q->execute();
+        if ($q->get_result()->num_rows > 0) {
+            return;
+        }
+        self::provisionDefaults($conn, $tenantId);
+        $i = $conn->prepare("INSERT INTO `system_info` (`meta_field`, `meta_value`) VALUES (?, '1')");
+        $i->bind_param('s', $key);
+        $i->execute();
     }
 
     /** The company's role for this template, created on first use. 0 when the template is unknown. */
