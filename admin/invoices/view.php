@@ -70,6 +70,7 @@ if ($tmpl_qry && $tmpl_qry->num_rows > 0) {
     $tmpl['label_color']   = $trow['label_color'] ?: '#0f172a';
     $tmpl['font_color']    = $trow['font_color'] ?: '#334155';
     $tmpl['font_family']   = $trow['font_family'] ?: 'sans-serif';
+    $tmpl['footer_notes']  = (string)($trow['footer_notes'] ?? '');
     if (!empty($trow['logo_path'])) {
         $tmpl['logo_path'] = $trow['logo_path'];
     }
@@ -290,6 +291,10 @@ $status_class = [
                     <h6 class="font-weight-bold text-inv-label mb-1"><i class="fas fa-sticky-note"></i> Notes & Terms:</h6>
                     <p class="mb-0 small text-muted"><?= nl2br(htmlspecialchars($invoice['notes'])) ?></p>
                 </div>
+                <?php endif; ?>
+
+                <?php if(trim((string)($tmpl['footer_notes'] ?? '')) !== ''): ?>
+                <p class="small text-muted mb-3"><?= nl2br(htmlspecialchars($tmpl['footer_notes'])) ?></p>
                 <?php endif; ?>
 
                 <?php if(!empty($nv_brand['bank_details'])): ?>

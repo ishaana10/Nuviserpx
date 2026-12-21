@@ -43,6 +43,20 @@ $allocations = $conn->query("
 ");
 
 $type_label = $payment['type'] === 'receipt' ? 'Payment Receipt' : 'Payment Voucher';
+
+// The company's shared invoice and receipt template: layout, colours, font and footer text.
+$tmpl = ['template_name' => 'standard', 'bg_color' => '#ffffff', 'label_color' => '#0f172a', 'font_color' => '#334155', 'font_family' => 'sans-serif', 'footer_notes' => ''];
+$tmpl_qry = $conn->query("SELECT * FROM `invoice_templates` WHERE tenant_id = '{$tenant_id}' LIMIT 1");
+if ($tmpl_qry && ($trow = $tmpl_qry->fetch_assoc())) {
+    foreach (['template_name', 'bg_color', 'label_color', 'font_color', 'font_family', 'footer_notes'] as $k) {
+        if (!empty($trow[$k])) { $tmpl[$k] = (string)$trow[$k]; }
+    }
+}
+$tmpl['template_name'] = \App\Support\InvoiceStyle::layout($tmpl['template_name']) ?? 'standard';
+$tmpl['bg_color']      = \App\Support\InvoiceStyle::colour($tmpl['bg_color']) ?? '#ffffff';
+$tmpl['label_color']   = \App\Support\InvoiceStyle::colour($tmpl['label_color']) ?? '#0f172a';
+$tmpl['font_color']    = \App\Support\InvoiceStyle::colour($tmpl['font_color']) ?? '#334155';
+$tmpl['font_family']   = \App\Support\InvoiceStyle::family($tmpl['font_family']) ?? 'sans-serif';
 ?>
 
 <style>
@@ -188,23 +202,6 @@ $type_label = $payment['type'] === 'receipt' ? 'Payment Receipt' : 'Payment Vouc
         border-bottom: none;
     }
 
-    .signature-area {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 40px;
-        margin-top: 50px;
-        padding-top: 20px;
-    }
-
-    .signature-box {
-        text-align: center;
-    }
-
-    .signature-line {
-        border-top: 1px solid #9ca3af;
-        margin: 50px 20px 8px;
-    }
-
     .footer-note {
         text-align: center;
         font-size: 0.8rem;
@@ -213,6 +210,36 @@ $type_label = $payment['type'] === 'receipt' ? 'Payment Receipt' : 'Payment Vouc
         padding-top: 15px;
         border-top: 1px dashed #d1d5db;
     }
+
+    /* The company's template */
+    :root { --rc-label: <?= htmlspecialchars($tmpl['label_color']) ?>; }
+    .receipt-wrapper {
+        background: <?= htmlspecialchars($tmpl['bg_color']) ?>;
+        color: <?= htmlspecialchars($tmpl['font_color']) ?>;
+        font-family: <?= htmlspecialchars($tmpl['font_family']) ?>;
+    }
+    .receipt-header { background: var(--rc-label); }
+    .receipt-header::after { background: var(--rc-label); opacity: .35; }
+    .amount-box { background: transparent; border-color: var(--rc-label); }
+    .amount-box .label, .amount-box .value { color: var(--rc-label); }
+    .info-value { color: inherit; }
+    <?php if ($tmpl['template_name'] === 'standard'): ?>
+    .receipt-header { background: transparent; color: var(--rc-label); border-bottom: 3px solid var(--rc-label); }
+    .receipt-header::after { display: none; }
+    .receipt-header .company-name, .receipt-header .receipt-title { color: var(--rc-label); }
+    <?php elseif ($tmpl['template_name'] === 'spreadsheet'): ?>
+    .receipt-header { background: #f1f5f9; color: var(--rc-label); border-bottom: 1px solid #cbd5e1; }
+    .receipt-header::after { display: none; }
+    .receipt-header .company-name, .receipt-header .receipt-title { color: var(--rc-label); }
+    .allocation-table, .allocation-table th, .allocation-table td { border: 1px solid #cbd5e1; }
+    <?php elseif ($tmpl['template_name'] === 'compact'): ?>
+    .receipt-header { padding: 14px 24px; }
+    .receipt-header::after { display: none; }
+    .receipt-body { padding: 20px 24px; }
+    .allocation-table td, .allocation-table th { padding: 5px 8px; font-size: .85rem; }
+    .amount-box { margin: 14px 0; padding: 10px 16px; }
+    .amount-box .value { font-size: 1.6rem; }
+    <?php endif; ?>
 
     /* Print styles */
     @media print {
@@ -356,21 +383,6 @@ $type_label = $payment['type'] === 'receipt' ? 'Payment Receipt' : 'Payment Vouc
             <p style="color:#4b5563;"><?= nl2br(htmlspecialchars($payment['notes'])) ?></p>
         <?php endif; ?>
 
-        <!-- Signature Area -->
-        <div class="signature-area">
-            <div class="signature-box">
-                <div class="signature-line"></div>
-                <div style="font-size:0.85rem;color:#6b7280;">Received By / Customer Signature</div>
-            </div>
-            <div class="signature-box">
-                <div class="signature-line"></div>
-                <div style="font-size:0.85rem;color:#6b7280;">
-                    Authorized Signature<br>
-                    <small><?= htmlspecialchars(trim(($payment['firstname'] ?? '') . ' ' . ($payment['lastname'] ?? ''))) ?></small>
-                </div>
-            </div>
-        </div>
-
         <script>
         $(document).ready(function(){
             $('#btn_email_receipt').click(function(){
@@ -401,8 +413,11 @@ $type_label = $payment['type'] === 'receipt' ? 'Payment Receipt' : 'Payment Vouc
             });
         });
         </script>
+        <?php if (trim($tmpl['footer_notes']) !== ''): ?>
+            <p class="mt-4 mb-0" style="font-size:.9rem;color:#4b5563;"><?= nl2br(htmlspecialchars($tmpl['footer_notes'])) ?></p>
+        <?php endif; ?>
         <div class="footer-note">
-            This is a computer-generated receipt and is valid without a physical signature.<br>
+            This is a computer-generated receipt and is valid without a signature.<br>
             Thank you for your business.
         </div>
     </div>

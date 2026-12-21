@@ -9,7 +9,7 @@ if (!str_contains($tmpl_page, 'save_invoice_template') || !str_contains($tmpl_pa
 }
 
 $master_code = file_get_contents(__DIR__ . '/../classes/Master.php');
-if (!str_contains($master_code, 'function save_invoice_template') || !str_contains($master_code, 'invoice_templates')) {
+if (!str_contains($master_code, 'function save_invoice_template') || !str_contains($master_code, 'DocumentTemplateService') || !str_contains(file_get_contents(__DIR__ . '/../src/Services/DocumentTemplateService.php'), 'invoice_templates')) {
     echo "FAILED: classes/Master.php missing save_invoice_template implementation\n";
     exit(1);
 }

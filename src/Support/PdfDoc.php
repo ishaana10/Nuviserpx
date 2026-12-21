@@ -13,6 +13,17 @@ require_once dirname(__DIR__, 2) . '/libs/fpdf/fpdf.php';
 final class PdfDoc extends \FPDF
 {
     public string $footerText = '';
+    public string $bodyFont = 'Helvetica';
+    /** @var array{0:int,1:int,2:int}|null page background colour */
+    public ?array $pageBg = null;
+
+    public function Header(): void
+    {
+        if ($this->pageBg !== null) {
+            $this->SetFillColor($this->pageBg[0], $this->pageBg[1], $this->pageBg[2]);
+            $this->Rect(0, 0, $this->GetPageWidth(), $this->GetPageHeight(), 'F');
+        }
+    }
 
     public function Footer(): void
     {
@@ -92,10 +103,10 @@ final class PdfDoc extends \FPDF
             }
         }
         $this->SetX(15);
-        $this->SetFont('Helvetica', 'B', 14);
+        $this->SetFont($this->bodyFont, 'B', 14);
         $this->SetTextColor(15, 23, 42);
         $this->Cell(110, 7, self::t((string)($brand['name'] ?? '')), 0, 1);
-        $this->SetFont('Helvetica', '', 9);
+        $this->SetFont($this->bodyFont, '', 9);
         $this->SetTextColor(90, 100, 115);
         foreach (array_slice(array_filter(array_map('trim', explode("\n", (string)($brand['address'] ?? '')))), 0, 4) as $line) {
             $this->Cell(110, 4.5, self::t($line), 0, 1);

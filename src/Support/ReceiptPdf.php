@@ -28,8 +28,13 @@ final class ReceiptPdf
     public static function render(array $payment, array $invoice, array $customer, array $brand, string $currency, array $tmpl = [], array $applied = []): string
     {
         $t = [PdfDoc::class, 't'];
-        $label = PdfDoc::rgb((string)($tmpl['label_color'] ?? ''), [30, 58, 138]);
+        $tp = PdfTemplate::from($tmpl);
+        $label = $tp->label;
+        $f = $tp->font;
+        $tx = $tp->text;
         $pdf = new PdfDoc('P', 'mm', 'A4');
+        $pdf->bodyFont = $f;
+        $pdf->pageBg = $tp->bg;
         $pdf->SetMargins(15, 15, 15);
         $pdf->SetAutoPageBreak(true, 20);
         $pdf->AliasNbPages('{nb}');
@@ -39,11 +44,18 @@ final class ReceiptPdf
         $pdf->letterhead($brand);
 
         $pdf->Ln(5);
-        $pdf->SetFont('Helvetica', 'B', 20);
-        $pdf->SetTextColor($label[0], $label[1], $label[2]);
-        $pdf->Cell(0, 10, 'RECEIPT', 0, 1);
+        $pdf->SetFont($f, 'B', 20);
+        if ($tp->layout === 'continental') {
+            $pdf->SetFillColor($label[0], $label[1], $label[2]);
+            $pdf->SetTextColor(255, 255, 255);
+            $pdf->Cell(0, 12, '  RECEIPT', 0, 1, 'L', true);
+        } else {
+            $pdf->SetTextColor($label[0], $label[1], $label[2]);
+            $pdf->Cell(0, 10, 'RECEIPT', 0, 1);
+        }
+        $pdf->Ln(1);
 
-        $pdf->SetTextColor(51, 65, 85);
+        $pdf->SetTextColor($tx[0], $tx[1], $tx[2]);
         $meta = [
             ['Receipt no.', '#' . (string)($payment['payment_no'] ?? '')],
             ['Date', date('d M Y', strtotime((string)$payment['payment_date']))],
@@ -52,22 +64,22 @@ final class ReceiptPdf
         ];
         $top = $pdf->GetY();
         foreach ($meta as [$k, $v]) {
-            $pdf->SetFont('Helvetica', 'B', 9.5);
+            $pdf->SetFont($f, 'B', 9.5);
             $pdf->Cell(26, 5.5, $k, 0, 0);
-            $pdf->SetFont('Helvetica', '', 9.5);
+            $pdf->SetFont($f, '', 9.5);
             $pdf->Cell(60, 5.5, $t($v), 0, 1);
         }
         $after = $pdf->GetY();
 
         $pdf->SetXY(110, $top);
-        $pdf->SetFont('Helvetica', 'B', 8.5);
+        $pdf->SetFont($f, 'B', 8.5);
         $pdf->SetTextColor(100, 116, 139);
         $pdf->Cell(0, 5, 'RECEIVED FROM', 0, 1);
         $pdf->SetX(110);
-        $pdf->SetFont('Helvetica', 'B', 11);
+        $pdf->SetFont($f, 'B', 11);
         $pdf->SetTextColor(15, 23, 42);
         $pdf->MultiCell(85, 5.5, $t((string)$customer['name']));
-        $pdf->SetFont('Helvetica', '', 9);
+        $pdf->SetFont($f, '', 9);
         $pdf->SetTextColor(90, 100, 115);
         foreach (array_slice(array_filter(array_map('trim', explode("\n", (string)($customer['address'] ?? '')))), 0, 4) as $line) {
             $pdf->SetX(110);
@@ -77,26 +89,26 @@ final class ReceiptPdf
 
         // Amount box
         $pdf->SetFillColor(241, 245, 249);
-        $pdf->SetFont('Helvetica', '', 10);
+        $pdf->SetFont($f, '', 10);
         $pdf->SetTextColor(71, 85, 105);
         $pdf->Cell(180, 8, $t('  Amount received'), 0, 1, 'L', true);
-        $pdf->SetFont('Helvetica', 'B', 22);
+        $pdf->SetFont($f, 'B', 22);
         $pdf->SetTextColor($label[0], $label[1], $label[2]);
         $pdf->Cell(180, 14, $t('  ' . trim($currency) . ' ' . self::money((float)$payment['amount'])), 0, 1, 'L', true);
         $pdf->Ln(6);
 
-        $pdf->SetFont('Helvetica', 'B', 9);
-        $pdf->SetTextColor(51, 65, 85);
+        $pdf->SetFont($f, 'B', 9);
+        $pdf->SetTextColor($tx[0], $tx[1], $tx[2]);
         $pdf->Cell(0, 6, 'Applied to', 0, 1);
         if ($applied) {
-            $pdf->SetFont('Helvetica', 'B', 8.5);
+            $pdf->SetFont($f, 'B', 8.5);
             $pdf->SetFillColor(241, 245, 249);
             $pdf->Cell(60, 6, 'Invoice', 'B', 0, 'L', true);
             $pdf->Cell(40, 6, 'Applied', 'B', 0, 'R', true);
             $pdf->Cell(40, 6, 'Balance now', 'B', 0, 'R', true);
             $pdf->Cell(40, 6, 'Status', 'B', 1, 'R', true);
             foreach ($applied as $a) {
-                $pdf->SetFont('Helvetica', '', 9.5);
+                $pdf->SetFont($f, '', 9.5);
                 $pdf->Cell(60, 6, $t('#' . (string)$a['invoice_no']), 'B', 0);
                 $pdf->Cell(40, 6, $t(trim($currency) . ' ' . self::money((float)$a['applied'])), 'B', 0, 'R');
                 $pdf->Cell(40, 6, $t(trim($currency) . ' ' . self::money(max(0.0, (float)$a['balance']))), 'B', 0, 'R');
@@ -110,21 +122,21 @@ final class ReceiptPdf
                 ['Status', ucwords(str_replace('_', ' ', (string)$invoice['status']))],
             ];
             foreach ($rows as [$k, $v]) {
-                $pdf->SetFont('Helvetica', '', 9.5);
+                $pdf->SetFont($f, '', 9.5);
                 $pdf->Cell(60, 6, $t($k), 'B', 0);
-                $pdf->SetFont('Helvetica', 'B', 9.5);
+                $pdf->SetFont($f, 'B', 9.5);
                 $pdf->Cell(120, 6, $t($v), 'B', 1, 'R');
             }
         }
         $notes = trim((string)($tmpl['footer_notes'] ?? ''));
         if ($notes !== '') {
             $pdf->Ln(6);
-            $pdf->SetFont('Helvetica', '', 9);
+            $pdf->SetFont($f, '', 9);
             $pdf->SetTextColor(90, 100, 115);
             $pdf->MultiCell(180, 4.8, $t($notes));
         }
         $pdf->Ln(8);
-        $pdf->SetFont('Helvetica', 'I', 9);
+        $pdf->SetFont($f, 'I', 9);
         $pdf->SetTextColor(100, 116, 139);
         $pdf->Cell(0, 5, 'Thank you for your payment.', 0, 1);
 
