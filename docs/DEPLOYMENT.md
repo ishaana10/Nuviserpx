@@ -132,6 +132,22 @@ Code-only rollback is safe in most cases because migrations only add things. Res
 - **Uptime:** point your monitor (UptimeRobot, Better Stack, etc.) at `https://your-domain/health.php`. It returns `{"status":"ok"}` (200) or `{"status":"degraded"}` (503) and nothing else to the public.
 - **Details:** send the header `X-Health-Token: <HEALTH_TOKEN from .env>` to get the full checklist (database, pending migrations, disk space, backup age, last restore drill, encryption key, folder permissions, version). On the server, `php health.php` prints the same.
 - Set `HEALTH_REQUIRE_BACKUP=1` so a missing or day-and-a-half-old backup turns the probe red. That makes the monitor your alarm for failed backups.
+- **When `/health.php` says `degraded`:** the public reply never says why, on purpose. Find the reason in one of two places:
+  1. On the server, from the app folder: `php health.php`. It prints the full checklist and a `problems` list, and exits with code 1 when degraded.
+  2. From anywhere: `curl -H "X-Health-Token: <HEALTH_TOKEN>" https://your-domain/health.php`. `HEALTH_TOKEN` must be set in `.env` (see `.env.example`); without it only the public answer is available.
+
+  What each problem means and the usual fix:
+
+  | Problem in `problems` | What to do |
+  |---|---|
+  | `database unreachable` | Check `DB_SERVER`, `DB_USERNAME`, `DB_PASSWORD` in `.env` and that the database is running. |
+  | `N migration(s) not applied` | Run `php bin/migrate.php` (the names are in `pending_migration_files`). |
+  | `disk almost full` | Free space or grow the disk; backups and `uploads/` are the usual cause. |
+  | `no database backup found` / `last backup is N hours old` | The nightly backup cron is missing or failing. Check the cron line and its log, and `BACKUP_DIR`. Only raised when `HEALTH_REQUIRE_BACKUP=1`. |
+  | `APP_KEY is not set` | Set `APP_KEY` in `.env` (production only) and save it in your password manager. |
+  | `uploads folder is not writable` / `logs folder is not writable` | Give the web user write access to `uploads/` and `logs/`. |
+
+  A demo or staging copy with no backup cron and `HEALTH_REQUIRE_BACKUP=1` will always show `degraded`; either set the backup up or leave that variable at 0 there. Production must be `ok`.
 - **Errors:** `logs/php_errors.log` (rotated at 8 MB, also in Developer > Error Logs). Ship it to your log service or review it weekly.
 - **Backup/cron output:** keep the `>> /var/log/...` redirects above and rotate them with logrotate.
 
@@ -149,3 +165,10 @@ Code-only rollback is safe in most cases because migrations only add things. Res
 - [ ] Staging environment exists; releases go through `bin/deploy.sh`
 - [ ] Super Administrator password is long and unique; each person has their own login and the lowest role that fits
 - [ ] Two-company isolation test and payroll/ledger checks passed (see the production-readiness plan)
+
+## Where things live in this version
+
+- **Redis cache and sessions:** Developer > Git Update > Redis (Super Administrator only). Save, test the latency and flush the cache there; the old Settings page no longer has a Redis card.
+- **Ready-made roles:** every new company gets Accountant, Company Administrator, Employee, HR Manager, Manager, Purchasing Officer, Read Only, Sales Officer and Warehouse Officer. Existing companies get them the first time their Roles or Add User page is opened. New users start as Read Only. The company's own administrator edits them from there.
+- **Invoice and receipt look:** Settings > Invoice Templates (colours, font, footer notes) feeds the invoice, receipt and PDF output.
+- **FRCS VMS** is not part of this version. Nothing for it appears in menus, settings or handlers; it ships in a separate version.
