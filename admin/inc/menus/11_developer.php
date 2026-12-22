@@ -68,6 +68,12 @@
                                         </a>
                                     </li>
                                     <li class="nav-item">
+                                        <a href="<?php echo base_url ?>admin/?page=developer/deployment_guide" class="nav-link nav-developer_deployment_guide tree-item">
+                                            <i class="nav-icon fas fa-rocket text-primary"></i>
+                                            <p>Deployment Guide</p>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
                                         <a href="<?php echo base_url ?>admin/?page=developer/error_logs" class="nav-link nav-developer_error_logs tree-item">
                                             <i class="nav-icon fas fa-bug text-danger"></i>
                                             <p>Error Logs</p>
