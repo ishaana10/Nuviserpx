@@ -123,10 +123,11 @@ if(isset($meta['employee_id']) && (int)$meta['employee_id'] > 0){
 							<?php
 							// Every company has a Company Administrator role to give its administrator (created here for older companies).
 							if($_settings->is_super_admin()){ \App\Services\CompanyAdminService::ensureRole($conn, (int)$user_tenant_id); }
+							\App\Support\RoleTemplates::provisionOnce($conn, (int)$user_tenant_id);   // the ready-made access levels, once per company
 							$roles = $conn->query("SELECT * FROM `roles` WHERE tenant_id = '{$user_tenant_id}' AND delete_flag = 0 AND status = 1 ORDER BY name ASC");
 							while($r = $roles->fetch_assoc()):
 							?>
-							<option value="<?php echo $r['id'] ?>" <?php echo isset($meta['role_id']) && $meta['role_id'] == $r['id'] ? 'selected' : '' ?>>
+							<option value="<?php echo $r['id'] ?>" <?php echo (isset($meta['role_id']) && $meta['role_id'] == $r['id']) || (!isset($meta['role_id']) && $r['name'] === 'Read Only') ? 'selected' : '' ?>>
 								<?php echo htmlspecialchars($r['name']) ?>
 							</option>
 							<?php endwhile; ?>

@@ -195,6 +195,7 @@ class TenantService
                 $tid = empty($id) ? (int)$this->conn->insert_id : $id;
                 if (empty($id)) {
                     ChartProvisioner::provision($this->conn, $tid);
+                    \App\Support\RoleTemplates::provisionDefaults($this->conn, $tid);
                     $adminId = CompanyAdminService::create($this->conn, $tid, $post);
                     $this->settings->log_audit('Created Company Administrator', 'Tenants', "Created administrator '" . trim((string)($post['admin_username'] ?? '')) . "' (#{$adminId}) for company #{$tid}.");
                 }

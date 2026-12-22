@@ -22,4 +22,26 @@ check('an unknown template is refused', \App\Support\RoleTemplates::ensure($c, 1
 $opts = \App\Support\RoleTemplates::options($c, 1);
 check('the picker lists the real role and the templates not yet created', count(array_filter($opts, fn($o) => $o['name'] === 'Accountant')) === 1 && count(array_filter($opts, fn($o) => $o['name'] === 'Sales Officer')) === 1);
 check('the picker marks a template that is not yet a role', !empty(array_values(array_filter($opts, fn($o) => $o['name'] === 'Sales Officer'))[0]['template']));
+
+// Default access levels: every company gets the whole set, without clobbering edits or bringing back deleted roles.
+check('a Manager and a Read Only role are offered', isset($all['manager'], $all['viewer']));
+check('Read Only has view permissions only', !array_filter($all['viewer']['permissions'], fn($k) => !str_ends_with($k, '_view')) && in_array('invoices_view', $all['viewer']['permissions'], true));
+check('Read Only leaves out payroll and employee records', !array_intersect($all['viewer']['permissions'], ['payroll_view', 'employees_view']));
+check('Manager can create and edit but not delete or administer', in_array('invoices_create', $all['manager']['permissions'], true) && in_array('invoices_edit', $all['manager']['permissions'], true) && !array_filter($all['manager']['permissions'], fn($k) => str_ends_with($k, '_delete')) && !array_intersect($all['manager']['permissions'], ['users_manage', 'settings_manage', 'payroll_view']));
+$c->query("INSERT INTO tenants (id, tenant_code, name) VALUES (3, 'T3', 'Third Co')");
+\App\Support\RoleTemplates::provisionDefaults($c, 3);
+$have = array_column($c->query("SELECT name FROM roles WHERE tenant_id = 3 AND delete_flag = 0")->fetch_all(MYSQLI_ASSOC), 'name');
+check('provisioning creates every ready-made role for the company', !array_diff(array_column($all, 'name'), $have));
+$n = (int)$c->query("SELECT COUNT(*) FROM roles WHERE tenant_id = 3")->fetch_row()[0];
+\App\Support\RoleTemplates::provisionDefaults($c, 3);
+check('provisioning twice makes no duplicates', (int)$c->query("SELECT COUNT(*) FROM roles WHERE tenant_id = 3")->fetch_row()[0] === $n);
+$c->query("INSERT INTO tenants (id, tenant_code, name) VALUES (4, 'T4', 'Fourth Co')");
+\App\Support\RoleTemplates::provisionOnce($c, 4);
+$sales = (int)$c->query("SELECT id FROM roles WHERE tenant_id = 4 AND name = 'Sales Officer'")->fetch_row()[0];
+check('provisionOnce creates the roles', $sales > 0);
+$c->query("UPDATE roles SET delete_flag = 1 WHERE id = {$sales}");
+\App\Support\RoleTemplates::provisionOnce($c, 4);
+check('provisionOnce does not bring back a role the company deleted', (int)$c->query("SELECT COUNT(*) FROM roles WHERE tenant_id = 4 AND name = 'Sales Officer' AND delete_flag = 0")->fetch_row()[0] === 0);
+$ts = file_get_contents(__DIR__ . '/../../src/Services/TenantService.php');
+check('a new company is given the default roles when it is created', str_contains($ts, 'RoleTemplates::provisionDefaults('));
 nv_done();
