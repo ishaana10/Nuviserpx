@@ -20,13 +20,13 @@ final class UiPrefsService
 
     /** Accent presets offered in the picker (name => hex). */
     public const ACCENTS = [
-        'blue' => '#2563eb', 'indigo' => '#4f46e5', 'violet' => '#7c3aed', 'rose' => '#e11d48',
+        'navy' => '#1e40af', 'blue' => '#2563eb', 'indigo' => '#4f46e5', 'violet' => '#7c3aed', 'rose' => '#e11d48',
         'orange' => '#ea580c', 'amber' => '#d97706', 'emerald' => '#059669', 'teal' => '#0d9488', 'slate' => '#475569',
     ];
 
     public const DEFAULTS = [
         'mode' => 'light',
-        'accent' => '#2563eb',
+        'accent' => '#1e40af',
         'sidebar' => 'dark',
         'density' => 'comfortable',
         'text' => 'medium',
