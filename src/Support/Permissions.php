@@ -486,6 +486,7 @@ final class Permissions
         'cancel_stock_count'    => ['stock', 'save'],
         'transfer_stock'        => ['stock', 'edit'],
         'save_warehouse'        => ['warehouses', 'save'],
+        'delete_warehouse'      => ['warehouses', 'delete'],
         // Sales orders
         'save_sales_order'      => ['sales_orders', 'save'],
         'delete_sales_order'    => ['sales_orders', 'delete'],
@@ -503,6 +504,7 @@ final class Permissions
         // Purchases
         'save_purchase_order'   => ['purchases', 'save'],
         'delete_purchase_order' => ['purchases', 'delete'],
+        'cancel_purchase_order' => ['purchases', 'edit'],
         'receive_goods'         => ['purchases', 'edit'],
         'preview_landed_cost'   => ['purchases', 'edit'],
         'post_landed_cost'      => ['purchases', 'edit'],

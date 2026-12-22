@@ -92,6 +92,53 @@ class WarehouseStockService
         $this->adjustLocation($product_id, $warehouse_id, round($qty - $current, 4), true);
     }
 
+    /** What still refers to a warehouse (anything but an empty stock row), or null when nothing does. */
+    private function warehouseUsedBy(int $id): ?string
+    {
+        $q = $this->conn->query("SELECT quantity FROM `product_stock` WHERE warehouse_id = '{$id}' AND ABS(quantity) > 0.00001 LIMIT 1");
+        if ($q && $q->num_rows > 0) {
+            return 'it still has stock on hand';
+        }
+        // Every table with a warehouse column: movements, transfers, orders, receipts, notes, counts, batches.
+        $cols = $this->conn->query("SELECT c.TABLE_NAME, c.COLUMN_NAME FROM information_schema.COLUMNS c
+            JOIN information_schema.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME AND t.TABLE_TYPE = 'BASE TABLE'
+            WHERE c.TABLE_SCHEMA = DATABASE() AND c.TABLE_NAME NOT IN ('warehouses', 'product_stock')
+              AND (c.COLUMN_NAME = 'warehouse_id' OR c.COLUMN_NAME LIKE '%\\_warehouse\\_id')");
+        while ($cols && ($c = $cols->fetch_assoc())) {
+            $t = str_replace('`', '', (string)$c['TABLE_NAME']);
+            $col = str_replace('`', '', (string)$c['COLUMN_NAME']);
+            $hit = $this->conn->query("SELECT 1 FROM `{$t}` WHERE `{$col}` = '{$id}' LIMIT 1");
+            if ($hit && $hit->num_rows > 0) {
+                return 'it is already used by past stock movements, transfers or documents';
+            }
+        }
+        return null;
+    }
+
+    /** Removes a warehouse nothing has ever used. Anything with history is kept, since the records point at it. */
+    public function delete(int $id): string
+    {
+        $fail = static fn (string $msg): string => json_encode(['status' => 'failed', 'msg' => $msg]);
+        if ($id === self::MAIN_WAREHOUSE_ID) {
+            return $fail('The Main / Unassigned location is the default and cannot be deleted.');
+        }
+        $t = (int)$this->settings->active_tenant_id();
+        $q = $this->conn->query("SELECT name FROM `warehouses` WHERE id = '{$id}' AND tenant_id = '{$t}'");
+        $row = $q ? $q->fetch_assoc() : null;
+        if (!$row) {
+            return $fail('Warehouse not found.');
+        }
+        if (($why = $this->warehouseUsedBy($id)) !== null) {
+            return $fail("This warehouse cannot be deleted because {$why}. Transfer the stock out; a warehouse with history stays on record.");
+        }
+        $this->conn->query("DELETE FROM `product_stock` WHERE warehouse_id = '{$id}' AND tenant_id = '{$t}'");
+        if (!$this->conn->query("DELETE FROM `warehouses` WHERE id = '{$id}' AND tenant_id = '{$t}'")) {
+            return \App\Support\Db::fail($this->conn);
+        }
+        $this->settings->log_audit('Deleted Warehouse', 'Warehouses', "Name: {$row['name']} (#{$id})");
+        return json_encode(['status' => 'success', 'msg' => 'Warehouse deleted.']);
+    }
+
     /** Add a warehouse. The name is required, trimmed, and must not repeat one this company already has. */
     public function create(string $name, string $location = ''): string
     {

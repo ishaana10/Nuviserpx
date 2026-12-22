@@ -83,7 +83,7 @@ $dg = [
    ['Where to look', [
      'Developer > Error Logs: grouped PHP (logs/php_errors.log) and JS (logs/js_errors.log) errors with counts; logs are web-blocked and rotate at 8 MB.',
      'Settings > Audit Logs: who did what, per tenant, with before/after diffs.',
-     'Dashboard (Developer) summarises environment health; VMS Inspector and Portal Preview help debug customer-facing surfaces.',
+     'Dashboard (Developer) summarises environment health; the Portal Preview helps debug customer-facing surfaces.',
    ]],
  ]],
  'testing' => ['Testing & Deployment', 'fa-rocket', [

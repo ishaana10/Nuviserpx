@@ -362,6 +362,11 @@ class Master extends DBConnection
         );
     }
 
+    public function delete_warehouse()
+    {
+        return $this->container->make(\App\Services\WarehouseStockService::class)->delete(\App\Support\Input::int($_POST['id'] ?? 0));
+    }
+
     public function transfer_stock()
     {
         if ($bad = $this->listInPost(['qty', 'notes'])) {
@@ -1095,6 +1100,11 @@ class Master extends DBConnection
         return $this->container->make(PurchaseService::class)->deletePurchaseOrder(\App\Support\Input::int($_POST['id'] ?? 0));
     }
 
+    public function cancel_purchase_order()
+    {
+        return $this->container->make(PurchaseService::class)->cancelPurchaseOrder(\App\Support\Input::int($_POST['id'] ?? 0));
+    }
+
     public function receive_goods()
     {
         return $this->container->make(PurchaseService::class)->receiveGoods($_POST);
@@ -1719,7 +1729,7 @@ $allowed_actions = [
     'delete_party', 'log_js_error', 'clear_error_log', 'save_invoice', 'repost_invoices_to_ledger',
     'delete_invoice', 'cancel_invoice', 'save_payment', 'delete_payment', 'save_product',
     'delete_product', 'save_sales_order', 'confirm_sales_order', 'delete_sales_order',
-    'save_purchase_order', 'delete_purchase_order', 'receive_goods', 'save_vendor_bill',
+    'save_purchase_order', 'delete_purchase_order', 'cancel_purchase_order', 'receive_goods', 'save_vendor_bill',
     'pay_vendor_bills', 'void_bill_payment', 'cancel_vendor_bill', 'delete_vendor_bill',
     'start_reconciliation', 'update_reconciliation', 'delete_reconciliation', 'add_statement_lines',
     'delete_statement_line', 'match_statement_line', 'unmatch_statement_line', 'finalize_reconciliation',
@@ -1738,7 +1748,7 @@ $allowed_actions = [
     'save_reminder_settings', 'run_payment_reminders', 'preview_landed_cost', 'post_landed_cost',
     'write_off_expired', 'create_stock_count', 'save_stock_counts', 'post_stock_count',
     'cancel_stock_count', 'import_parties', 'import_products', 'import_accounts',
-    'generate_contract_invoices', 'save_warehouse', 'transfer_stock', 'save_expense_claim',
+    'generate_contract_invoices', 'save_warehouse', 'delete_warehouse', 'transfer_stock', 'save_expense_claim',
     'approve_expense_claim', 'reject_expense_claim', 'cancel_expense_claim', 'void_expense_claim',
     'reimburse_expense_claims', 'reverse_expense_reimbursement', 'save_expense_category',
     'save_extrafield', 'delete_extrafield', 'delete_accounts_bulk', 'archive_accounts_bulk',

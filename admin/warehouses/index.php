@@ -42,7 +42,10 @@ $transfers = $conn->query("
                                 <?php if($is_main): ?>
                                     <span class="badge badge-info">Default</span>
                                 <?php else: ?>
-                                    <a href="./?page=warehouses/stock&id=<?= (int)$wh['id'] ?>" class="btn btn-xs btn-outline-secondary">View stock</a>
+                                    <span>
+                                        <a href="./?page=warehouses/stock&id=<?= (int)$wh['id'] ?>" class="btn btn-xs btn-outline-secondary">View stock</a>
+                                        <button type="button" class="btn btn-xs btn-outline-danger delete_warehouse" data-id="<?= (int)$wh['id'] ?>" data-name="<?= htmlspecialchars($wh['name']) ?>" title="Delete warehouse"><i class="fas fa-trash"></i></button>
+                                    </span>
                                 <?php endif; ?>
                             </div>
                             <p class="text-muted text-xs mb-2"><i class="fas fa-map-marker-alt mr-1"></i> <?= htmlspecialchars($wh['location'] ?: ($is_main ? 'Unassigned / opening stock' : 'Primary Facility')) ?></p>
@@ -100,3 +103,26 @@ $transfers = $conn->query("
         </div>
     </div>
 </div>
+
+<script>
+$(function(){
+    $('.delete_warehouse').click(function(){
+        var name = $(this).attr('data-name');
+        _conf("Delete the warehouse \"" + name + "\"? This is only possible while it has no stock and has never been used.", "delete_warehouse", [$(this).attr('data-id')]);
+    });
+});
+function delete_warehouse($id){
+    start_loader();
+    $.ajax({
+        url: _base_url_ + "classes/Master.php?f=delete_warehouse",
+        method: "POST",
+        data: {id: $id},
+        dataType: "json",
+        error: err => { console.log(err); alert_toast("An error occurred.", 'error'); end_loader(); },
+        success: function(resp){
+            if (typeof resp == 'object' && resp.status == 'success') { location.reload(); }
+            else { alert_toast(resp.msg || "An error occurred.", 'error'); end_loader(); }
+        }
+    });
+}
+</script>
