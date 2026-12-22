@@ -35,4 +35,5 @@ check('every VMS action refuses while the feature is off', substr_count($m, 'Fea
 $idx = file_get_contents(dirname(__DIR__) . '/admin/index.php');
 check('the VMS pages are not served by direct URL', strpos($idx, 'Features::pageAvailable') !== false);
 check('page helper blocks both VMS pages', !\App\Support\Features::pageAvailable('settings/vms_settings') && !\App\Support\Features::pageAvailable('developer/vms_inspector') && \App\Support\Features::pageAvailable('settings/currencies'));
+check('the developer guide does not point at the VMS inspector', stripos(file_get_contents(dirname(__DIR__) . '/admin/developer/dev_guide.php'), 'vms') === false);
 exit($fail ? 1 : 0);

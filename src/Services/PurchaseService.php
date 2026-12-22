@@ -271,14 +271,36 @@ class PurchaseService
         }
     }
 
+    /** Anything already received or billed against the order (live bills only; a cancelled bill no longer counts). */
+    private function purchaseOrderHasActivity(int $id, int $tenant_id): ?string
+    {
+        $g = $this->conn->query("SELECT 1 FROM `goods_receipt_list` WHERE purchase_order_id = '{$id}' AND tenant_id = '{$tenant_id}' LIMIT 1");
+        if ($g && $g->num_rows > 0) {
+            return 'goods have already been received against it';
+        }
+        $b = $this->conn->query("SELECT 1 FROM `vendor_bill_list` WHERE purchase_order_id = '{$id}' AND tenant_id = '{$tenant_id}' AND status <> 'cancelled' LIMIT 1");
+        if ($b && $b->num_rows > 0) {
+            return 'a vendor bill has been entered against it';
+        }
+        return null;
+    }
+
+    /** Only a draft that nothing has happened against can be deleted; an order that went out is cancelled instead. */
     public function deletePurchaseOrder(int $id): string
     {
         $tenant_id = $this->settings->active_tenant_id();
-        $po = $this->conn->query("SELECT po_no FROM `purchase_order_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+        $po = $this->conn->query("SELECT po_no, status FROM `purchase_order_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
         if (!$po || $po->num_rows == 0) {
             return json_encode(['status' => 'failed', 'msg' => 'Purchase order not found.']);
         }
-        $po_no = $po->fetch_assoc()['po_no'] ?? '';
+        $cur = $po->fetch_assoc();
+        $po_no = $cur['po_no'] ?? '';
+        if (($cur['status'] ?? '') !== 'draft') {
+            return json_encode(['status' => 'failed', 'msg' => 'Only a draft purchase order can be deleted. This one is ' . str_replace('_', ' ', (string)$cur['status']) . ': cancel it instead if it is no longer needed.']);
+        }
+        if (($why = $this->purchaseOrderHasActivity($id, (int)$tenant_id)) !== null) {
+            return json_encode(['status' => 'failed', 'msg' => "This purchase order cannot be deleted because {$why}."]);
+        }
 
         $del = $this->conn->query("DELETE FROM `purchase_order_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
         if ($del) {
@@ -291,6 +313,31 @@ class PurchaseService
             return json_encode(['status' => 'success']);
         }
         return \App\Support\Db::fail($this->conn);
+    }
+
+    /** Stops an order that is no longer wanted. Nothing may have been received or billed against it. */
+    public function cancelPurchaseOrder(int $id): string
+    {
+        $tenant_id = $this->settings->active_tenant_id();
+        $po = $this->conn->query("SELECT po_no, status FROM `purchase_order_list` WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+        if (!$po || $po->num_rows == 0) {
+            return json_encode(['status' => 'failed', 'msg' => 'Purchase order not found.']);
+        }
+        $cur = $po->fetch_assoc();
+        $status = (string)($cur['status'] ?? '');
+        if ($status === 'cancelled') {
+            return json_encode(['status' => 'failed', 'msg' => 'This purchase order is already cancelled.']);
+        }
+        if (!in_array($status, ['draft', 'sent', 'confirmed'], true)) {
+            return json_encode(['status' => 'failed', 'msg' => 'This purchase order is ' . str_replace('_', ' ', $status) . ' and can no longer be cancelled.']);
+        }
+        if (($why = $this->purchaseOrderHasActivity($id, (int)$tenant_id)) !== null) {
+            return json_encode(['status' => 'failed', 'msg' => "This purchase order cannot be cancelled because {$why}."]);
+        }
+        $this->conn->query("UPDATE `purchase_order_list` SET status = 'cancelled' WHERE id = '{$id}' AND tenant_id = '{$tenant_id}'");
+        $this->settings->set_flashdata('success', ' Purchase order cancelled.');
+        $this->settings->log_audit('Cancelled Purchase Order', 'Purchasing', "Cancelled PO {$cur['po_no']} (#{$id}).");
+        return json_encode(['status' => 'success', 'msg' => 'Purchase order cancelled.']);
     }
 
     /* ===================================================================

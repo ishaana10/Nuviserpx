@@ -79,8 +79,13 @@
 				                    <?php if($row['status'] != 'cancelled'): ?>
 				                    <a class="dropdown-item" href="./?page=purchases/manage_bill&po_id=<?php echo $row['id'] ?>"><span class="fa fa-file-invoice-dollar text-navy"></span> Create Vendor Bill</a>
 				                    <?php endif; ?>
+				                    <?php if(in_array($row['status'], ['draft','sent','confirmed'], true)): ?>
 				                    <div class="dropdown-divider"></div>
-				                    <a class="dropdown-item delete_data" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-trash text-danger"></span> Delete</a>
+				                    <?php if($row['status'] === 'draft'): ?>
+				                    <a class="dropdown-item delete_data" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-trash text-danger"></span> Delete draft</a>
+				                    <?php endif; ?>
+				                    <a class="dropdown-item cancel_po" href="javascript:void(0)" data-id="<?php echo $row['id'] ?>"><span class="fa fa-ban text-warning"></span> Cancel order</a>
+				                    <?php endif; ?>
 				                  </div>
 							</td>
 						</tr>
@@ -102,6 +107,23 @@
 			order: [0, 'asc']
 		});
 	})
+	$(document).on('click', '.cancel_po', function(){
+		_conf("Cancel this purchase order? It stays on record as cancelled. This is only possible while nothing has been received or billed against it.","cancel_purchase_order",[$(this).attr('data-id')])
+	});
+	function cancel_purchase_order($id){
+		start_loader();
+		$.ajax({
+			url:_base_url_+"classes/Master.php?f=cancel_purchase_order",
+			method:"POST",
+			data:{id: $id},
+			dataType:"json",
+			error:err=>{ console.log(err); alert_toast("An error occurred.",'error'); end_loader(); },
+			success:function(resp){
+				if(typeof resp== 'object' && resp.status == 'success'){ location.reload(); }
+				else{ alert_toast(resp.msg || "An error occurred.",'error'); end_loader(); }
+			}
+		})
+	}
 	function delete_purchase_order($id){
 		start_loader();
 		$.ajax({
