@@ -142,7 +142,7 @@ Code-only rollback is safe in most cases because migrations only add things. Res
   |---|---|
   | `database unreachable` | Check `DB_SERVER`, `DB_USERNAME`, `DB_PASSWORD` in `.env` and that the database is running. |
   | `N migration(s) not applied` | Run `php bin/migrate.php` (the names are in `pending_migration_files`). |
-  | `disk almost full` | Free space or grow the disk; backups and `uploads/` are the usual cause. |
+  | `disk almost full` | Free space or grow the disk; backups and `uploads/` are the usual cause. On shared hosting (cPanel) the check reads the whole server's disk, not your account quota, so it can fire when you have plenty of space: set `HEALTH_MIN_DISK_FREE_PCT` lower in `.env`, or `0` to switch this rule off. |
   | `no database backup found` / `last backup is N hours old` | The nightly backup cron is missing or failing. Check the cron line and its log, and `BACKUP_DIR`. Only raised when `HEALTH_REQUIRE_BACKUP=1`. |
   | `APP_KEY is not set` | Set `APP_KEY` in `.env` (production only) and save it in your password manager. |
   | `uploads folder is not writable` / `logs folder is not writable` | Give the web user write access to `uploads/` and `logs/`. |

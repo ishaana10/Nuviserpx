@@ -9,7 +9,7 @@ final class HealthCheck
 {
     /**
      * @param array<string,mixed> $f db_ok, pending_migrations, disk_free_pct, backup_age_hours (null = not configured/none),
-     *                               backup_required, app_key_set, is_production, uploads_writable, logs_writable
+     *                               backup_required, disk_min_free_pct (optional, default 10), app_key_set, is_production, uploads_writable, logs_writable
      * @return array{status:string,problems:string[]}
      */
     public static function evaluate(array $f): array
@@ -21,8 +21,9 @@ final class HealthCheck
         if ((int)($f['pending_migrations'] ?? 0) > 0) {
             $problems[] = (int)$f['pending_migrations'] . ' migration(s) not applied';
         }
-        if (isset($f['disk_free_pct']) && $f['disk_free_pct'] < 10) {
-            $problems[] = 'disk almost full (' . $f['disk_free_pct'] . '% free)';
+        $minDisk = isset($f['disk_min_free_pct']) ? (float)$f['disk_min_free_pct'] : 10.0;
+        if ($minDisk > 0 && isset($f['disk_free_pct']) && $f['disk_free_pct'] < $minDisk) {
+            $problems[] = 'disk almost full (' . $f['disk_free_pct'] . '% free, limit ' . rtrim(rtrim(number_format($minDisk, 1, '.', ''), '0'), '.') . '%)';
         }
         if (!empty($f['backup_required'])) {
             if (!isset($f['backup_age_hours'])) {
@@ -41,6 +42,17 @@ final class HealthCheck
             $problems[] = 'logs folder is not writable';
         }
         return ['status' => $problems ? 'degraded' : 'ok', 'problems' => $problems];
+    }
+
+    /** HEALTH_MIN_DISK_FREE_PCT: a percentage from 0 to 100 (0 = never complain about disk space); anything else means 10. */
+    public static function minDiskFreePct(string $raw): float
+    {
+        $raw = trim($raw);
+        if ($raw === '' || !is_numeric($raw)) {
+            return 10.0;
+        }
+        $v = (float)$raw;
+        return ($v >= 0 && $v <= 100) ? $v : 10.0;
     }
 
     /** Names of migration files not yet recorded as applied. @param string[] $files @param string[] $applied @return string[] */

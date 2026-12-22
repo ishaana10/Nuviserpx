@@ -47,6 +47,7 @@ $facts = [
     'db_ok' => $dbOk,
     'pending_migrations' => count($pending),
     'disk_free_pct' => ($free && $total) ? round($free / $total * 100, 1) : null,
+    'disk_min_free_pct' => \App\Support\HealthCheck::minDiskFreePct((string)getenv('HEALTH_MIN_DISK_FREE_PCT')),
     'backup_required' => getenv('HEALTH_REQUIRE_BACKUP') === '1',
     'backup_age_hours' => \App\Support\BackupPlan::ageHours(is_array($last) ? (int)($last['time'] ?? 0) : null, $now),
     'app_key_set' => \App\Support\Crypto::hasAppKey(),
